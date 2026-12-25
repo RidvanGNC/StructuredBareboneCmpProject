@@ -1,0 +1,71 @@
+package org.structured_barebone.tools.ci
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class DependencyFilesTest {
+    private val catalog = """
+        [versions]
+        minSdk = "24"
+        ktor = "3.6.1" #Ktor
+        serialization = "3.6.1"
+
+        [libraries]
+        # comment = { module = "x:y", version.ref = "ktor" }
+        ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+        ktor-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "ktor" }
+        fixed = { module = "a:b", version = "1.0" }
+        json ={ module = "org.x:json", version.ref = "serialization" }
+
+        [plugins]
+        ktorPlugin = { id = "io.ktor.plugin", version.ref = "ktor" }
+    """.trimIndent().replace("\n", "\r\n")
+
+    @Test
+    fun catalogGroupsModulesByVersionKey() {
+        val (versions, inline) = DependencyFiles.readCatalog(catalog)
+        assertEquals(listOf("minSdk", "ktor", "serialization"), versions.map { it.key })
+        assertEquals(emptyList(), versions[0].modules)
+        assertEquals(
+            listOf("io.ktor:ktor-client-core", "io.ktor:ktor-client-cio", "io.ktor.plugin:io.ktor.plugin.gradle.plugin"),
+            versions[1].modules.map { it.coordinate },
+        )
+        assertEquals(listOf("fixed"), inline)
+    }
+
+    @Test
+    fun catalogEditTouchesOneKeyAndKeepsTheLayout() {
+        assertEquals(catalog.replace("ktor = \"3.6.1\" #Ktor", "ktor = \"3.7.0\" #Ktor"), DependencyFiles.setCatalogVersion(catalog, "ktor", "3.6.1", "3.7.0"))
+        assertFailsWith<IllegalStateException> { DependencyFiles.setCatalogVersion(catalog, "ktor", "9.9.9", "3.7.0") }
+    }
+
+    @Test
+    fun wrapperVersion() {
+        val text = "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.8.2-bin.zip\n"
+        assertEquals("9.8.2", DependencyFiles.readWrapperVersion(text))
+        assertEquals(text.replace("9.8.2", "9.9.1"), DependencyFiles.setWrapperVersion(text, "9.8.2", "9.9.1"))
+    }
+
+    @Test
+    fun npmFiles() {
+        val text = """{ "dependencies": { "react": "19.3.1" }, "devDependencies": { "@types/react": "19.3.0", "vite": "8.3.5" } }"""
+        assertEquals(mapOf("react" to "19.3.1", "@types/react" to "19.3.0", "vite" to "8.3.5"), DependencyFiles.readPackages(text))
+        assertEquals(text.replace("8.3.5", "8.3.7"), DependencyFiles.setPackageVersion(text, "vite", "8.3.5", "8.3.7"))
+        val lock = """{ "packages": { "": { "version": "0.1.0" }, "node_modules/a": { "version": "1.0.0" },
+            "node_modules/a/node_modules/@s/b": { "version": "2.0.0", "dev": true }, "node_modules/link": { "link": true } } }"""
+        assertEquals(listOf(Triple("a", "1.0.0", false), Triple("@s/b", "2.0.0", true)), DependencyFiles.readPackageLock(lock))
+    }
+
+    @Test
+    fun actionsKeepTheirSubPathAndGetTheFullVersionComment() {
+        val old = "a".repeat(40)
+        val new = "b".repeat(40)
+        val text = "  - uses: gradle/actions/setup-gradle@$old # v6\r\n  - uses: actions/checkout@$old # v7\r\n    uses: ./.github/workflows/ci.yml\r\n"
+        assertEquals(setOf(ActionReference("gradle/actions", old), ActionReference("actions/checkout", old)), DependencyFiles.readActions(text))
+        assertEquals(
+            text.replace("setup-gradle@$old # v6", "setup-gradle@$new # v6.5.0"),
+            DependencyFiles.setAction(text, ActionReference("gradle/actions", old), new, "v6.5.0"),
+        )
+    }
+}

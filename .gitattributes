@@ -1,0 +1,6 @@
+# Shell scripts also run on Linux (CI and the act-based local CI): keep LF even when checked out on Windows, where
+# core.autocrlf would otherwise turn them into CRLF. Windows command files need CRLF.
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

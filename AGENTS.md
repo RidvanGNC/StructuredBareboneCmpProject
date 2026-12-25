@@ -60,6 +60,15 @@ target.
 
 `gradle/brand.gradle.kts` lets one build produce differently named apps: `-PbrandFile=<properties file>` (see `gradle/brand.properties.example`) or `-Pbrand.<key>=<value>` sets `productName`, `applicationId`, `desktopPackageName`, `upgradeUuid` (required for the MSI), `vendor`, `androidIconDir` and `desktopIcon`. A product with a single fixed identity does not need it. To remove it, delete `gradle/brand.gradle.kts` and `gradle/brand.properties.example`; the builds then use the defaults written in `androidApp/build.gradle.kts` and `desktopApp/build.gradle.kts`, and the `brandValues` lines in the root `build.gradle.kts` can go as well. Do not read brand values anywhere else.
 
+## Weekly maintenance (removable)
+
+Dependency and vulnerability updates are prepared once a week on the maintainer's computer as **one tested commit**; there are no update pull requests, no Dependabot and no Renovate. `scripts/maintenance.cmd run` works in a temporary worktree of `origin/main`, runs every `ci.yml` job locally and never pushes. The rules, the update policy and the reminder are in `tools/ci/README.md`.
+
+- `scripts/maintenance.cmd send` pushes to `main`: **only the user runs it**, never an agent.
+- The policy lives in `UpdatePolicy.kt` (tested). Do not loosen it, a test or a rule to turn a red run green; the breaking update is reverted and reported.
+- It checks this repository, never a customer installation.
+- To remove it, follow the last section of `tools/ci/README.md`. A product that prefers pull requests on GitHub adds a `.github/dependabot.yml` for `gradle`, `github-actions` and `npm` (`/webApp`) instead.
+
 ## Sign-in (removable)
 
 Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, `/v1/auth/*` in `contracts/common.openapi.yaml`). It switches itself off when `AppConfig.apiBaseUrl` is empty. Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.
