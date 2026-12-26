@@ -18,24 +18,19 @@ class LinkHandover(private val directory: File) {
     private val file = File(directory, "links.sock")
 
     /** True when an open window has taken [link], so this process can end. */
-    fun passOn(link: String): Boolean = try {
+    fun passOn(link: String): Boolean = unlessImpossible {
         SocketChannel.open(UnixDomainSocketAddress.of(file.toPath())).use { it.write(ByteBuffer.wrap(link.toByteArray())) }
-        true
-    } catch (_: IOException) {
-        false
-    }
+    } != null
 
     /** Calls [onLink] on a thread of its own for every link of a later process, unless another window does that already. */
     fun listen(onLink: (String) -> Unit) {
         // The empty text only asks whether somebody listens; without one the file is left over from a crash.
         if (passOn("")) return
-        val server = try {
+        val server = unlessImpossible {
             directory.mkdirs()
             file.delete()
             ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(UnixDomainSocketAddress.of(file.toPath()))
-        } catch (_: IOException) {
-            return
-        }
+        } ?: return
         file.deleteOnExit()
         thread(isDaemon = true, name = "links") {
             while (true) {
@@ -47,6 +42,15 @@ class LinkHandover(private val directory: File) {
                 if (link.isNotEmpty()) onLink(link)
             }
         }
+    }
+
+    /** Null when it fails, also because an older Windows (before 10 version 1803) has no socket files at all. */
+    private fun <T> unlessImpossible(action: () -> T): T? = try {
+        action()
+    } catch (_: IOException) {
+        null
+    } catch (_: UnsupportedOperationException) {
+        null
     }
 
     /** The app refuses a longer link anyway. */
