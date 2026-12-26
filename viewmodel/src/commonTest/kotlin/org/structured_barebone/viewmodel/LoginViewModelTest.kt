@@ -84,4 +84,16 @@ class LoginViewModelTest {
         model.onPasswordChange("other")
         assertNull(model.state.value.error)
     }
+
+    @Test
+    fun a_refusal_that_is_handled_elsewhere_leaves_only_the_address() = runTest {
+        val model = LoginViewModel(FakeAuth(Result.Error(AppError(ErrorKind.FORBIDDEN, code = "auth.email_not_confirmed"))))
+        model.onEmailChange("user@example.test")
+        model.onPasswordChange("secret")
+        model.submit()
+
+        model.forgetRefusal()
+
+        assertEquals(LoginUiState(email = "user@example.test"), model.state.value)
+    }
 }

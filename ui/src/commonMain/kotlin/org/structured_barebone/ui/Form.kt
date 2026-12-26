@@ -1,6 +1,9 @@
 package org.structured_barebone.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +24,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import org.structured_barebone.theme.IconSize
+import org.structured_barebone.theme.LineWidth
 
 /** What the Enter key does in the single-line fields around it; null outside a [Form]. */
 internal val LocalFormSubmit = compositionLocalOf<(() -> Unit)?> { null }
@@ -42,6 +47,18 @@ fun FormErrorLine(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.error,
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
     )
+}
+
+/** The button of a form. While [submitting] it shows progress instead of its [label] and cannot be pressed. */
+@Composable
+fun SubmitButton(label: String, submitting: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = !submitting) {
+        if (submitting) {
+            CircularProgressIndicator(modifier = Modifier.size(IconSize.sm), strokeWidth = LineWidth.thick)
+        } else {
+            Text(label)
+        }
+    }
 }
 
 /** Hardware Enter submits. A button inside the field, such as "Show", keeps its own Enter: only the text itself counts. */

@@ -17,7 +17,7 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 - Icons: the shared set is `composeResources/drawable/ic_*.xml` (24 dp, one color, tinted by `Icon`), used as
   `org.structured_barebone.ui.resources.Res.drawable.ic_*`. Add icons here, not in a screen module.
 - Input: `AppTextField`, `PasswordTextField`, `NumberTextField`, `MultilineTextField`, `ChoiceField` (menu),
-  `CheckboxField`, all with an error line; `Form` and `FormErrorLine` around them (see "Forms"). Dialogs:
+  `CheckboxField`, all with an error line; `Form`, `FormErrorLine` and `SubmitButton` around them (see "Forms"). Dialogs:
   `ConfirmDialog`, `TypeToConfirmDialog`.
 - `hasPermissions("notes.note.delete")` shows or enables a part of a screen for users who hold the permission and follows
   its changes. It reads `UserPermissions` from Koin, the only component here that needs more than its parameters.

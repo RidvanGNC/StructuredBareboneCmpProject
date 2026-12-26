@@ -10,12 +10,15 @@ import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import org.structured_barebone.theme.LocalReduceMotion
 
-/** The navigation host with the page transitions of the platform, or none when the user asked for less motion. */
+/**
+ * The navigation host with the page transitions of the platform, or none when the user asked for less motion. The pages
+ * of features do not need it; it is for a small flow with a back stack of its own, such as pages around the sign-in.
+ */
 @Composable
-internal fun AppNavHost(
+fun AppNavHost(
     navController: NavHostController,
     startPage: Any,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     graph: NavGraphBuilder.() -> Unit,
 ) {
     val still = LocalReduceMotion.current
