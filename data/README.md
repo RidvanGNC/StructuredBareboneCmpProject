@@ -49,6 +49,8 @@ suspend fun update(id: String, change: ItemChange, seen: RecordVersion): Result<
   the user's own change. If the user saves again after a lost answer, that conflict can appear; loading the current
   record then shows the change. After a 401 the request is repeated once with the new token: the server did not carry it out.
 - `CatalogItemRepository` in `src/jvmTest` is the complete example, checked against the contract copy.
+- `src/contractTest` holds the reader of the contract copy and a server built from it. A module with a repository of its own
+  adds the folder to its `jvmTest` sources, as `:packages:account` does.
 
 ## Creating a record once
 

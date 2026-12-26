@@ -57,7 +57,10 @@ kotlin {
             implementation(libs.multiplatform.settings.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.navigation.event.compose)
             implementation(project(":viewmodel"))
+            // Optional: only the tests install it. A product adds it to commonMain, see packages/account/README.md.
+            implementation(project(":packages:account"))
         }
     }
 }

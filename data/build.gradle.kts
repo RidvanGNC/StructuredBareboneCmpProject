@@ -45,6 +45,8 @@ kotlin {
         }
         // Tests with real sockets: the same files run with the engine of the desktop and with the one of Android.
         jvmTest { kotlin.srcDir("src/engineTest/kotlin") }
+        // Reads the contract copy. Packages with calls of their own use the same files, for example :packages:account.
+        jvmTest { kotlin.srcDir("src/contractTest/kotlin") }
         named("androidHostTest") { kotlin.srcDir("src/engineTest/kotlin") }
     }
 }

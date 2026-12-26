@@ -50,6 +50,7 @@ choice is saved on the device (see the localization section of the architecture 
 | Tenant mode | Single-tenant base; multi-tenant is opt-in | [tenant architecture](../tenant-architecture.md) |
 | Web client | Separate React base (`BaseReactFrontendProject`) | [contracts guide](../../contracts/README.md) |
 | Feature delivery | Locally compiled packages enabled by server entitlements | [tenant package guide](../../packages/tenant/README.md) |
+| Registration, password and sessions | Optional package, not installed | [account package guide](../../packages/account/README.md) |
 | Shared boundary | OpenAPI contract, not shared client code | [contracts guide](../../contracts/README.md) |
 
 ## Versioning and verification

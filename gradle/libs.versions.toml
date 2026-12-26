@@ -18,6 +18,7 @@ koin = "4.2.2" #Koin
 multiplatformSettings = "1.3.0" #Multiplatform Settings (preferences)
 serialization = "1.13.0" #Serialization
 navigationCompose = "2.10.0" #Navigation
+navigationEvent = "1.1.0" #Back events in tests; Compose brings the same module
 coroutines = "1.11.0" #Kotlinx Coroutines
 ktor = "3.6.3" #Ktor
 jna = "5.19.1" #Windows DPAPI access for the desktop secure store
@@ -50,6 +51,7 @@ kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-
 
 #Navigation
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+navigation-event-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationEvent" }
 
 #Ktor
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
