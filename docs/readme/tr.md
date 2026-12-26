@@ -11,6 +11,18 @@ başlayın; bu şablonla UI, navigasyon, DI veya data kodunu değil, yalnızca b
 > geçene kadar iOS'u denenmemiş sayın, geçince bu uyarıyı kaldırın. İşi kapatmak için (macOS dakikaları daha
 > pahalıdır) depo değişkeni `IOS_CI` değerini `false` yapın.
 
+## Platformlar
+
+| Platform | Paket | Oturum token'ları nerede durur |
+| --- | --- | --- |
+| Android | APK ve AAB | Şifreli dosya, anahtarı Android Keystore'da |
+| Windows masaüstü | MSI (tek masaüstü paketi) | Windows'un şifrelediği dosya (DPAPI) |
+| macOS ve Linux masaüstü | Yok; geliştirme için Gradle ile, denenmedi | Yalnız sahibinin okuyabildiği **şifresiz** dosya |
+| iOS | Yayın iş akışında yok; doğrulanmadı | Keychain |
+
+macOS ya da Linux kullanıcılarına çıkacak bir ürün önce kendi kurulum paketini ve şifreli token saklamasını
+eklemelidir; [data rehberi](../../data/README.md) ve [masaüstü rehberi](../../desktopApp/README.md).
+
 ## Hızlı başlangıç
 
 ```bash

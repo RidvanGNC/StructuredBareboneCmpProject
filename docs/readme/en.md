@@ -12,6 +12,18 @@ dependency injection, or data code.
 > until that job has passed once, then remove this warning. To switch the job off (macOS minutes cost more),
 > set the repository variable `IOS_CI` to `false`.
 
+## Platforms
+
+| Platform | Package | Sign-in tokens are kept in |
+| --- | --- | --- |
+| Android | APK and AAB | Encrypted file, key in the Android Keystore |
+| Windows desktop | MSI (the only desktop package) | File encrypted by Windows (DPAPI) |
+| macOS and Linux desktop | None; from Gradle for development, not exercised | **Unencrypted** file only its owner can read |
+| iOS | None in the release workflow; unverified | Keychain |
+
+A product for macOS or Linux users needs its own installer and an encrypted token store first; see the
+[data guide](../../data/README.md) and the [desktop guide](../../desktopApp/README.md).
+
 ## Quick start
 
 ```bash

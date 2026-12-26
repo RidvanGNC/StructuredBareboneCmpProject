@@ -13,6 +13,9 @@ shows no sign-in. The optional `desktopPackageName` brand value names the instal
 
 ## Release build (MSI)
 
+Windows is the only packaged desktop target. On macOS and Linux the app is meant for development only (from
+Gradle, not exercised), and its token file is not encrypted (`data/README.md`).
+
 `gradlew.bat :desktopApp:packageReleaseMsi` builds a per-user installer (no install directory page, Start
 menu and desktop shortcuts). It needs WiX 3 on the machine (present on GitHub's Windows runners) and
 refuses to run without the brand key `upgradeUuid`: Windows tells releases of one product apart by that
