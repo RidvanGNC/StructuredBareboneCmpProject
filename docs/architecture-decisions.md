@@ -58,8 +58,9 @@ Only values that do not change with the language (keys, ids, header names, timeo
   text: errors are `AppError` data, other messages a code with arguments (`CodedText`), and the UI maps both to
   resources (`ui/README.md`, "Texts by code").
 - Numbers, percentages, money and dates go through `rememberValueFormatter()`, relative times through
-  `relativeTime()`. They follow the language of the app, with the region of the device when it has the same language;
-  on a device whose language the app does not have, texts and formats are both English.
+  `relativeTime()`. They follow the language of the app: with the region of the device while the app follows the
+  system language, without a region once the user picks a language in the app ("English" then writes dates as in the
+  United States). On a device whose language the app does not have, texts and formats are both English.
 - A text with a count is a `<plurals>` resource with every form its language needs.
 - To add a language: add an `AppLanguage` entry, add a `values-<tag>/strings.xml` next to every
   `values/strings.xml`, its name in every language file and its plural forms in `PLURAL_FORMS` of

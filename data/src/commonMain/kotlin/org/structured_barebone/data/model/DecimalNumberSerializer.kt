@@ -2,6 +2,7 @@ package org.structured_barebone.data.model
 
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -20,7 +21,11 @@ import org.structured_barebone.shared.format.isDecimal
 object DecimalNumberSerializer : KSerializer<String> {
     override val descriptor = PrimitiveSerialDescriptor("DecimalNumber", PrimitiveKind.STRING)
 
-    override fun deserialize(decoder: Decoder): String = (decoder as JsonDecoder).decodeJsonElement().jsonPrimitive.content
+    override fun deserialize(decoder: Decoder): String {
+        val number = (decoder as JsonDecoder).decodeJsonElement().jsonPrimitive.content
+        if (!number.isDecimal()) throw SerializationException("Not a plain decimal number: $number")
+        return number
+    }
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun serialize(encoder: Encoder, value: String) {
