@@ -14,10 +14,31 @@ Build: `gradlew.bat :androidApp:assembleDebug`.
 
 - Backend: `-PapiBaseUrl=https://...` or the `APP_API_BASE_URL` environment variable sets the API root
   (`BuildConfig.API_BASE_URL`). Without it the app runs on fixture data and shows no sign-in.
-- Branding (optional): see "Branding" in `AGENTS.md`. `productName` becomes the launcher label and
-  `applicationId` the application id.
+- Launcher label and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
+  `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`).
 - The encrypted token file (`secure_store`) is excluded from backups (`res/xml`), because its key never
   leaves the device.
+
+## Backend on your computer
+
+A debug build may use plain `http`, but only to these addresses (`src/debug/res/xml`). The backend template
+listens on port 5080 in development; use your own port otherwise.
+
+```bash
+# Emulator: 10.0.2.2 is the computer
+./gradlew :androidApp:installDebug -PapiBaseUrl=http://10.0.2.2:5080
+
+# Phone on USB: forwards the phone's own port 5080 to the computer; repeat after reconnecting the cable
+adb reverse tcp:5080 tcp:5080
+./gradlew :androidApp:installDebug -PapiBaseUrl=http://localhost:5080
+
+# Desktop
+./gradlew :desktopApp:run -PapiBaseUrl=http://localhost:5080
+```
+
+A release build refuses every `http` address, so it needs a backend with `https`. `checkReleaseRejectsHttp` checks
+the merged release manifest and runs with every `assembleRelease` and `bundleRelease`. A product that adds its own
+network security config to the release (for example for certificate pinning) has to extend that check.
 
 ## Release build
 

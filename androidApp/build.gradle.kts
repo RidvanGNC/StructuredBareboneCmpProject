@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 val appVersionName = providers.environmentVariable("APP_VERSION_NAME")
@@ -32,12 +33,12 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = brand["applicationId"] ?: "org.structured_barebone.cmp_project"
+        applicationId = brand["applicationId"] ?: providers.gradleProperty("app.id").get()
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = appVersionCode.get()
         versionName = appVersionName.get()
-        manifestPlaceholders["appLabel"] = brand["productName"] ?: "@string/app_name"
+        manifestPlaceholders["appLabel"] = brand["productName"] ?: providers.gradleProperty("app.name").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
     }
     buildFeatures {
@@ -88,6 +89,27 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Plain http is for debug builds only (src/debug). The merged manifest is checked, so a library or a later edit
+// cannot open it for a release unnoticed. A release network security config would override the attribute.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        val httpCheck = tasks.register("checkReleaseRejectsHttp") {
+            group = "verification"
+            description = "Fails when the release manifest allows unencrypted http."
+            inputs.file(manifest)
+            doLast {
+                val application = Regex("<application[^>]*>").find(manifest.get().asFile.readText())?.value.orEmpty()
+                check("android:usesCleartextTraffic=\"false\"" in application && "android:networkSecurityConfig" !in application) {
+                    "The release manifest must set usesCleartextTraffic=\"false\" and no networkSecurityConfig: $application"
+                }
+            }
+        }
+        tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" || it.name == "check" }
+            .configureEach { dependsOn(httpCheck) }
     }
 }
 
