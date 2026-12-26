@@ -1,7 +1,7 @@
 # Release
 
 `.github/workflows/release.yml` builds the Android APK and AAB and the Windows MSI, writes SHA-256 sums
-and opens a **draft** GitHub release. A person reads the draft and publishes it. iOS and web are not part
+and opens a **draft** GitHub release. A person reads the draft and publishes it. iOS is not part
 of it.
 
 The template does not say where an app is distributed or where it downloads updates from; the workflow

@@ -48,16 +48,6 @@ class DependencyFilesTest {
     }
 
     @Test
-    fun npmFiles() {
-        val text = """{ "dependencies": { "react": "19.3.1" }, "devDependencies": { "@types/react": "19.3.0", "vite": "8.3.5" } }"""
-        assertEquals(mapOf("react" to "19.3.1", "@types/react" to "19.3.0", "vite" to "8.3.5"), DependencyFiles.readPackages(text))
-        assertEquals(text.replace("8.3.5", "8.3.7"), DependencyFiles.setPackageVersion(text, "vite", "8.3.5", "8.3.7"))
-        val lock = """{ "packages": { "": { "version": "0.1.0" }, "node_modules/a": { "version": "1.0.0" },
-            "node_modules/a/node_modules/@s/b": { "version": "2.0.0", "dev": true }, "node_modules/link": { "link": true } } }"""
-        assertEquals(listOf(Triple("a", "1.0.0", false), Triple("@s/b", "2.0.0", true)), DependencyFiles.readPackageLock(lock))
-    }
-
-    @Test
     fun actionsKeepTheirSubPathAndGetTheFullVersionComment() {
         val old = "a".repeat(40)
         val new = "b".repeat(40)

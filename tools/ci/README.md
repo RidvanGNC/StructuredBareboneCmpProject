@@ -10,7 +10,7 @@ write the result as a GitHub commit status. The weekly maintenance uses it as it
 ```bash
 ./gradlew -q :tools:ci:run --args="local"                          # HEAD (committed state only)
 ./gradlew -q :tools:ci:run --args="local --pr 19 --status ci-gate"  # a pull request, result written as ci-gate
-./gradlew -q :tools:ci:run --args="local --job web"                # one job only (no --status)
+./gradlew -q :tools:ci:run --args="local --job kmp"                # one job only (no --status)
 ```
 
 Needs Docker, act (0.2.89 or later) and git; `--pr` and `--status` also need a signed-in `gh`.
@@ -42,7 +42,7 @@ Differences from GitHub:
   does on GitHub. No other step changes.
 - act runs without its cache server (`--no-cache-server`): the job container cannot reach it through the Windows
   firewall and `setup-gradle` would wait about ten minutes for its cache save to time out. The cache steps of
-  `setup-node` and `setup-gradle` skip; the `cmp-ci-gradle` volume keeps Gradle's downloads instead.
+  `setup-gradle` skip; the `cmp-ci-gradle` volume keeps Gradle's downloads instead.
 
 Jobs run on a user-defined Docker network (`cmp-ci`, created on first use): with act's default host network the
 Gradle client cannot reach its own daemon on Docker Desktop.
@@ -56,7 +56,7 @@ Runs on the maintainer's Windows computer. Result: one local commit with every u
 
 ```powershell
 scripts\maintenance.cmd scan       # update candidates and known vulnerabilities; changes nothing
-scripts\maintenance.cmd run        # the maintenance; needs Docker, act, npm and a signed-in Claude Code
+scripts\maintenance.cmd run        # the maintenance; needs Docker, act and a signed-in Claude Code
 scripts\maintenance.cmd send       # push the tested commit to main (you only)
 ```
 
@@ -67,15 +67,14 @@ because `gradlew run` turns every exit code into 1. Elsewhere: `./gradlew :tools
 ### What a run does
 
 1. Opens a temporary git worktree of `origin/main`. Your folder and uncommitted work are not touched.
-2. Resolves every Gradle configuration (`gradle/resolved-modules.init.gradle.kts`, no build file changes) and reads
-   `package-lock.json`; asks [osv.dev](https://osv.dev) for known vulnerabilities. Only public package names and versions are sent.
-3. Compares the version catalog, the Gradle wrapper, `webApp/package.json` and the pinned GitHub Actions with their registries
-   and writes the updates the policy allows. Refreshes the npm lock file (with compatible security fixes) and the wrapper files.
+2. Resolves every Gradle configuration (`gradle/resolved-modules.init.gradle.kts`, no build file changes); asks [osv.dev](https://osv.dev) for known vulnerabilities. Only public package names and versions are sent.
+3. Compares the version catalog, the Gradle wrapper and the pinned GitHub Actions with their registries
+   and writes the updates the policy allows. Refreshes the wrapper files.
    Nothing to do: the run ends here as "up to date".
 4. Commits on `maintenance/<date>` and runs every `ci.yml` job with `local`.
 5. Claude is called only when this does not work out by itself: the build no longer resolves, CI is red, or a vulnerability with
-   a known fix remains in shipped or npm dependencies. It gets at most two rounds, a narrow tool list and the
-   `cmp-maintenance` skill, and may change the catalog, `package.json` and the npm lock file only; any other change makes the run red.
+   a known fix remains in shipped dependencies. It gets at most two rounds, a narrow tool list and the
+   `cmp-maintenance` skill, and may change the version catalog only; any other change makes the run red.
 6. Writes `build/maintenance/<date>/report.md` with the logs next to it, and the state file. It never pushes.
 
 `send` pushes only the tested commit and never forces. When `main` has moved, the commit goes on top of it, every CI job runs
@@ -95,8 +94,8 @@ In `UpdatePolicy.kt`, covered by tests.
 | A registry that cannot be read | exit 2, never "up to date" |
 
 Modules that share a catalog version move only to a version all of them have. Vulnerabilities in transitive build tooling are
-listed in the report but do not make a run red; those in shipped and npm dependencies do when nothing can be sent. Not covered: `compileSdk`/`minSdk`/`targetSdk`, the Java
-and Node versions in the workflows, and the runner image in `runner/Dockerfile`.
+listed in the report but do not make a run red; those in shipped dependencies do when nothing can be sent. Not covered: `compileSdk`/`minSdk`/`targetSdk`, the Java
+version in the workflows, and the runner image in `runner/Dockerfile`.
 
 ### Reminder
 

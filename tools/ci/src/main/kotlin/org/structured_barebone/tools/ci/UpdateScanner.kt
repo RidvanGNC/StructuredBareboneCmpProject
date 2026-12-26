@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-enum class Kind { GRADLE, WRAPPER, NPM, ACTION }
+enum class Kind { GRADLE, WRAPPER, ACTION }
 
 /** One dependency with a newer version. [current] and [target] are version texts; [currentSha]/[targetSha] only for actions. */
 data class Candidate(
@@ -28,12 +28,12 @@ data class Candidate(
 
 data class ScanResult(val candidates: List<Candidate>, val skipped: List<String>)
 
-/** Compares the version catalog, the Gradle wrapper, `webApp/package.json` and the pinned actions with their registries. */
+/** Compares the version catalog, the Gradle wrapper and the pinned actions with their registries. */
 class UpdateScanner(private val root: File, private val now: Instant = Instant.now()) {
     private val skipped = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     fun scan(): ScanResult {
-        val sources = listOf(::gradle, ::wrapper, ::npm, ::actions)
+        val sources = listOf(::gradle, ::wrapper, ::actions)
         return ScanResult(sources.parallelMap { it() }.flatten().sortedWith(compareBy({ it.kind }, { it.name })), skipped.sorted())
     }
 
@@ -104,18 +104,6 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
         )
     }
 
-    private fun npm(): List<Candidate> = DependencyFiles.readPackages(File(root, PACKAGE_JSON).readText()).entries.toList().parallelMap { (name, version) ->
-        val url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
-        val document = Json.parseToJsonElement(Http.get(url) ?: throw IOException("$url: not found")).jsonObject
-        val releases = document.getValue("versions").jsonObject.filterValues { "deprecated" !in it.jsonObject }
-        val times = document.getValue("time").jsonObject
-        evaluate(
-            Kind.NPM, name, version, releases.keys.mapNotNull(Version::parse), listOf("npm" to name),
-            published = { times.text(it.text)?.let(Instant::parse) },
-            license = { (releases[it.text] as? JsonObject)?.text("license") },
-        )
-    }.flatten()
-
     private fun actions(): List<Candidate> {
         val references = File(root, WORKFLOWS).listFiles { file -> file.extension in setOf("yml", "yaml") }.orEmpty()
             .flatMap { DependencyFiles.readActions(it.readText()) }.distinct()
@@ -149,7 +137,7 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
     }
 
     companion object {
-        /** Writes every [Decision.APPLY] candidate into the dependency files under [root]; lock files are refreshed separately. */
+        /** Writes every [Decision.APPLY] candidate into the dependency files under [root]. */
         fun apply(root: File, candidates: List<Candidate>) {
             fun edit(path: String, change: (String) -> String) = File(root, path).run { writeText(change(readText())) }
             for (candidate in candidates.filter { it.decision == Decision.APPLY }) {
@@ -157,7 +145,6 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
                 when (candidate.kind) {
                     Kind.GRADLE -> edit(CATALOG) { DependencyFiles.setCatalogVersion(it, candidate.name, candidate.current, target) }
                     Kind.WRAPPER -> edit(WRAPPER) { DependencyFiles.setWrapperVersion(it, candidate.current, target) }
-                    Kind.NPM -> edit(PACKAGE_JSON) { DependencyFiles.setPackageVersion(it, candidate.name, candidate.current, target) }
                     Kind.ACTION -> workflows(root).forEach { file ->
                         val text = file.readText()
                         val action = ActionReference(candidate.name, candidate.currentSha!!)
@@ -172,7 +159,6 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
         fun isApplied(root: File, candidate: Candidate): Boolean = candidate.decision == Decision.APPLY && when (candidate.kind) {
             Kind.GRADLE -> DependencyFiles.readCatalog(File(root, CATALOG).readText()).first.any { it.key == candidate.name && it.version == candidate.target }
             Kind.WRAPPER -> DependencyFiles.readWrapperVersion(File(root, WRAPPER).readText()) == candidate.target
-            Kind.NPM -> DependencyFiles.readPackages(File(root, PACKAGE_JSON).readText())[candidate.name] == candidate.target
             Kind.ACTION -> workflows(root).flatMap { DependencyFiles.readActions(it.readText()) }
                 .filter { it.repository == candidate.name }.let { uses -> uses.any { it.sha == candidate.targetSha } && uses.none { it.sha == candidate.currentSha } }
         }

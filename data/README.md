@@ -1,7 +1,7 @@
 # Data module
 
-`data` owns Ktor client configuration and CMP repository implementations. It is not a React data
-layer and it is not an authorization authority.
+`data` owns Ktor client configuration and CMP repository implementations. It is not an
+authorization authority.
 
 ## HTTP client
 

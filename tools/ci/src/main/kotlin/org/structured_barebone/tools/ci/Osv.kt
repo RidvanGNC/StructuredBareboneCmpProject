@@ -19,8 +19,6 @@ data class PackageVersion(val ecosystem: String, val name: String, val version: 
 enum class Scope(val label: String, val actionable: Boolean) {
     SHIPPED("Gradle, shipped", true),
     BUILD("Gradle, build and test tooling", false),
-    NPM("npm", true),
-    NPM_DEV("npm, dev", true),
 }
 
 data class Finding(val scope: Scope, val dependency: PackageVersion, val id: String, val severity: String, val fixedIn: String?)

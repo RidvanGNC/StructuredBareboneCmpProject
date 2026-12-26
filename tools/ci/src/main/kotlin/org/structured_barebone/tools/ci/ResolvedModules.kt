@@ -4,7 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Duration
 
-/** The dependencies the build really resolves: every Gradle configuration (through an init script) and `package-lock.json`. */
+/** The dependencies the build really resolves: every Gradle configuration, read through an init script. */
 object ResolvedModules {
     private const val INIT_SCRIPT = "tools/ci/gradle/resolved-modules.init.gradle.kts"
 
@@ -32,9 +32,6 @@ object ResolvedModules {
                 if (modules.isEmpty()) throw IOException("the $file list is empty: the scan did not see the build")
                 for (line in modules) result.putIfAbsent(PackageVersion("Maven", line.substringBeforeLast(':'), line.substringAfterLast(':')), scope)
             }
-            DependencyFiles.readPackageLock(File(checkout, PACKAGE_LOCK).readText()).sortedBy { it.third }.forEach { (name, version, dev) ->
-                result.putIfAbsent(PackageVersion("npm", name, version), if (dev) Scope.NPM_DEV else Scope.NPM)
-            }
             return result
         } finally {
             dir.deleteRecursively()
@@ -46,4 +43,3 @@ object ResolvedModules {
 
 val isWindows = System.getProperty("os.name").startsWith("Windows")
 fun gradlew(checkout: File): String = File(checkout, if (isWindows) "gradlew.bat" else "gradlew").path
-val npm = if (isWindows) "npm.cmd" else "npm"

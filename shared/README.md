@@ -1,7 +1,7 @@
 # Shared CMP logic
 
 This module contains platform-neutral Kotlin contracts and models used by CMP modules. It must not
-contain Compose UI, navigation route definitions, Android/iOS/Desktop code, or React concerns.
+contain Compose UI, navigation route definitions, or Android/iOS/Desktop code.
 
 Before placing a model here, decide whether it is truly shared CMP business logic or merely an API
 DTO. Keep cross-client DTOs in `contracts/` and generate/map them independently. Tenant identity

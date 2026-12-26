@@ -1,7 +1,7 @@
 # API contract boundary
 
 OpenAPI definitions in this folder are the source of truth for communication between the backend,
-KMP clients, and React clients. They do not make client authorization authoritative.
+KMP clients, and the web client (the separate React base). They do not make client authorization authoritative.
 
 - `common.openapi.yaml`: the error document, the client version gate, the health probe and the
   session endpoints. Every product contract references it instead of redefining these.
@@ -38,5 +38,4 @@ the start-up session check, and `POST /v1/auth/logout` revokes the refresh token
 
 Before changing a contract, decide the API versioning, authentication mechanism, pagination and
 backwards-compatibility policy. Keep external `$ref` resources reviewed and trusted. Generate Kotlin
-and TypeScript models independently when a real backend is available; do not make React import the
-KMP data layer.
+and TypeScript models independently, each in its own repository, when a real backend is available.

@@ -33,7 +33,3 @@ google-services.json
 # CocoaPods
 **/Pods/
 **/DerivedData/
-
-## Compose Multiplatform / Web
-.js_shell/
-kotlin-js-store/

@@ -1,7 +1,7 @@
 # CMP navigation
 
-Navigation route types and Compose navigation remain CMP presentation concerns. React owns its own
-routing model and must not import this module.
+Navigation route types and Compose navigation are presentation concerns of this app; the web base
+has its own routing.
 
 `SetupNavGraph` shows a bottom bar on phones and a side rail on wider windows (`LayoutSize` from `:theme`).
 `NavCatalog` lists the top-level destinations of the template; a compiled-in feature adds its own with a

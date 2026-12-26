@@ -1,15 +1,7 @@
 package org.structured_barebone.tools.ci
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.JsonPrimitive
-
 const val CATALOG = "gradle/libs.versions.toml"
 const val WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
-const val PACKAGE_JSON = "webApp/package.json"
-const val PACKAGE_LOCK = "webApp/package-lock.json"
 const val WORKFLOWS = ".github/workflows"
 
 /** A Maven module behind a catalog version; [plugin] marks a Gradle plugin marker artifact. */
@@ -69,29 +61,6 @@ object DependencyFiles {
 
     fun setWrapperVersion(text: String, from: String, to: String): String =
         replaceOnce(text, Regex("(/gradle-)${Regex.escape(from)}(-(?:bin|all)\\.zip)"), to, "the Gradle distribution URL")
-
-    /** Direct npm dependencies: name to version text. */
-    fun readPackages(text: String): Map<String, String> {
-        val json = Json.parseToJsonElement(text).jsonObject
-        return listOf("dependencies", "devDependencies").flatMap { json[it]?.jsonObject?.entries.orEmpty() }
-            .associate { it.key to it.value.jsonPrimitive.content }
-    }
-
-    fun setPackageVersion(text: String, name: String, from: String, to: String): String =
-        replaceOnce(text, Regex("(\"${Regex.escape(name)}\"\\s*:\\s*\")${Regex.escape(from)}(\")"), to, "$name in package.json")
-
-    /** Resolved npm packages: (name, version, dev only). */
-    fun readPackageLock(text: String): List<Triple<String, String, Boolean>> =
-        Json.parseToJsonElement(text).jsonObject.getValue("packages").jsonObject.entries.mapNotNull { (path, node) ->
-            val entry = node.jsonObject
-            val version = (entry["version"] as? JsonPrimitive)?.contentOrNull
-            if ("node_modules/" !in path || version == null) null
-            else Triple(
-                (entry["name"] as? JsonPrimitive)?.contentOrNull ?: path.substringAfterLast("node_modules/"),
-                version,
-                entry["dev"]?.jsonPrimitive?.content == "true",
-            )
-        }.distinct()
 
     /** Actions pinned by commit SHA; local (`./`) and unpinned references are not matched. */
     fun readActions(text: String): Set<ActionReference> =
