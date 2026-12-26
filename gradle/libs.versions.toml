@@ -21,6 +21,7 @@ navigationCompose = "2.10.0" #Navigation
 navigationEvent = "1.1.0" #Back events in tests; Compose brings the same module
 coroutines = "1.11.0" #Kotlinx Coroutines
 ktor = "3.6.3" #Ktor
+coil = "3.6.3" #Images (packages/images). Brings its own Compose version: 3.6 is built with 1.12, 3.7 with 1.13
 jna = "5.19.1" #Windows DPAPI access for the desktop secure store
 
 [libraries]
@@ -73,6 +74,10 @@ koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 #Multiplatform Settings
 multiplatform-settings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
 multiplatform-settings-test = { module = "com.russhwolf:multiplatform-settings-test", version.ref = "multiplatformSettings" }
+
+#Images
+coil-compose-core = { module = "io.coil-kt.coil3:coil-compose-core", version.ref = "coil" }
+coil-network-core = { module = "io.coil-kt.coil3:coil-network-core", version.ref = "coil" }
 
 #Desktop secure store
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }

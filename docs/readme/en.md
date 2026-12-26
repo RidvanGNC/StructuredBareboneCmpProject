@@ -51,6 +51,7 @@ choice is saved on the device (see the localization section of the architecture 
 | Web client | Separate React base (`BaseReactFrontendProject`) | [contracts guide](../../contracts/README.md) |
 | Feature delivery | Locally compiled packages enabled by server entitlements | [tenant package guide](../../packages/tenant/README.md) |
 | Registration, password and sessions | Optional package, not installed | [account package guide](../../packages/account/README.md) |
+| Images from a server | Optional `:packages:images`, not installed | [images package](../../packages/images/README.md) |
 | Shared boundary | OpenAPI contract, not shared client code | [contracts guide](../../contracts/README.md) |
 
 ## Versioning and verification
