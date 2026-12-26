@@ -34,3 +34,8 @@ Operations Workspace 演示仅使用本地 fixture 数据。基础项目是 sing
 multi-tenant，显式接入 `:packages:tenant`。请先阅读 [tenant 架构](../tenant-architecture.md)
 和 [API 契约](../../contracts/README.md)。演示界面可在英语和土耳其语之间切换，所选语言保存在设备上
 （见架构决策中的本地化部分）。
+
+| 决策 | 默认 | 更改前请阅读 |
+| --- | --- | --- |
+| 注册、密码和会话 | 可选包 `:packages:account`，默认未安装 | [account 包指南](../../packages/account/README.md) |
+| 服务器图片 | 可选包 `:packages:images`，默认未安装 | [images 包](../../packages/images/README.md) |
