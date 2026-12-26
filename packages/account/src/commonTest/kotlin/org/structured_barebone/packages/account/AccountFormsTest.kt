@@ -113,6 +113,19 @@ class AccountFormsTest {
         assertEquals(1, sent.size)
     }
 
+    /** The next page names this address and sends new messages to it. */
+    @Test
+    fun an_accepted_form_keeps_the_address_that_was_sent() = runTest {
+        release = CompletableDeferred()
+        val model = registration("long enough password")
+
+        model.submit()
+        model.edit(Fields.EMAIL, "other@example.test")
+        release.complete(Unit)
+
+        assertEquals(" new@example.test ", model.state.first { it.done }[Fields.EMAIL])
+    }
+
     @Test
     fun the_reason_of_the_server_stands_at_its_field_until_it_is_edited() = runTest {
         refuse("""{"status":400,"code":"auth.email.disposable","errors":{"email":["Text of the server"]}}""")

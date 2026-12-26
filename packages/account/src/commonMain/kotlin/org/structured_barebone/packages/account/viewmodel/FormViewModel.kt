@@ -72,7 +72,7 @@ internal abstract class FormViewModel : ViewModel() {
         viewModelScope.launch {
             when (val result = send(form)) {
                 is Result.Success -> {
-                    mutableState.update { it.accepted() }
+                    mutableState.value = form.accepted()
                     onAccepted()
                 }
                 is Result.Error -> mutableState.update { it.copy(submitting = false, errors = result.error.toErrors()) }

@@ -8,6 +8,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import java.util.Collections
 import java.util.UUID
 
@@ -35,6 +36,13 @@ class FakeIdentityServer {
     @Volatile
     var broken = false
 
+    /** The server names the caller's session, the last one, as the client hopes it will. */
+    @Volatile
+    var tellsCurrentSession = false
+
+    /** Answers that are kept back until they are completed, by path. The server has done its work by then. */
+    val held: MutableMap<String, CompletableDeferred<Unit>> = Collections.synchronizedMap(mutableMapOf())
+
     /** Mailed token to the address it belongs to. */
     private val mailed = mutableMapOf<String, String>()
 
@@ -49,7 +57,7 @@ class FakeIdentityServer {
         calls += "${request.method.value} $path"
         fun field(name: String) = Regex(""""$name":"([^"]*)"""").find(body)?.groupValues?.get(1).orEmpty()
 
-        when {
+        val answer = when {
             broken -> respond("", HttpStatusCode.InternalServerError)
             path == "/register" -> register(field("email"), field("password"))
             path == "/resend-confirmation" -> {
@@ -73,7 +81,7 @@ class FakeIdentityServer {
             path == "/me" -> json("""{"id":"${users[email]!!.id}","email":"$email","emailConfirmed":true}""")
             path == "/logout" -> noContent { sessions -= field("refreshToken") }
             path == "/me/sessions" -> json(sessions.joinToString(",", "[", "]") {
-                """{"id":"$it","lastActiveAt":"2026-03-09T12:00:00.1234567+00:00","expiresAt":"2026-04-08T12:00:00+00:00"}"""
+                """{"id":"$it","current":${tellsCurrentSession && it == sessions.last()},"lastActiveAt":"2026-03-09T12:00:00.1234567+00:00","expiresAt":"2026-04-08T12:00:00+00:00"}"""
             })
             path.startsWith("/me/sessions/") ->
                 if (sessions.remove(path.substringAfterLast('/'))) noContent() else problem(404, "identity.session.not_found")
@@ -89,6 +97,8 @@ class FakeIdentityServer {
             }
             else -> error("Unknown address $path")
         }
+        held[path]?.await()
+        answer
     }
 
     private fun MockRequestHandleScope.register(email: String, password: String): HttpResponseData = when {

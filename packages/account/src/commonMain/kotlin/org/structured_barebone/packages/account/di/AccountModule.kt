@@ -21,7 +21,7 @@ internal fun accountModule(options: AccountOptions): Module = module {
     single { SignInContent { AccountSignIn(options) } }
     single(named("account")) { AccountTexts.table }
     single { AccountRepository(get(), get()) }
-    single { SessionFarewell(get(), get()) }
+    single { SessionFarewell(get(), get(), get()) }
     factory { (email: String) -> RegisterViewModel(email, get()) }
     factory { (email: String) -> ConfirmEmailViewModel(email, get(), get()) }
     factory { (email: String) -> ForgotPasswordViewModel(email, get()) }

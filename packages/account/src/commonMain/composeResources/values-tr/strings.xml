@@ -13,7 +13,7 @@
     <string name="account_confirm_title">E-posta adresinizi onaylayın</string>
     <string name="account_confirm_text">%1$s adresine gelen iletimize bakın. Tamamını kopyalayıp buraya yapıştırın. İletide zaten bir hesabınız olduğu yazıyorsa geri dönüp giriş yapın.</string>
     <string name="account_confirm_submit">Adresi onayla</string>
-    <string name="account_confirm_resent">Bu adresin hâlâ onaylanması gerekiyorsa yeni bir ileti yolda. Önceki iletiler artık geçersiz.</string>
+    <string name="account_confirm_resent">Bu adresin hâlâ onaylanması gerekiyorsa yeni bir ileti yolda. Yalnızca en son ileti geçerlidir.</string>
     <string name="account_confirmed">E-posta adresiniz onaylandı. Artık giriş yapabilirsiniz.</string>
     <string name="account_forgot_link">Parolanızı mı unuttunuz?</string>
     <string name="account_forgot_title">Parolanızı sıfırlayın</string>

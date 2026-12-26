@@ -27,10 +27,9 @@ internal class ChangePasswordViewModel(
 
     override fun check(form: FormState) = checkNewPassword(form, Fields.NEW_PASSWORD)
 
-    override suspend fun send(form: FormState) =
+    override suspend fun send(form: FormState) = farewell.signOutAfter(AccountTexts.PASSWORD_CHANGED) {
         accounts.changePassword(form[Fields.CURRENT_PASSWORD], form[Fields.NEW_PASSWORD])
-
-    override fun onAccepted() = farewell.signOut(AccountTexts.PASSWORD_CHANGED)
+    }
 }
 
 internal class DeleteAccountViewModel(
@@ -39,9 +38,9 @@ internal class DeleteAccountViewModel(
 ) : FormViewModel() {
     override val fields = listOf(Fields.CURRENT_PASSWORD)
 
-    override suspend fun send(form: FormState) = accounts.deleteAccount(form[Fields.CURRENT_PASSWORD])
-
-    override fun onAccepted() = farewell.signOut(AccountTexts.DELETED)
+    override suspend fun send(form: FormState) = farewell.signOutAfter(AccountTexts.DELETED) {
+        accounts.deleteAccount(form[Fields.CURRENT_PASSWORD])
+    }
 }
 
 /** @property sessions null until they are loaded. */

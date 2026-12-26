@@ -31,6 +31,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -401,6 +402,19 @@ class AccountPackageTest {
     }
 
     @Test
+    fun the_session_of_this_device_is_marked_once_the_server_names_it() = runDesktopComposeUiTest(width = 420, height = 800) {
+        server.sessions += server.newId()
+        server.tellsCurrentSession = true
+        open()
+        signIn()
+        openFromProfile("Active sessions")
+
+        waitForText("This device")
+        onAllNodesWithText("End").assertCountEquals(1)
+        shot("account-sessions-current")
+    }
+
+    @Test
     fun a_list_that_cannot_be_loaded_offers_another_attempt() = runDesktopComposeUiTest(width = 420, height = 800) {
         open()
         signIn()
@@ -439,6 +453,56 @@ class AccountPackageTest {
         assertNull(tokens())
         assertNull(runBlocking { secureStore.load("session") })
         assertEquals(1, cleanUps)
+    }
+
+    /** The server deletes the account whether or not somebody still waits for its answer. */
+    @Test
+    fun leaving_the_page_does_not_keep_a_deleted_account_on_the_device() = runDesktopComposeUiTest(width = 420, height = 800) {
+        val answer = CompletableDeferred<Unit>().also { server.held["/delete-account"] = it }
+        open(account = accountFeature(AccountOptions(deletion = true)))
+        signIn()
+        openFromProfile("Delete account")
+        field("Current password").performTextInput(OLD_PASSWORD)
+        confirmDeletion()
+        waitUntil(timeoutMillis = 5_000) { OLD_USER !in server.users }
+        back()
+        waitForText("Account security")
+
+        answer.complete(Unit)
+
+        waitForText("Your account has been deleted.")
+        waitForText("Sign in to continue.")
+        assertNull(tokens())
+        assertEquals(1, cleanUps)
+    }
+
+    @Test
+    fun a_late_answer_does_not_sign_out_the_next_user() = runDesktopComposeUiTest(width = 420, height = 800) {
+        server.users[NEW_USER] = FakeIdentityServer.User(NEW_PASSWORD, confirmed = true)
+        val answer = CompletableDeferred<Unit>().also { server.held["/change-password"] = it }
+        open()
+        signIn()
+        openFromProfile("Change password")
+        field("Current password").performTextInput(OLD_PASSWORD)
+        field("New password").performTextInput(NEW_PASSWORD)
+        press("Save password")
+        waitUntil(timeoutMillis = 5_000) { server.users.getValue(OLD_USER).password == NEW_PASSWORD }
+        back()
+        waitForText("Account security")
+        onNode(hasText("Sign out") and hasClickAction()).performScrollTo().performClick()
+        waitForText("Sign out?")
+        onNode(hasText("Sign out") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+        signIn(NEW_USER, NEW_PASSWORD)
+        waitForText("Operations Workspace")
+        val answered = server.engine.responseHistory.size
+
+        answer.complete(Unit)
+
+        waitUntil(timeoutMillis = 5_000) { server.engine.responseHistory.size > answered }
+        Thread.sleep(300)
+        waitForIdle()
+        assertTrue(tokens() != null)
+        assertAbsent("Your password has been changed.")
     }
 
     private fun DesktopComposeUiTest.confirmDeletion() {

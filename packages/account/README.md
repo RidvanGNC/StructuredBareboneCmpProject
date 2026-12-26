@@ -14,7 +14,10 @@ it nothing of it is visible.
 2. One entry in `installedFeatures` (`composeApp/.../InstalledFeatures.kt`):
 
 ```kotlin
-val installedFeatures: List<AppFeature> = listOf(accountFeature())
+val installedFeatures = AppFeatures(
+    base = baseFeature,
+    features = listOf(accountFeature()),
+)
 ```
 
 `AccountOptions` is the whole configuration:
@@ -51,7 +54,7 @@ use both.
 - A wrong current password is a 400 at its field and leaves the session alone.
 - The server ends **all** sessions when the password changes, this one too; only its access token works for some minutes
   more. The app therefore signs out at once, on the normal way with all local clean-up, and says why. Deleting the account
-  does the same. The server's answer to that last sign-out does not matter.
+  does the same. Leaving the page while the server is at work does not change that. The server's answer to that last sign-out does not matter.
 - A device whose session was ended works until its access token expires, then it has to sign in again.
 
 ## Tests
