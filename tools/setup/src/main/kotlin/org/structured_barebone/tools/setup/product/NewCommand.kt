@@ -152,8 +152,8 @@ class NewCommand(
         /** The files git knows, or in a folder without git (a downloaded archive) those it would not ignore. */
         fun templateFiles(root: File): ProjectFiles {
             var reason = ""
-            // In a worktree .git is a file.
-            val isRepository = File(root, ".git").isFile || File(root, ".git/HEAD").isFile
+            // In a worktree .git is a file. An incomplete copy of a repository is none for git.
+            val isRepository = File(root, ".git").isFile || File(root, ".git/HEAD").isFile && File(root, ".git/refs").isDirectory
             val listed = if (isRepository) git(root, "ls-files", "-z") { reason = it } else {
                 val index = Files.createTempDirectory("setup-git").toFile()
                 try {
