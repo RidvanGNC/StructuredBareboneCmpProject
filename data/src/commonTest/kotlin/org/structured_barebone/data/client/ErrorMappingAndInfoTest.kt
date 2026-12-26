@@ -10,6 +10,7 @@ import org.structured_barebone.shared.model.ErrorKind
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -69,6 +70,21 @@ class ErrorMappingAndInfoTest {
         assertEquals(AppInfo.DEV_VERSION, AppInfo.headerVersion())
         AppInfo.version = "snapshot"
         assertEquals(AppInfo.DEV_VERSION, AppInfo.headerVersion())
+    }
+
+    @Test
+    fun addresses_are_built_from_the_root_the_prefix_and_the_identity_path() {
+        val config = AppConfig("https://api.test/", apiPrefix = "/v2", identityPath = "/auth")
+
+        assertEquals("https://api.test/v2/items", config.url("/items"))
+        assertEquals("https://api.test/v2/auth/login", config.identityUrl(IdentityPaths.LOGIN))
+        assertEquals("https://api.test/items", AppConfig("https://api.test", apiPrefix = "").url("/items"))
+    }
+
+    @Test
+    fun a_path_without_its_slash_cannot_turn_into_another_host() {
+        assertFailsWith<IllegalArgumentException> { AppConfig("https://api.test", apiPrefix = "api/v1") }
+        assertFailsWith<IllegalArgumentException> { AppConfig("https://api.test", identityPath = "identity") }
     }
 
     @Test

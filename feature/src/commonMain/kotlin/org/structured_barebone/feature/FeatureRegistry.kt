@@ -10,6 +10,8 @@ import org.structured_barebone.data.client.runIsolated
  * start-up hooks. Nothing here is downloaded or executed at run time; the server can only change which
  * compiled features are visible (see [FeatureVisibilityPolicy]).
  *
+ * The hooks of all modules run one after the other, so a hook has to return; it must not collect a flow forever.
+ *
  * @property featureIds the user-facing features of the module. A module without any is infrastructure and is
  * always active.
  * @property onStartup runs once per process.

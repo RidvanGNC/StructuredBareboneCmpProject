@@ -6,13 +6,20 @@ package org.structured_barebone.data.client
  * @property apiBaseUrl root of the backend, for example `https://api.example.invalid`. When it is null or blank the
  * app runs without a backend: the sign-in gate is off and screens show fixture data.
  * @property apiPrefix versioned prefix of the API below the root.
- * @property identityPath path of the identity module below the prefix.
+ * @property identityPath path of the identity module below the prefix. Both paths start with a slash or are empty.
  */
 data class AppConfig(
     val apiBaseUrl: String? = null,
     val apiPrefix: String = "/api/v1",
     val identityPath: String = "/identity",
 ) {
+    init {
+        // Without the slash the prefix would become part of the host name, which then receives the credentials.
+        require(listOf(apiPrefix, identityPath).all { it.isEmpty() || it.startsWith('/') }) {
+            "apiPrefix and identityPath must start with '/': '$apiPrefix', '$identityPath'"
+        }
+    }
+
     val authEnabled: Boolean get() = !apiBaseUrl.isNullOrBlank()
 
     /** Absolute URL of an API [path] below [apiPrefix], such as `/catalog/items`. */

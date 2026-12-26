@@ -23,7 +23,7 @@ leave stale text in state. The UI maps kinds and codes to localized text. See `c
 ## Session and secrets
 
 Tokens are stored only in the platform `SecureKeyStore`; `Settings` (plain text) holds just the
-"a session exists" flag. An entry that cannot be decrypted ends the session instead of failing, and
+"a session exists" flag and the session number. An entry that cannot be decrypted ends the session instead of failing, and
 the user signs in again. `SessionManager` owns the session for the whole process: on a sign-out the server steps
 run first (time-limited, best effort), then the tokens go, then every feature cleans up locally. A refresh token
 the server rejects ends the session without the server steps; a temporary failure never ends it. The token is

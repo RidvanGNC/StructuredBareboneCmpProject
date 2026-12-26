@@ -11,7 +11,8 @@ single-flight refresh, and a validator that turns failed responses into
 `ServerException` carrying the parsed `ProblemDetails`. See `contracts/README.md` for the rules.
 
 - Token handling goes through `TokenProvider`. `TokenStorage` is the real implementation: tokens are
-  kept in the `SecureKeyStore`, `Settings` only holds the non-secret "a session exists" flag.
+  kept in the `SecureKeyStore`, `Settings` only holds the non-secret "a session exists" flag
+  and the session number.
   `InMemoryTokenProvider` is for tests only.
 - `SessionAuth` adds the token instead of Ktor's `Auth` plugin, which caches it beyond a sign-out and answers
   the challenge of any server with it. The token is read for every request and goes only below the API root;
@@ -49,7 +50,8 @@ and announces three moments through `SessionHooks`, which reach the hooks of eve
 | `onSignedIn` | once per session (and process), after `onStartup` | loading, registering; cancelled when the session ends |
 | `onSessionEnded` | once per session, however it ended | deleting what the feature keeps on the device; no server calls |
 
-A failing hook is logged and stops neither the others nor the app. The next user gets in only after the clean-up.
+A failing hook is logged and stops neither the others nor the app. The hooks of a moment run one after the other,
+so a hook has to return: work that goes on belongs in a scope of the feature. The next user gets in only after the clean-up.
 
 A sign-out first runs every `SignOutStep`: server calls that need a valid session, such as unregistering a device.
 They run in ascending `order` (default 0; steps with the same number in no particular order), the base's own

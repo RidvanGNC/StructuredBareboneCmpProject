@@ -1,9 +1,11 @@
 package org.structured_barebone.data.client
 
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
@@ -13,10 +15,12 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -29,6 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -290,6 +295,50 @@ class HttpClientTest {
 
             assertEquals("refresh-1", provider.refreshToken(), "session lost after a refresh answered $status")
         }
+    }
+
+    @Test
+    fun a_refresh_that_times_out_keeps_the_session_and_the_next_request_tries_again() = realTime {
+        val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        val answering = MutableStateFlow(false)
+        val engine = MockEngine { request ->
+            when {
+                request.url.toString() == refreshUrl -> {
+                    if (!answering.value) awaitCancellation()
+                    json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
+                }
+                request.headers[HttpHeaders.Authorization] == "Bearer new-access" -> json("{}")
+                else -> respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+        }
+        val client = createHttpClient(engine, options(provider, maxRetries = 0).copy(requestTimeoutMillis = 200))
+
+        assertFailsWith<IOException> { client.get("$baseUrl/items") }
+        assertEquals("refresh-1", provider.refreshToken())
+
+        answering.value = true
+        assertTrue(eventually { runCatching { client.get("$baseUrl/items") }.isSuccess }, "the refresh was not tried again")
+        assertEquals("refresh-2", provider.refreshToken())
+    }
+
+    @Test
+    fun a_request_does_not_wait_forever_for_a_refresh_whose_answer_still_counts() = runTest {
+        val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        val answer = CompletableDeferred<Unit>()
+        val engine = MockEngine {
+            answer.await()
+            json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
+        }
+        val refresher = TokenRefresher(provider, refreshUrl, updateGate = null, scope = backgroundScope) {
+            HttpClient(engine) { installBasePlugins(options()) }
+        }
+
+        // Virtual time: the test skips the waiting time, not the refresh.
+        val failure = assertFailsWith<RefreshFailedException> { refresher.refresh(assertNotNull(provider.tokens())) }
+        assertIs<HttpRequestTimeoutException>(failure.reason)
+        answer.complete(Unit)
+
+        withContext(Dispatchers.Default) { assertTrue(eventually { provider.refreshToken() == "refresh-2" }) }
     }
 
     @Test
