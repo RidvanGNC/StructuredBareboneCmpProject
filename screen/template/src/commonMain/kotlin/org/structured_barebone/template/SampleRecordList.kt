@@ -1,0 +1,117 @@
+package org.structured_barebone.template
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.structured_barebone.data.model.SampleRecord
+import org.structured_barebone.data.model.SampleRecordQuery
+import org.structured_barebone.template.resources.*
+import org.structured_barebone.theme.LayoutSize
+import org.structured_barebone.theme.LocalLayoutSize
+import org.structured_barebone.theme.Spacing
+import org.structured_barebone.ui.ListRow
+import org.structured_barebone.ui.ListRowSkeleton
+import org.structured_barebone.ui.PagedLazyGrid
+import org.structured_barebone.ui.PagedLazyList
+import org.structured_barebone.ui.SearchField
+import org.structured_barebone.ui.SectionCard
+import org.structured_barebone.ui.StatusBadge
+import org.structured_barebone.ui.resources.Res as UiRes
+import org.structured_barebone.ui.resources.action_refresh
+import org.structured_barebone.ui.resources.ic_refresh
+import org.structured_barebone.viewmodel.PagedList
+
+/** The example of a list screen: a list on phones, a grid on wider windows, both bound to the same [PagedList]. */
+@Composable
+internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord>) {
+    val state by records.state.collectAsStateWithLifecycle()
+    LaunchedEffect(records) { records.start() }
+
+    // Shared by both layouts, so a resized window stays where it was.
+    val scrollState = rememberLazyGridState()
+    val header = @Composable { RecordsHeader(state.query, onQuery = records::setQuery, onRefresh = records::refresh) }
+    if (LocalLayoutSize.current == LayoutSize.Compact) {
+        PagedLazyList(
+            state = state,
+            key = { it.id },
+            emptyTitle = stringResource(Res.string.records_empty),
+            onLoadMore = records::loadMore,
+            onRetry = records::retry,
+            scrollState = scrollState,
+            header = header,
+        ) { record -> RecordRow(record) }
+    } else {
+        PagedLazyGrid(
+            state = state,
+            key = { it.id },
+            emptyTitle = stringResource(Res.string.records_empty),
+            onLoadMore = records::loadMore,
+            onRetry = records::retry,
+            scrollState = scrollState,
+            header = header,
+            skeleton = { SectionCard { ListRowSkeleton() } },
+        ) { record -> SectionCard { RecordRow(record) } }
+    }
+}
+
+@Composable
+private fun RecordsHeader(
+    query: SampleRecordQuery,
+    onQuery: (query: SampleRecordQuery, typing: Boolean) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(
+            stringResource(Res.string.records_fixture_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SearchField(
+            value = query.text,
+            onValueChange = { onQuery(query.copy(text = it), true) },
+            label = stringResource(Res.string.records_search),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            FilterChip(
+                selected = query.openOnly,
+                onClick = { onQuery(query.copy(openOnly = !query.openOnly), false) },
+                label = { Text(stringResource(Res.string.records_open_only)) },
+            )
+            FilterChip(
+                selected = query.newestFirst,
+                onClick = { onQuery(query.copy(newestFirst = !query.newestFirst), false) },
+                label = { Text(stringResource(Res.string.records_newest_first)) },
+            )
+            IconButton(onClick = onRefresh) {
+                Icon(painterResource(UiRes.drawable.ic_refresh), contentDescription = stringResource(UiRes.string.action_refresh))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordRow(record: SampleRecord) {
+    ListRow(
+        title = record.title,
+        trailing = {
+            if (record.open) {
+                StatusBadge(stringResource(Res.string.record_open), container = MaterialTheme.colorScheme.primaryContainer)
+            } else {
+                StatusBadge(stringResource(Res.string.record_done), container = MaterialTheme.colorScheme.surfaceContainerHighest)
+            }
+        },
+    )
+}

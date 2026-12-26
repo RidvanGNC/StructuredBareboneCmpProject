@@ -8,11 +8,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
@@ -63,8 +69,32 @@ fun TemplateScreen() {
                 ).joinToString("\n"),
                 onAction = viewModel::refresh,
             )
-            is TemplateViewModel.UiState.Success -> WorkspaceDashboard(status = current.value)
+            is TemplateViewModel.UiState.Success -> SampleSections(
+                overview = { WorkspaceDashboard(status = current.value) },
+                records = { SampleRecordList(viewModel.records) },
+            )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SampleSections(overview: @Composable () -> Unit, records: @Composable () -> Unit) {
+    var showRecords by rememberSaveable { mutableStateOf(false) }
+    Column {
+        PrimaryTabRow(selectedTabIndex = if (showRecords) 1 else 0) {
+            Tab(
+                selected = !showRecords,
+                onClick = { showRecords = false },
+                text = { Text(stringResource(Res.string.section_overview)) },
+            )
+            Tab(
+                selected = showRecords,
+                onClick = { showRecords = true },
+                text = { Text(stringResource(Res.string.section_records)) },
+            )
+        }
+        if (showRecords) records() else overview()
     }
 }
 

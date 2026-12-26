@@ -23,4 +23,13 @@
     <string name="activity_contract_updated">API sözleşmesi güncellendi</string>
     <string name="activity_contract_updated_time">Dün</string>
     <string name="footer_tenant_hint">Bunu kiracı farkındalıklı yapmak için :packages:tenant paketini ekleyin ve belgelenmiş sunucu sözleşmesine bağlayın.</string>
+    <string name="section_overview">Genel bakış</string>
+    <string name="section_records">Örnek kayıtlar</string>
+    <string name="records_fixture_notice">Örnek veri: bellekten sayfa sayfa yüklenen, üretilmiş 1.000 kayıt.</string>
+    <string name="records_search">Kayıtlarda ara</string>
+    <string name="records_open_only">Yalnız açık</string>
+    <string name="records_newest_first">Önce en yeni</string>
+    <string name="records_empty">Eşleşen kayıt yok</string>
+    <string name="record_open">Açık</string>
+    <string name="record_done">Tamamlandı</string>
 </resources>

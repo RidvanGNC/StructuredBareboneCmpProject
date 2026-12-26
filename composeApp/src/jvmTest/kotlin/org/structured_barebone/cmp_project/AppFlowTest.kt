@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -417,5 +418,39 @@ class AppFlowTest {
         runOnIdle { updateGate.markRequired() }
 
         waitForText("Update required")
+    }
+
+    @Test
+    fun the_sample_list_loads_searches_and_filters_on_a_phone() = runDesktopComposeUiTest(width = 420, height = 800) {
+        sampleList("records-compact")
+    }
+
+    @Test
+    fun the_sample_list_loads_searches_and_filters_in_a_wide_window() = runDesktopComposeUiTest(width = 1100, height = 800) {
+        sampleList("records-wide")
+    }
+
+    private fun DesktopComposeUiTest.sampleList(shotName: String) {
+        start(AppConfig())
+        show()
+        waitForText("Operations Workspace")
+
+        onNodeWithText("Sample records").performClick()
+        waitForIdle()
+        shot("$shotName-loading")
+        waitForText("Sample record 1000")
+        shot(shotName)
+
+        onNodeWithText("Search records").performTextInput("record 99")
+        onAllNodesWithText("Sample record 1000").assertCountEquals(0)
+        waitForText("Sample record 999")
+
+        onNodeWithText("Open only").performClick()
+        waitForText("Sample record 998")
+        onAllNodesWithText("Sample record 999").assertCountEquals(0)
+        shot("$shotName-filtered")
+
+        onNodeWithContentDescription("Clear").performClick()
+        waitForText("Sample record 1000")
     }
 }

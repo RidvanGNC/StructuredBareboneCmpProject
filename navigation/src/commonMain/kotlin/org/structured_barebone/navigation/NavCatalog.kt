@@ -7,11 +7,12 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.structured_barebone.feature.FeatureRegistry
 import org.structured_barebone.navigation.resources.Res
-import org.structured_barebone.navigation.resources.ic_home
-import org.structured_barebone.navigation.resources.ic_profile
 import org.structured_barebone.navigation.resources.nav_home
 import org.structured_barebone.navigation.resources.nav_profile
 import org.structured_barebone.navigation.route.Screen
+import org.structured_barebone.ui.resources.Res as UiRes
+import org.structured_barebone.ui.resources.ic_home
+import org.structured_barebone.ui.resources.ic_profile
 
 /** One entry of the bottom bar (phones) or side rail (tablets and desktop). */
 class NavItem(
@@ -38,8 +39,8 @@ class FeatureDestination(
 /** The top-level destinations of the base template; features add their own through [FeatureDestination]. */
 object NavCatalog {
     val base: List<NavItem> = listOf(
-        NavItem(Res.string.nav_home, Res.drawable.ic_home, Screen.Template) { it?.hasRoute<Screen.Template>() == true },
-        NavItem(Res.string.nav_profile, Res.drawable.ic_profile, Screen.Profile) { it?.hasRoute<Screen.Profile>() == true },
+        NavItem(Res.string.nav_home, UiRes.drawable.ic_home, Screen.Template) { it?.hasRoute<Screen.Template>() == true },
+        NavItem(Res.string.nav_profile, UiRes.drawable.ic_profile, Screen.Profile) { it?.hasRoute<Screen.Profile>() == true },
     )
 
     fun items(visible: List<FeatureDestination>): List<NavItem> =
