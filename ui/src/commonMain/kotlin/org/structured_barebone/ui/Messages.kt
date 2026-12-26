@@ -35,6 +35,7 @@ fun ErrorKind.messageResource(): StringResource = when (this) {
     ErrorKind.FORBIDDEN -> Res.string.error_forbidden
     ErrorKind.NOT_FOUND -> Res.string.error_not_found
     ErrorKind.CONFLICT -> Res.string.error_conflict
+    ErrorKind.VERSION_CONFLICT -> Res.string.error_version_conflict
     ErrorKind.VALIDATION -> Res.string.error_validation
     ErrorKind.RATE_LIMITED -> Res.string.error_rate_limited
     ErrorKind.UPDATE_REQUIRED -> Res.string.error_update_required
