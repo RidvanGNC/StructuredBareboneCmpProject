@@ -1,0 +1,29 @@
+{
+  "description": "Design values shared by the Compose and the React base. Change a value here and in both code bases.",
+  "colors": {
+    "page": { "light": "#f4f7fb", "dark": "#10151d" },
+    "surface": { "light": "#ffffff", "dark": "#1a212c" },
+    "line": { "light": "#d9e1ee", "dark": "#313c4d" },
+    "text": { "light": "#172033", "dark": "#e8edf5" },
+    "muted": { "light": "#52617a", "dark": "#a5b2c7" },
+    "primary": { "light": "#315fa8", "dark": "#8db4f2" },
+    "primary-strong": { "light": "#214b8d", "dark": "#b3cdf8" },
+    "on-primary": { "light": "#ffffff", "dark": "#10203a" },
+    "soft": { "light": "#e7effd", "dark": "#22304a" },
+    "danger": { "light": "#b3261e", "dark": "#f2a6a0" },
+    "success": { "light": "#1f7a4d", "dark": "#7fd1a5" },
+    "warning": { "light": "#8a5a00", "dark": "#f0c674" },
+    "star": { "light": "#b7791f", "dark": "#f5c451" }
+  },
+  "corners": { "sm": 8, "md": 12, "lg": 16 },
+  "breakpoints": {
+    "description": "Different on purpose: Compose uses the Material window classes, the web one Tailwind step.",
+    "compose": { "medium": 600, "expanded": 840 },
+    "web": { "sm": 640 }
+  },
+  "content-width": {
+    "description": "Different on purpose; the names match the use, not the size.",
+    "compose": { "form": 420, "content": 720, "wide": 1200 },
+    "web": { "form": 512, "content": 1024, "wide": 1280 }
+  }
+}

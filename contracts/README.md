@@ -7,6 +7,9 @@ KMP clients, and React clients. They do not make client authorization authoritat
   session endpoints. Every product contract references it instead of redefining these.
 - `tenant-api.openapi.yaml`: optional tenant context contract; read it with
   `docs/tenant-architecture.md`.
+- `design-tokens.json`: not an API but the design values shared with the web base (colors, corners) and the
+  breakpoints and content widths where the two differ on purpose. `DesignTokensTest` in `:theme` compares it
+  with the Compose code.
 
 ## Error envelope
 

@@ -36,7 +36,7 @@ class StyleRulesTest {
     @Test
     fun no_raw_dp_or_sp_numbers_outside_the_theme() {
         val found = violations(Regex("""\b\d+(?:\.\d+)?f?\.(?:dp|sp)\b"""))
-        assertTrue(found.isEmpty(), "Use Spacing, Radius, IconSize, LineWidth, Elevation or AppLayout tokens:\n" + found.joinToString("\n"))
+        assertTrue(found.isEmpty(), "Use Spacing, IconSize, LineWidth, Elevation or AppLayout tokens:\n" + found.joinToString("\n"))
     }
 
     @Test

@@ -19,13 +19,6 @@ object Spacing {
     val xxxl: Dp = 48.dp
 }
 
-object Radius {
-    val sm: Dp = 8.dp
-    val md: Dp = 12.dp
-    val lg: Dp = 16.dp
-    val pill: Dp = 100.dp
-}
-
 object IconSize {
     val sm: Dp = 16.dp
     val md: Dp = 24.dp
@@ -46,14 +39,22 @@ object Elevation {
     val high: Dp = 6.dp
 }
 
-/** Content widths that keep text readable on wide windows. */
+/** Content widths for wide windows, and the smallest touch target. */
 object AppLayout {
+    /** Text and settings: lines stay readable. */
     val contentMaxWidth: Dp = 720.dp
     val formMaxWidth: Dp = 420.dp
+    /** Grids, tables and dashboards, which use the room of a wide window. */
+    val wideContentMaxWidth: Dp = 1200.dp
+    /** The list beside its detail. */
+    val listPaneWidth: Dp = 360.dp
     val minTouchTarget: Dp = 48.dp
 }
 
-/** Window widths at which the layout class changes (Material window size classes). */
+/**
+ * Window widths at which the layout class changes (Material window size classes). The web base has its own
+ * breakpoint; both are written down in `contracts/design-tokens.json`.
+ */
 object Breakpoints {
     val medium: Dp = 600.dp
     val expanded: Dp = 840.dp

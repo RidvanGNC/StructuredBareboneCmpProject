@@ -20,6 +20,7 @@ import org.structured_barebone.shared.model.AppMessage
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.MessageSeverity
 import org.structured_barebone.shared.model.ThemeMode
+import org.structured_barebone.theme.LocalExtendedColors
 import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.resources.*
 
@@ -57,7 +58,10 @@ fun ThemeMode.labelResource(): StringResource = when (this) {
 fun MessageBanner(message: AppMessage, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val colors = when (message.severity) {
         MessageSeverity.INFO -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-        MessageSeverity.WARNING -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+        MessageSeverity.WARNING -> CardDefaults.cardColors(
+            containerColor = LocalExtendedColors.current.warningContainer,
+            contentColor = LocalExtendedColors.current.onWarningContainer,
+        )
         MessageSeverity.ERROR -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
     }
     Card(modifier = modifier.fillMaxWidth(), colors = colors) {

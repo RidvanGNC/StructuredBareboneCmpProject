@@ -4,37 +4,26 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import org.structured_barebone.shared.model.ThemeMode
 
-/** Rounded corners built from the [Radius] tokens. */
-val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(Radius.sm),
-    small = RoundedCornerShape(Radius.sm),
-    medium = RoundedCornerShape(Radius.md),
-    large = RoundedCornerShape(Radius.lg),
-    extraLarge = RoundedCornerShape(Radius.lg),
-)
-
 /**
- * The app theme: Material 3 colors, typography and shapes, plus the [LocalLayoutSize] of the window.
- * A product supplies its own palette or typography through the parameters; the defaults are neutral.
+ * The app theme: Material 3 colors, typography and shapes derived from [brand], the [LocalExtendedColors] and the
+ * [LocalLayoutSize] of the window. The icons of the system bars follow
+ * [mode] too, not the theme of the device.
  */
 @Composable
 fun AppTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
-    lightColors: ColorScheme = lightColorScheme(),
-    darkColors: ColorScheme = darkColorScheme(),
-    typography: Typography = Typography(),
+    brand: BrandTheme = AppBrand,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -42,17 +31,50 @@ fun AppTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
+    val colors = remember(brand, dark) { brand.colorScheme(dark) }
+    val extendedColors = remember(brand, dark) { (if (dark) brand.dark else brand.light).extendedColors() }
+    val fontFamily = brand.fontFamily()
+
+    SystemBarIcons(dark)
     MaterialTheme(
-        colorScheme = if (dark) darkColors else lightColors,
-        typography = typography,
-        shapes = AppShapes,
+        colorScheme = colors,
+        typography = remember(fontFamily) { Typography().withFont(fontFamily) },
+        shapes = remember(brand) { brand.corners.shapes() },
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalLayoutSize provides layoutSizeFor(maxWidth)) {
-                    content()
-                }
+                CompositionLocalProvider(
+                    LocalLayoutSize provides layoutSizeFor(maxWidth),
+                    LocalExtendedColors provides extendedColors,
+                    content = content,
+                )
             }
         }
     }
 }
+
+private fun BrandCorners.shapes() = Shapes(
+    extraSmall = RoundedCornerShape(small),
+    small = RoundedCornerShape(small),
+    medium = RoundedCornerShape(medium),
+    large = RoundedCornerShape(large),
+    extraLarge = RoundedCornerShape(large),
+)
+
+private fun Typography.withFont(family: FontFamily) = Typography(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family),
+)
