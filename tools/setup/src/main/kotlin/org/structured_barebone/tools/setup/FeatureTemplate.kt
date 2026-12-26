@@ -206,7 +206,7 @@ class FeatureTemplate(private val name: String, basePackage: String) {
             fun the_feature_is_complete() {
                 val features = AppFeatures(${Modules.camelCase(name)}Feature.copy(startPage = ${type}Page))
 
-                assertEquals(${Modules.camelCase(name)}Feature.pages, features.pages)
+                assertEquals(listOf("$name"), features.modules.map { it.id })
             }
 
             @Test

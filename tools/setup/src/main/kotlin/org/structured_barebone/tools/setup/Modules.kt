@@ -125,7 +125,9 @@ class Modules(private val files: ProjectFiles) {
             val block = appDependencyBlock(BUILD, lines)
             val later = included().dropWhile { it != name }.drop(1)
             val next = block.firstOrNull { index -> later.any { dependencyLine(it).matches(lines[index]) } }
-            val last = block.lastOrNull { ":packages:" in lines[it] } ?: block.lastOrNull { Regex("""^\s*(implementation|api)\(project\(""").containsMatchIn(lines[it]) }
+            val last = block.lastOrNull { ":packages:" in lines[it] }
+                ?: block.lastOrNull { "InstalledFeatures.kt" in lines[it] } // the comment above the entries
+                ?: block.lastOrNull { Regex("""^\s*(implementation|api)\(project\(""").containsMatchIn(lines[it]) }
             val entry = "implementation(project(\":packages:$name\"))"
             val at = next ?: last?.plus(1) ?: throw byHand(BUILD, block.first, "no dependency on a project in commonMain", entry)
             lines.insert(at, lines[last ?: at].takeWhile { it == ' ' } + entry)
@@ -186,7 +188,10 @@ class Modules(private val files: ProjectFiles) {
         val later = included().dropWhile { it != module.name }.drop(1).map { camelCase(it) + "Feature" }
         val before = list.entries.firstOrNull { entry -> later.any(entry::names) }
         val text = files.text(featuresFile)
-        val changed = if (list.multiline && list.entries.isNotEmpty()) {
+        val changed = if (list.entries.isEmpty()) {
+            val indent = text.substring(text.lastIndexOf('\n', list.start) + 1).takeWhile { it == ' ' }
+            text.replaceRange(list.start, list.end, "listOf(\n$indent    ${module.expression},\n$indent)")
+        } else if (list.multiline) {
             val indent = " ".repeat(list.entries.first().range.first - text.lastIndexOf('\n', list.entries.first().range.first) - 1)
             if (before != null) {
                 text.replaceRange(before.range.first, before.range.first, "${module.expression},\n$indent")

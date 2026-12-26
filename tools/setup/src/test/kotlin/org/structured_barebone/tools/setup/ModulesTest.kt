@@ -90,6 +90,7 @@ class ModulesTest {
     @Test
     fun removingUndoesInstalling() {
         val lists = listOf(
+            "emptyList()",
             "listOf(sampleFeature)",
             "listOf(\n        sampleFeature,\n    )",
             "listOf(\n        // The pages of the template.\n        sampleFeature.copy(slots = listOf(a, b)),\n        ownFeature(\"x, y\")\n    )",
@@ -111,7 +112,12 @@ class ModulesTest {
 
     @Test
     fun installingUndoesRemovingTheOnlyModule() {
-        val before = project()
+        val before = project("listOf(\n        sampleFeature,\n    )")
+        // The comment stays when the last entry below it goes, and the next one is written there.
+        val entry = "                implementation(project(\":packages:sample\"))\n".drop(4)
+        val build = before.text("composeApp/build.gradle.kts")
+        assertContains(build, entry)
+        before.write("composeApp/build.gradle.kts", build.replace(entry, "").replace("(libs.koin.compose)\n", "(libs.koin.compose)\n            // The installed features, see InstalledFeatures.kt.\n$entry"))
         val after = before.copy()
         Modules(after).remove("sample")
         assertFalse(Modules(after).isInstalled("sample"))
