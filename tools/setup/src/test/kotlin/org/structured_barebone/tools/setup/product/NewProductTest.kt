@@ -97,6 +97,9 @@ class NewProductTest {
         // As a downloaded archive: git still says which files belong to it.
         assertFalse(File(folder, "ledger/.git").exists())
         assertEquals(files.paths, NewCommand.templateFiles(File(folder, "ledger")).paths)
+        // act (tools/ci) copies a checkout with an empty .git folder.
+        File(folder, "ledger/.git").mkdirs()
+        assertEquals(files.paths, NewCommand.templateFiles(File(folder, "ledger")).paths)
         val workflows = files.text(".github/workflows/ci.yml") + files.text(".github/workflows/release.yml")
         listOf("androidApp", "xcodebuild", "variants", "KEYSTORE", "- android").forEach { assertFalse(it in workflows, it) }
         assertContains(workflows, ":desktopApp:compileKotlinJvm")
