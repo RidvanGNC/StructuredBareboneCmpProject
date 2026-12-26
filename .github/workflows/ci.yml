@@ -53,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # One after another: in the local CI both share one Gradle folder, whose locks do not work across containers.
+      max-parallel: 1
       matrix:
         include:
           - variant: everything

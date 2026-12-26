@@ -313,8 +313,6 @@ class LocalCi private constructor(
             // The job container cannot reach act's cache server through the Windows firewall, and setup-gradle then waits
             // about ten minutes for its save to time out. Without a cache server the cache steps skip at once.
             "--no-cache-server",
-            // The jobs of a matrix would share the Gradle volume, whose locks do not work across containers.
-            "--concurrent-jobs", "1",
             "--container-options", "-v $SDK_VOLUME:$SDK_PATH -v $GRADLE_VOLUME:/root/.gradle",
             "--env", "ANDROID_HOME=$SDK_PATH", "--env", "ANDROID_SDK_ROOT=$SDK_PATH",
         )
