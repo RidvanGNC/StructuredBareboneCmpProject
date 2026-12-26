@@ -38,6 +38,14 @@ class RegionsTest {
     }
 
     @Test
+    fun aMarkBesideOtherTextIsRefused() {
+        listOf("text <!-- $start ios -->", "val a = 1 // $end", "# $start", "// $start two words").forEach { line ->
+            val error = assertFailsWith<SetupError>(line) { resolve("a\n$line", "ios" to Decision.KEEP) }
+            assertEquals("file:2: a mark of the setup tool needs a line of its own: '$start <condition>' or '$end'", error.message)
+        }
+    }
+
+    @Test
     fun aSentenceAboutMarksIsNoMark() {
         val text = "- Mark it with `$start ios`.\n// see $end"
         assertEquals(text, resolve(text))

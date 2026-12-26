@@ -69,7 +69,13 @@ class ProjectFiles private constructor(private val entries: TreeMap<String, Entr
         try {
             changed.forEach { apply(root, it.path) }
         } catch (e: IOException) {
-            changed.forEach { runCatching { before.apply(root, it.path) } }
+            changed.forEach {
+                try {
+                    before.apply(root, it.path)
+                } catch (_: IOException) {
+                    // The others are still taken back.
+                }
+            }
             throw SetupError("The change was taken back: ${e.message}")
         }
     }

@@ -13,6 +13,9 @@ object Regions {
 
     private val MARKER = Regex("""^\s*(?://|#|<!--)\s*setup:(?:if ([a-z][a-z0-9-]*)|(end))\s*(?:-->)?\s*$""")
 
+    /** A mark that is not written as [MARKER] would otherwise reach the product as text. */
+    private val MISPLACED = Regex("""(?://|#|<!--)\s*setup:(?:if|end)\b""")
+
     fun conditions(text: String): Set<String> =
         text.lineSequence().mapNotNull { MARKER.find(it)?.groupValues?.get(1)?.ifEmpty { null } }.toSet()
 
@@ -24,7 +27,12 @@ object Regions {
             val marker = MARKER.find(line)
             val dropped = open.any { it.second == Decision.DROP }
             when {
-                marker == null -> !dropped
+                marker == null -> {
+                    if (MISPLACED.containsMatchIn(line)) {
+                        throw SetupError("$path:${index + 1}: a mark of the setup tool needs a line of its own: 'setup:if <condition>' or 'setup:end'")
+                    }
+                    !dropped
+                }
                 marker.groupValues[2].isEmpty() -> decide(marker.groupValues[1]).let {
                     open.addLast(index + 1 to it)
                     it == Decision.LEAVE && !dropped
