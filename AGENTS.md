@@ -71,4 +71,4 @@ Dependency and vulnerability updates are prepared once a week on the maintainer'
 
 ## Sign-in (removable)
 
-Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, `/v1/auth/*` in `contracts/common.openapi.yaml`). It switches itself off when `AppConfig.apiBaseUrl` is empty. Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.
+Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). It switches itself off when `AppConfig.apiBaseUrl` is empty. Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.

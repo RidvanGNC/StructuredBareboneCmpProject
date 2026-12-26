@@ -7,7 +7,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import org.structured_barebone.data.model.RefreshRequest
 
-/** Sign-out step that tells the server to revoke this device's refresh token (`POST /v1/auth/logout`). */
+/** Sign-out step that tells the server to revoke this device's refresh token (`POST /identity/logout`). */
 class RevokeSessionStep(
     private val httpClient: HttpClient,
     private val config: AppConfig,
@@ -16,7 +16,7 @@ class RevokeSessionStep(
     override suspend fun run() {
         if (!config.authEnabled) return
         val refreshToken = tokens.refreshToken() ?: return
-        httpClient.post(config.url(AuthPaths.LOGOUT)) {
+        httpClient.post(config.identityUrl(IdentityPaths.LOGOUT)) {
             contentType(ContentType.Application.Json)
             setBody(RefreshRequest(refreshToken))
         }

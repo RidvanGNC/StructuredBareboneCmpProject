@@ -6,8 +6,8 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
-import org.structured_barebone.data.client.AuthPaths
 import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.SessionCleaner
 import org.structured_barebone.data.client.SignOutStep
@@ -63,7 +63,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         createHttpClient(
             HttpClientOptions(
                 tokenProvider = get(),
-                refreshUrl = if (config.authEnabled) config.url(AuthPaths.REFRESH) else null,
+                refreshUrl = if (config.authEnabled) config.identityUrl(IdentityPaths.REFRESH) else null,
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
             ),

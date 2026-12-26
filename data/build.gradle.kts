@@ -51,3 +51,8 @@ kotlin {
         }
     }
 }
+
+// BackendContractTest reads it, so a new copy must run the test again.
+tasks.named<Test>("jvmTest") {
+    inputs.file(rootProject.file("contracts/backend/v1.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

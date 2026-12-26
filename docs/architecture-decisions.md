@@ -32,7 +32,7 @@ and the app shell observes `TokenProvider.isLoggedIn`. Details and platform stat
 
 The shell (`composeApp/App.kt`) decides what the user sees: the update screen when the server answered 426,
 a loading state while a stored session is checked, the sign-in screen while signed out, otherwise the
-navigation. Sign-in is email and password (`contracts/common.openapi.yaml`); without a configured API root
+navigation. Sign-in is email and password (`contracts/backend/v1.json`); without a configured API root
 (`AppConfig`) there is no sign-in and the screens show fixture data. A session that ends by itself returns the
 user to sign-in with a message; a sign-out chosen by the user does not show one.
 

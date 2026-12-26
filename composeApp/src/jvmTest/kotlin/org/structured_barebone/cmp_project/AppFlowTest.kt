@@ -61,8 +61,9 @@ class AppFlowTest {
 
     private inner class FakeAuth : AuthRepository {
         var accepted = "secret"
+        var rejection = AppError(ErrorKind.UNAUTHORIZED, code = "auth.invalid_credentials")
         override suspend fun login(email: String, password: String): Result<Unit> {
-            if (password != accepted) return Result.Error(AppError(ErrorKind.UNAUTHORIZED, code = "auth.invalid_credentials"))
+            if (password != accepted) return Result.Error(rejection)
             tokens.save("access", "refresh")
             return Result.Success(Unit)
         }
@@ -70,6 +71,8 @@ class AppFlowTest {
         override suspend fun profile(): Result<UserProfile> =
             Result.Success(UserProfile("u1", "user@example.test", "Sample User"))
     }
+
+    private val auth = FakeAuth()
 
     private fun start(config: AppConfig) {
         startKoin {
@@ -79,7 +82,7 @@ class AppFlowTest {
                     single<Settings> { MapSettings() }
                     single<SecureKeyStore> { InMemorySecureKeyStore() }
                     single<TokenProvider> { tokens }
-                    single<AuthRepository> { FakeAuth() }
+                    single<AuthRepository> { auth }
                     single { updateGate }
                 },
             )
@@ -164,6 +167,20 @@ class AppFlowTest {
 
         waitForText("The email or password is incorrect.")
         assertTrue(onAllNodesWithText("Email").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun a_refused_sign_in_blames_the_password_only_when_the_server_does() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        auth.rejection = AppError(ErrorKind.UNAUTHORIZED, code = "auth.unauthenticated")
+
+        signIn(password = "wrong")
+
+        waitForText("The server did not accept the sign-in request. The app may be set up for a different server.")
+        onAllNodesWithText("The email or password is incorrect.").assertCountEquals(0)
+        shot("login-refused")
     }
 
     @Test

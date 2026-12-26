@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 
 class HttpClientTest {
     private val baseUrl = "https://api.test"
-    private val refreshUrl = "$baseUrl/v1/auth/refresh"
+    private val refreshUrl = "$baseUrl/api/v1/identity/refresh"
     private val problemHeaders = headersOf(HttpHeaders.ContentType, "application/problem+json")
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 

@@ -1,7 +1,7 @@
 # View models
 
 - `SessionViewModel`: the sign-in gate (`CHECKING`, `SIGNED_OUT`, `SIGNED_IN`). Without a backend it is
-  always signed in. A stored session is checked once at start (`GET /v1/auth/me`): a rejected session signs
+  always signed in. A stored session is checked once at start (`GET /api/v1/identity/me`): a rejected session signs
   out, a network failure keeps the user signed in. A session that ends by itself posts an `AppMessage`.
 - `LoginViewModel`, `ProfileViewModel`, `LanguageViewModel`, `AppearanceViewModel`, `TemplateViewModel`.
 - `PagedList`: debounced search and cursor paging for list screens. A view model creates one with its

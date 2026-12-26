@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Error body of every failed API response (RFC 9457, `application/problem+json`).
- * `code` and `traceId` are extension members defined in `contracts/common.openapi.yaml`.
+ * `code` and `traceId` are extension members defined by the backend.
  */
 @Serializable
 data class ProblemDetails(

@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.createHttpClient
@@ -34,7 +35,7 @@ class AuthRepositoryTest {
 
     private fun options(tokens: InMemoryTokenProvider) = HttpClientOptions(
         tokenProvider = tokens,
-        refreshUrl = config.url("/v1/auth/refresh"),
+        refreshUrl = config.identityUrl(IdentityPaths.REFRESH),
         maxRetries = 0,
     )
 
@@ -96,7 +97,7 @@ class AuthRepositoryTest {
         }
         val tokens = InMemoryTokenProvider("a1", "r1")
         RevokeSessionStep(createHttpClient(engine, options(tokens)), config, tokens).run()
-        assertEquals(listOf("POST /v1/auth/logout {\"refreshToken\":\"r1\"}"), seen)
+        assertEquals(listOf("POST /api/v1/identity/logout {\"refreshToken\":\"r1\"}"), seen)
 
         seen.clear()
         val signedOut = InMemoryTokenProvider()
