@@ -7,8 +7,9 @@ authorization authoritative.
   its generated document). Sign-in, refresh, sign-out and the profile are defined here. Never edit it by hand.
 - `common.openapi.yaml`: the error document, the client version gate and the health probe, for contracts
   written in this repository.
-- `tenant-api.openapi.yaml`: optional tenant context contract; read it with
-  `docs/tenant-architecture.md`.
+- `tenant-api.openapi.yaml`: optional tenant context contract. The backend's document does not describe these
+  addresses, because it is generated with the tenancy module off; `docs/tenant-architecture.md` says how this file is
+  kept current.
 - `design-tokens.json`: not an API but the design values shared with the web base, which keeps the same table.
   Values that differ on purpose (breakpoints, narrower content) are listed per platform; the web ignores the
   `compose` group. `DesignTokensTest` in `:theme` compares the table with the Compose code.

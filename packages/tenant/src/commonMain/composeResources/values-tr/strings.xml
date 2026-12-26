@@ -1,0 +1,10 @@
+<resources>
+    <string name="tenant_choose_title">Kuruluş seçin</string>
+    <string name="tenant_choose_message">Birden çok kuruluşun üyesisiniz. İstediğiniz zaman başka birine geçebilirsiniz.</string>
+    <string name="tenant_none_title">Henüz bir kuruluşun üyesi değilsiniz</string>
+    <string name="tenant_none_message">Bir yöneticiden sizi eklemesini isteyin, sonra yeniden kontrol edin.</string>
+    <string name="tenant_check_again">Yeniden kontrol et</string>
+    <string name="tenant_sign_out">Çıkış yap</string>
+    <string name="tenant_current">Kuruluş: %1$s</string>
+    <string name="tenant_membership_lost">Artık şu kuruluşun üyesi değilsiniz: %1$s.</string>
+</resources>

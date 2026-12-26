@@ -51,6 +51,8 @@ object AppLayout {
     val gridMinCellWidth: Dp = 260.dp
     /** The list beside its detail. */
     val listPaneWidth: Dp = 360.dp
+    /** Text beside the title of a screen; longer text is cut so that the title keeps its room. */
+    val headerTextMaxWidth: Dp = 200.dp
     val minTouchTarget: Dp = 48.dp
 }
 

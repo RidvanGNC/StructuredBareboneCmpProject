@@ -10,8 +10,8 @@ shows it while signed out (see `composeApp`).
 ## Adding a feature
 
 A feature module depends on `:navigation` (which brings `:feature`) and offers one `AppFeature` value. The user
-interface part lives here and not in `:feature`, so that `:di` and the optional packages, which need only the identity
-and the hooks of a feature, stay free of Compose.
+interface part lives here and not in `:feature`, so that `:di`, which needs only the identity and the hooks of a
+feature, stays free of Compose.
 
 ```kotlin
 @Serializable data object NotesPage
@@ -56,6 +56,12 @@ module. The menu follows the changes both report. A menu entry is also hidden wh
 see is not composed: whoever navigates to its route gets a "not available" page with a way back.
 
 This shapes the interface only. The backend must still authorize every protected operation.
+
+## A choice before the pages
+
+A feature that needs a decision of the user first registers an `AppGate` in Koin. It takes the place of the pages until
+it calls them, and its `scope` names the data they belong to: when that changes, the shell drops the back stack, the view
+models and the saved state, as for another user. Only one is possible. `:packages:tenant` is the example.
 
 ## Changing the base
 
