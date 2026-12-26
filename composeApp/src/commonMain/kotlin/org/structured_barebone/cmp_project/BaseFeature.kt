@@ -1,10 +1,9 @@
 package org.structured_barebone.cmp_project
 
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.structured_barebone.cmp_project.resources.Res
 import org.structured_barebone.cmp_project.resources.nav_home
 import org.structured_barebone.cmp_project.resources.nav_profile
-import org.structured_barebone.data.client.SessionManager
 import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppSlot
@@ -18,6 +17,7 @@ import org.structured_barebone.template.TemplateScreen
 import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.ic_home
 import org.structured_barebone.ui.resources.ic_profile
+import org.structured_barebone.viewmodel.SessionViewModel
 
 /** The pages and menu entries of the template itself. A product changes them in `InstalledFeatures.kt`, not here. */
 val baseFeature = AppFeature(
@@ -38,9 +38,9 @@ val baseFeature = AppFeature(
             SampleRecordScreen(route.id, onBack = navigator::back)
         },
         page<Screen.Profile> { _, navigator ->
-            val sessionManager: SessionManager = koinInject()
+            val session: SessionViewModel = koinViewModel()
             ProfileScreen(
-                onSignOut = sessionManager::signOut,
+                onSignOut = session::signOut,
                 sections = { FeatureSlot(AppSlot.PROFILE, navigator) },
             )
         },
