@@ -52,9 +52,11 @@ kotlin {
     }
 }
 
-// TenantContractTest reads it, so a changed contract must run the test again.
+// TenantContractTest reads them, so a changed contract must run the test again.
 tasks.named<Test>("jvmTest") {
-    inputs.file(rootProject.file("contracts/tenant-api.openapi.yaml")).withPathSensitivity(PathSensitivity.RELATIVE)
+    listOf("tenant-api.openapi.yaml", "common.openapi.yaml", "backend/v1.json").forEach {
+        inputs.file(rootProject.file("contracts/$it")).withPathSensitivity(PathSensitivity.RELATIVE)
+    }
 }
 
 compose.resources {

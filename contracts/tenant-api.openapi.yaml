@@ -8,7 +8,8 @@ info:
     Every other authenticated request carries the header X-Tenant-Id with the tenant whose pages are open. The
     server verifies the membership for that header on each request and answers 403 (auth.forbidden) for a tenant
     the user does not belong to, and for tenant-owned data requested without the header. The two operations here
-    ignore the header, so a stale selection never blocks them. The backend refuses unknown request fields.
+    ignore the header, so a stale selection never blocks them. A client leaves the header out of the sign-out, which
+    would otherwise be refused for a member who was just removed. The backend refuses unknown request fields.
 servers:
   - url: https://api.example.invalid
 security:

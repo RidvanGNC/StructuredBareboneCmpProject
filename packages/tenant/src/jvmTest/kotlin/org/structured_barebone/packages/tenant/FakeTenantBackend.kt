@@ -26,11 +26,17 @@ class FakeTenantBackend : AutoCloseable {
     val memberships = ConcurrentHashMap<String, List<String>>()
     val selected = ConcurrentHashMap<String, String>()
 
+    /** The refresh tokens that were given back at a sign-out. */
+    val revoked = CopyOnWriteArrayList<String>()
+
     /** Feature ids of the package `reports` by tenant. */
     val reports = ConcurrentHashMap<String, List<String>>()
 
     /** The catalog of a tenant in here answers only when the latch is opened. */
     val held = ConcurrentHashMap<String, CountDownLatch>()
+
+    /** The choice of a tenant in here is answered only when the latch is opened. */
+    val heldChoices = ConcurrentHashMap<String, CountDownLatch>()
 
     /** What to answer instead, by path. */
     val failures = ConcurrentHashMap<String, Int>()
@@ -46,7 +52,7 @@ class FakeTenantBackend : AutoCloseable {
     fun requests(path: String) = requests.filter { it.path == path }
 
     override fun close() {
-        held.values.forEach { it.countDown() }
+        (held.values + heldChoices.values).forEach { it.countDown() }
         server.stop(0)
         threads.shutdownNow()
     }
@@ -72,6 +78,7 @@ class FakeTenantBackend : AutoCloseable {
                 val tenant = Regex("""\{"tenantId":"([^"]*)"}""").matchEntire(body)?.groupValues?.get(1)
                     ?: return exchange.send(400, """{"status":400,"code":"request.malformed"}""")
                 if (tenant !in tenantsOf(user)) return exchange.forbid()
+                heldChoices[tenant]?.await(10, TimeUnit.SECONDS)
                 selected[user] = tenant
                 return exchange.send(200, bootstrap(user))
             }
@@ -79,7 +86,10 @@ class FakeTenantBackend : AutoCloseable {
         if (tenants.isNotEmpty() && tenants.singleOrNull() !in tenantsOf(user)) return exchange.forbid()
         when (path) {
             "/identity/me" -> exchange.send(200, """{"id":"$user","email":"$user@example.test","emailConfirmed":true,"roles":[],"permissions":[]}""")
-            "/identity/logout" -> exchange.send(204, "")
+            "/identity/logout" -> {
+                revoked += Regex(""""refreshToken":"([^"]*)"""").find(body)!!.groupValues[1]
+                exchange.send(204, "")
+            }
             "/catalog/items" -> {
                 val tenant = tenants.singleOrNull() ?: return exchange.forbid()
                 held[tenant]?.await(10, TimeUnit.SECONDS)

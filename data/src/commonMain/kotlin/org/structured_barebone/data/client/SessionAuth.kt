@@ -30,7 +30,8 @@ internal fun sessionAuth(
     onRequest { request, _ ->
         tokens.sessionId.value?.let { sessionId ->
             request.attributes.put(SessionIdKey, sessionId)
-            val values = headers.mapNotNull { header -> header.valueFor(request, sessionId)?.let { HeaderValue(header, it) } }
+            val wanted = headers.takeUnless { WithoutSessionHeadersKey in request.attributes }.orEmpty()
+            val values = wanted.mapNotNull { header -> header.valueFor(sessionId)?.let { HeaderValue(header, it) } }
             request.attributes.put(HeaderValuesKey, values)
         }
     }

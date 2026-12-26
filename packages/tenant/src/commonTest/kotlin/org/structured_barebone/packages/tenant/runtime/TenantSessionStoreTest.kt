@@ -1,7 +1,7 @@
 package org.structured_barebone.packages.tenant.runtime
 
 import com.russhwolf.settings.MapSettings
-import io.ktor.client.request.HttpRequestBuilder
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -18,8 +18,10 @@ import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Result
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TenantSessionStoreTest {
@@ -28,10 +30,14 @@ class TenantSessionStoreTest {
         val choices = mutableListOf<String>()
         var offline = false
 
+        /** A choice is answered only when this is completed. */
+        var hold: CompletableDeferred<Unit>? = null
+
         override suspend fun loadBootstrap(): Result<TenantBootstrap> =
             if (offline) Result.Error(AppError(ErrorKind.NETWORK_UNREACHABLE)) else answer(selected?.takeIf { it in listed } ?: listed.singleOrNull())
 
         override suspend fun selectActiveTenant(tenantId: String): Result<TenantBootstrap> {
+            hold?.await()
             if (tenantId !in listed) return Result.Error(AppError(ErrorKind.FORBIDDEN))
             choices += tenantId
             selected = tenantId
@@ -58,7 +64,7 @@ class TenantSessionStoreTest {
         server, header, tokens, settings, AppMessages(), TestScope(UnconfinedTestDispatcher(testScheduler)),
     )
 
-    private fun sent(sessionId: Long? = tokens.sessionId.value): String? = header.valueFor(HttpRequestBuilder(), sessionId!!)
+    private fun sent(sessionId: Long? = tokens.sessionId.value): String? = header.valueFor(sessionId!!)
 
     @Test
     fun a_running_session_keeps_the_tenant_of_this_device_and_a_new_one_takes_the_last_choice() = runTest {
@@ -150,5 +156,22 @@ class TenantSessionStoreTest {
         assertEquals("a", sent())
         store.load()
         assertEquals(ErrorKind.NETWORK_UNREACHABLE, assertIs<TenantSessionState.Error>(store.state.value).error.kind)
+    }
+
+    @Test
+    fun a_choice_that_was_given_up_does_not_block_the_next_one() = runTest {
+        val server = Server("ada", listOf("a", "b"), selected = "a").apply { hold = CompletableDeferred() }
+        val store = store(server)
+        store.load()
+        store.select("b")
+        assertTrue(store.switching.value)
+
+        store.load()
+        assertFalse(store.switching.value)
+        assertEquals("a", store.activeTenantId.value)
+
+        server.hold = null
+        store.select("b")
+        assertEquals("b", store.activeTenantId.value)
     }
 }

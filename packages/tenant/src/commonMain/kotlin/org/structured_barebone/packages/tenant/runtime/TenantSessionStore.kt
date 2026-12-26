@@ -90,8 +90,8 @@ class TenantSessionStore(
     /** Changes to another tenant. A failure is shown as a message, and the current tenant stays. */
     fun select(tenantId: String) {
         if (switching.value || tenantId == state.value.activeTenant?.id) return
-        mutableSwitching.value = true
         start {
+            mutableSwitching.value = true
             val result = repository.selectActiveTenant(tenantId)
             mutableSwitching.value = false
             when (result) {
@@ -113,8 +113,7 @@ class TenantSessionStore(
 
     /** Forgets everything about the user who is leaving. */
     fun clear() {
-        request?.cancel()
-        mutableSwitching.value = false
+        giveUp()
         header.open(null)
         settings.remove(KEY_SUBJECT)
         settings.remove(KEY_TENANT)
@@ -127,8 +126,13 @@ class TenantSessionStore(
 
     /** The latest request decides; an earlier one that is still running is given up. */
     private fun start(block: suspend () -> Unit) {
-        request?.cancel()
+        giveUp()
         request = scope.launch { block() }
+    }
+
+    private fun giveUp() {
+        request?.cancel()
+        mutableSwitching.value = false
     }
 
     private suspend fun loadCurrent() {

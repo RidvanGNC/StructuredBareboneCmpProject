@@ -6,7 +6,6 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.HttpResponseData
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -608,7 +607,7 @@ class HttpClientTest {
     private class ChangingHeader(var value: String?) : SessionHeader {
         val refused = mutableListOf<String>()
         override val name = "X-Workspace"
-        override fun valueFor(request: HttpRequestBuilder, sessionId: Long) = value
+        override fun valueFor(sessionId: Long) = value
         override fun onForbidden(value: String) {
             refused += value
         }
@@ -650,12 +649,13 @@ class HttpClientTest {
         }
         val provider = InMemoryTokenProvider("access", "refresh")
         val client = createHttpClient(engine, options(provider).copy(sessionHeaders = listOf(header)))
+        client.get("$baseUrl/marked") { withoutSessionHeaders() }
         listOf("$baseUrl/items", "$baseUrl/moved", "https://third-party.test/data", "http://api.test/items").forEach { client.get(it) }
         provider.clear()
         client.get("$baseUrl/public")
 
         assertEquals(setOf("$baseUrl/items", "$baseUrl/moved"), seen.filterValues { it != null }.keys)
-        assertEquals(6, seen.size)
+        assertEquals(7, seen.size)
     }
 
     @Test

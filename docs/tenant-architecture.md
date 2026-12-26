@@ -18,7 +18,7 @@ What the backend decides , and what the package does with it:
 
 | Backend | Package |
 | --- | --- |
-| The header is checked on every request; the saved choice never replaces it | every request of the signed-in user carries it while a tenant is open, except the two about tenants |
+| The header is checked on every request; the saved choice never replaces it | every request of the signed-in user carries it while a tenant is open, except the two about tenants and the sign-out, which would be refused for a member who was just removed |
 | The active tenant is the last choice of the user on any device, or the only membership | a new session starts with it; a running one keeps the tenant of this device, also after a restart |
 | Permissions belong to the user and are the same in every tenant | the profile is not loaded again after a change |
 | Roles in a membership and packages are information; packages do not close server endpoints | they shape the interface; protect a paid feature on the server |

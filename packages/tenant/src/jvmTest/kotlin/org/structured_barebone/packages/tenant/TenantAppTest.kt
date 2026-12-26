@@ -54,6 +54,7 @@ import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.TokenProvider
+import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.data.model.ServerException
@@ -65,6 +66,7 @@ import org.structured_barebone.navigation.page
 import org.structured_barebone.packages.tenant.FakeTenantBackend.Companion.ACME
 import org.structured_barebone.packages.tenant.FakeTenantBackend.Companion.GLOBEX
 import org.structured_barebone.packages.tenant.FakeTenantBackend.Companion.INITECH
+import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.ui.ScreenHeader
 import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.action_load_current
@@ -155,8 +157,7 @@ class TenantAppTest {
         menu = listOf(MenuEntry(ReportsPage, UiRes.string.action_load_current, UiRes.drawable.ic_refresh, featureId = "read")),
     )
 
-    private class Host(savedState: Map<String, List<Any?>>) : ViewModelStoreOwner {
-        override val viewModelStore = ViewModelStore()
+    private class Host(savedState: Map<String, List<Any?>>, override val viewModelStore: ViewModelStore) : ViewModelStoreOwner {
         val savedState = SaveableStateRegistry(savedState) { true }
     }
 
@@ -190,8 +191,11 @@ class TenantAppTest {
         Locale.setDefault(originalLocale)
     }
 
-    private fun DesktopComposeUiTest.show(savedState: Map<String, List<Any?>> = emptyMap()): SaveableStateRegistry {
-        val host = Host(savedState)
+    private fun DesktopComposeUiTest.show(
+        savedState: Map<String, List<Any?>> = emptyMap(),
+        viewModels: ViewModelStore = ViewModelStore(),
+    ): SaveableStateRegistry {
+        val host = Host(savedState, viewModels)
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides host, LocalSaveableStateRegistry provides host.savedState) { App() }
         }
@@ -499,5 +503,90 @@ class TenantAppTest {
             }
         }
         assertTrue(backend.requests("/client/tenant-bootstrap").isEmpty())
+    }
+
+    @Test
+    fun a_recreated_activity_keeps_the_page_and_asks_nothing_again() {
+        backend.memberships["ada"] = listOf(ACME, GLOBEX)
+        backend.selected["ada"] = ACME
+        signedIn("ada")
+        val viewModels = ViewModelStore()
+        var saved: Map<String, List<Any?>> = emptyMap()
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            val state = show(viewModels = viewModels)
+            waitForText("Lamp of Acme")
+            onNodeWithText("Lamp of Acme").performClick()
+            waitForText("Details of Lamp of Acme")
+            saved = runOnIdle { state.performSave() }
+        }
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            show(saved, viewModels)
+            waitForText("Details of Lamp of Acme")
+            assertEquals(1, backend.requests("/client/tenant-bootstrap").size)
+            assertEquals(1, catalogTenants().size)
+            switch(from = "Acme", to = "Globex")
+            waitForText("Lamp of Globex")
+        }
+    }
+
+    @Test
+    fun a_choice_that_is_answered_after_the_sign_out_changes_nothing_for_the_next_user() =
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            backend.memberships["ada"] = listOf(ACME, GLOBEX)
+            backend.selected["ada"] = ACME
+            backend.memberships["bob"] = listOf(INITECH)
+            val answer = CountDownLatch(1).also { backend.heldChoices[GLOBEX] = it }
+            show()
+            signIn("ada")
+            waitForText("Lamp of Acme")
+            switch(from = "Acme", to = "Globex")
+            waitUntil(timeoutMillis = 10_000) { backend.requests("/client/tenant-context").size == 1 }
+
+            signOut()
+            answer.countDown()
+            signIn("bob")
+            waitForText("Lamp of Initech")
+            waitUntil(timeoutMillis = 10_000) { backend.selected["ada"] == GLOBEX }
+            Thread.sleep(300)
+            waitForIdle()
+
+            onNodeWithText("Lamp of Initech").assertExists()
+            assertEquals(setOf(INITECH), backend.requests.filter { it.user == "bob" }.mapNotNull { it.tenant }.toSet())
+        }
+
+    /** The server refuses every request that names the lost organization, and the session has to end there all the same. */
+    @Test
+    fun a_removed_member_who_signs_out_is_signed_out_on_the_server_too() = runDesktopComposeUiTest(width = 420, height = 800) {
+        backend.memberships["ada"] = listOf(ACME)
+        show()
+        signIn("ada")
+        waitForText("Lamp of Acme")
+
+        backend.memberships["ada"] = emptyList()
+        signOut()
+
+        assertEquals(listOf("refresh-ada"), backend.revoked)
+    }
+
+    @Test
+    fun a_change_of_the_language_keeps_the_organization_and_its_page() = runDesktopComposeUiTest(width = 420, height = 800) {
+        val languages = KoinPlatform.getKoin().get<LanguageRepository>()
+        backend.memberships["ada"] = listOf(ACME, GLOBEX)
+        show()
+        signIn("ada")
+        waitForText("Choose an organization")
+        languages.select(AppLanguage.TURKISH)
+        waitForText("Kuruluş seçin")
+        shot("tenant-chooser-tr")
+
+        onNodeWithText("Acme").performClick()
+        waitForText("Lamp of Acme")
+        onNodeWithText("Lamp of Acme").performClick()
+        waitForText("Details of Lamp of Acme")
+        onNodeWithContentDescription("Kuruluş: Acme").assertExists()
+        languages.select(AppLanguage.ENGLISH)
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithContentDescription("Organization: Acme").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Details of Lamp of Acme").assertExists()
+        assertEquals(1, catalogTenants().size)
     }
 }
