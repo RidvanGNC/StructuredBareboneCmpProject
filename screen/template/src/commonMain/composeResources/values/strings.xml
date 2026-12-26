@@ -32,4 +32,8 @@
     <string name="records_empty">No matching records</string>
     <string name="record_open">Open</string>
     <string name="record_done">Done</string>
+    <string name="record_details">Record details</string>
+    <string name="record_name">Name</string>
+    <string name="record_status">Status</string>
+    <string name="record_fixture_notice">Fixture data: this record is generated.</string>
 </resources>

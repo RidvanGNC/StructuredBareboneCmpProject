@@ -2,11 +2,12 @@ package org.structured_barebone.cmp_project
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * Mechanical structure rules that the compiler cannot enforce: a missing registration only fails at run time.
- * The tests scan production sources (the `src/<target>Main` folders) of every module in the repository.
+ * The tests scan production sources (the `src/main` and `src/<target>Main` folders) of every module in the repository.
  */
 class ModuleRulesTest {
     private val root = File("..").canonicalFile
@@ -14,7 +15,7 @@ class ModuleRulesTest {
     private val productionSources: List<File> = root.walkTopDown()
         .onEnter { it.name !in IGNORED_DIRECTORIES }
         .filter { it.isFile && it.extension == "kt" }
-        .filter { Regex("""/src/[a-zA-Z]*Main/""").containsMatchIn(it.invariantSeparatorsPath) }
+        .filter { Regex("""/src/(main|[a-zA-Z]*Main)/""").containsMatchIn(it.invariantSeparatorsPath) }
         .toList()
 
     private fun relative(file: File) = file.relativeTo(root).invariantSeparatorsPath
@@ -28,14 +29,14 @@ class ModuleRulesTest {
         .replace(Regex("""(?m)//.*$"""), "")
 
     @Test
-    fun every_screen_route_is_registered_in_the_nav_graph() {
+    fun every_screen_route_is_declared_as_a_page() {
         val screens = sourcesWhere { it.endsWith("/route/Screen.kt") }.joinToString("\n") { it.code() }
-        val graph = sourcesWhere { it.contains("/navigation/") }.joinToString("\n") { it.code() }
+        val pages = sourcesWhere { it.contains("/composeApp/") }.joinToString("\n") { it.code() }
         val routes = Regex("""(?:data object|data class)\s+(\w+)""").findAll(screens).map { it.groupValues[1] }.toList()
 
         assertTrue(routes.isNotEmpty(), "No Screen routes found; the scan is broken")
-        val unregistered = routes.filter { !graph.contains("composable<Screen.$it>") }
-        assertTrue(unregistered.isEmpty(), "Routes without a composable<> registration in the nav graph: $unregistered")
+        val unregistered = routes.filter { !pages.contains("page<Screen.$it>") }
+        assertTrue(unregistered.isEmpty(), "Routes without a page<> in the base feature: $unregistered")
     }
 
     @Test
@@ -89,6 +90,19 @@ class ModuleRulesTest {
 
         val unnamed = definitions.filter { (_, match) -> match.groupValues[2].isEmpty() }.map { relative(it.first) }
         assertTrue(unnamed.isEmpty(), "Koin silently replaces a SignOutStep without its own named(...) qualifier: $unnamed")
+    }
+
+    @Test
+    fun every_host_starts_with_the_installed_features() {
+        fun callers(function: String) = productionSources
+            .filter { Regex("""(?<!fun )\b$function\(""").containsMatchIn(it.code()) }
+            .map { relative(it).substringBefore("/kotlin/") }
+
+        assertEquals(listOf("composeApp/src/commonMain"), callers("initKoin"), "Koin is started by startApp only")
+        assertEquals(
+            setOf("androidApp/src/main", "composeApp/src/iosMain", "desktopApp/src/jvmMain"),
+            callers("startApp").toSet(),
+        )
     }
 
     /** Koin definitions live in the `di` module and in optional packages (`packages/<name>/.../di`). */

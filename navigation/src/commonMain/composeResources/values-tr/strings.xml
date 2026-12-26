@@ -1,4 +1,4 @@
 <resources>
-    <string name="nav_home">Ana sayfa</string>
-    <string name="nav_profile">Profil</string>
+    <string name="page_unavailable_title">Kullanılamıyor</string>
+    <string name="page_unavailable_message">Bu sayfa hesabınız için kullanılamıyor.</string>
 </resources>

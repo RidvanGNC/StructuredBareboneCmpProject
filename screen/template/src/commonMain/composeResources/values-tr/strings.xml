@@ -32,4 +32,8 @@
     <string name="records_empty">Eşleşen kayıt yok</string>
     <string name="record_open">Açık</string>
     <string name="record_done">Tamamlandı</string>
+    <string name="record_details">Kayıt ayrıntıları</string>
+    <string name="record_name">Ad</string>
+    <string name="record_status">Durum</string>
+    <string name="record_fixture_notice">Örnek veri: bu kayıt üretilmiştir.</string>
 </resources>

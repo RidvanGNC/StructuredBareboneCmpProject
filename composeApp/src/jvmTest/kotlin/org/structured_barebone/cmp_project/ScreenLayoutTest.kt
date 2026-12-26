@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +34,7 @@ import org.structured_barebone.theme.showsTwoPanes
 import org.structured_barebone.ui.AppTextField
 import org.structured_barebone.ui.ListDetailLayout
 import org.structured_barebone.ui.ListRow
+import org.structured_barebone.ui.LocalHeaderActions
 import org.structured_barebone.ui.ScreenBody
 import org.structured_barebone.ui.ScreenHeader
 import kotlin.test.Test
@@ -138,6 +141,20 @@ class ScreenLayoutTest {
                 assertEquals(before, onNodeWithText("Entry 30").fetchSemanticsNode().boundsInRoot, "The list keeps its position")
             }
         }
+    }
+
+    @Test
+    fun two_panes_show_the_actions_of_the_app_once() = runDesktopComposeUiTest(width = 1000, height = 400) {
+        setContent {
+            AppTheme {
+                CompositionLocalProvider(LocalHeaderActions provides { Text("App action") }) {
+                    ListDetailLayout(showDetail = true, list = { ScreenHeader("List") }, detail = { ScreenHeader("Detail") })
+                }
+            }
+        }
+
+        onNodeWithText("Detail").assertIsDisplayed()
+        onNodeWithText("App action").assertIsDisplayed()
     }
 
     private companion object {

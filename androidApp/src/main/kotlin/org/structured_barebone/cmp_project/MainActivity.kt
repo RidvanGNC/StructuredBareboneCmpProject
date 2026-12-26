@@ -15,14 +15,13 @@ import org.koin.core.logger.Level
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppInfo
 import org.structured_barebone.data.client.AppLog
-import org.structured_barebone.di.initKoin
 
 class StructuredBareboneApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppInfo.version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         AppLog.debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        initKoin(config = AppConfig(BuildConfig.API_BASE_URL.ifBlank { null })) {
+        startApp(config = AppConfig(BuildConfig.API_BASE_URL.ifBlank { null })) {
             androidLogger(Level.INFO)
             androidContext(this@StructuredBareboneApplication)
         }

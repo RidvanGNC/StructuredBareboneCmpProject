@@ -3,6 +3,7 @@ package org.structured_barebone.data.implementation
 import kotlinx.coroutines.test.runTest
 import org.structured_barebone.data.model.SampleRecord
 import org.structured_barebone.data.model.SampleRecordQuery
+import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Page
 import org.structured_barebone.shared.model.Result
 import kotlin.test.Test
@@ -36,5 +37,11 @@ class TemplateRepositoryTest {
         assertEquals(listOf(998, 997, 995, 994, 992, 991), page.items.map { it.id })
         assertTrue(page.items.all { it.open })
         assertEquals(null, page.nextCursor)
+    }
+
+    @Test
+    fun a_record_is_found_by_its_id() = runTest {
+        assertEquals(7, assertIs<Result.Success<SampleRecord>>(repository.record(7)).data.id)
+        assertEquals(ErrorKind.NOT_FOUND, assertIs<Result.Error>(repository.record(1_001)).error.kind)
     }
 }

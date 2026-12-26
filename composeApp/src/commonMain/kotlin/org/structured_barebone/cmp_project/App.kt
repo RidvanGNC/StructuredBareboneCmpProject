@@ -28,9 +28,9 @@ import org.structured_barebone.cmp_project.resources.update_required_message
 import org.structured_barebone.cmp_project.resources.update_required_title
 import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.client.UpdateGate
-import org.structured_barebone.feature.FeatureRegistry
+import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.login.LoginScreen
-import org.structured_barebone.navigation.FeatureDestination
+import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.navigation.SetupNavGraph
 import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.theme.AppTheme
@@ -43,13 +43,11 @@ import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.viewmodel.SessionViewModel
 
 /**
- * The app shell: theme, language, the update gate and the sign-in gate around the navigation.
- *
- * @param featureDestinations screens contributed by compiled-in feature modules; shown only while the
- * feature registry's visibility policy allows them.
+ * The app shell: theme, language, the update gate and the sign-in gate around the navigation. The host calls [startApp]
+ * first, which also decides the features whose pages are shown here.
  */
 @Composable
-fun App(featureDestinations: List<FeatureDestination> = emptyList()) {
+fun App() {
     val languageViewModel: LanguageViewModel = koinViewModel()
     val appearanceViewModel: AppearanceViewModel = koinViewModel()
     val sessionViewModel: SessionViewModel = koinViewModel()
@@ -69,7 +67,7 @@ fun App(featureDestinations: List<FeatureDestination> = emptyList()) {
         CompositionLocalProvider(LocalViewModelStoreOwner provides screens) {
             RebuildOnLanguageChange(language) {
                 AppTheme(mode = themeMode) {
-                    AppContent(session.state, navController, featureDestinations, onSignOut = sessionViewModel::signOut)
+                    AppContent(session.state, navController)
                 }
             }
         }
@@ -77,13 +75,9 @@ fun App(featureDestinations: List<FeatureDestination> = emptyList()) {
 }
 
 @Composable
-private fun AppContent(
-    session: SessionState,
-    navController: NavHostController,
-    featureDestinations: List<FeatureDestination>,
-    onSignOut: () -> Unit,
-) {
-    val registry: FeatureRegistry = koinInject()
+private fun AppContent(session: SessionState, navController: NavHostController) {
+    val features: AppFeatures = koinInject()
+    val access: FeatureAccess = koinInject()
     val updateGate: UpdateGate = koinInject()
     val messages: AppMessages = koinInject()
     val updateRequired by updateGate.required.collectAsStateWithLifecycle()
@@ -106,12 +100,7 @@ private fun AppContent(
                 )
                 session == SessionState.CHECKING -> LoadingIndicator()
                 session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
-                else -> SetupNavGraph(
-                    navController = navController,
-                    featureRegistry = registry,
-                    featureDestinations = featureDestinations,
-                    onSignOut = onSignOut,
-                )
+                else -> SetupNavGraph(features, access, navController)
             }
         }
     }

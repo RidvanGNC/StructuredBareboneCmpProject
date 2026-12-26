@@ -45,6 +45,11 @@ keys. Theme and layout: sizes, colors and type styles come from `:theme` tokens,
 corners and font in `AppBrand` only, and the layout switches between a bottom bar (phones) and a side rail
 (wide windows).
 
+A feature is one `AppFeature` value in `installedFeatures`, which Android, desktop and iOS share: Koin modules, hooks,
+pages, menu entries, start page and slot content. The pages of the template are declared in the same way, so a product
+can replace or hide them. An incomplete registration stops the app at start and fails the tests. See
+`navigation/README.md`.
+
 ## Localization
 
 User-visible text is never written in code. It lives in Compose Resources

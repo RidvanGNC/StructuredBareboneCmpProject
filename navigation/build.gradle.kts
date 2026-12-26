@@ -19,12 +19,11 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.navigation.compose)
-            implementation(libs.kotlinx.serialization.json)
-            implementation(project(":feature"))
+            // A feature module needs :navigation only: its AppFeature contains a FeatureModule and its routes are serializable.
+            api(project(":feature"))
+            api(libs.kotlinx.serialization.json)
             implementation(project(":theme"))
             implementation(project(":ui"))
-            implementation(project(":screen:template"))
-            implementation(project(":screen:profile"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

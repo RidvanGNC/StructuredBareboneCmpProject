@@ -10,99 +10,109 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.structured_barebone.feature.FeatureRegistry
-import org.structured_barebone.navigation.route.Screen
-import org.structured_barebone.profile.ProfileScreen
-import org.structured_barebone.template.TemplateScreen
+import org.structured_barebone.feature.FeatureAccess
+import org.structured_barebone.navigation.resources.Res
+import org.structured_barebone.navigation.resources.page_unavailable_message
+import org.structured_barebone.navigation.resources.page_unavailable_title
 import org.structured_barebone.theme.LayoutSize
 import org.structured_barebone.theme.LocalLayoutSize
+import org.structured_barebone.ui.LocalHeaderActions
+import org.structured_barebone.ui.ScreenHeader
+import org.structured_barebone.ui.StateMessage
 
 /**
- * The signed-in app: a bottom bar on phones, a side rail on wider windows, and the destinations of the base
- * template plus the visible [featureDestinations].
+ * The signed-in app: a bottom bar on phones, a side rail on wider windows, and the pages of [features], as far as
+ * [access] lets the user see them.
  */
 @Composable
 fun SetupNavGraph(
-    featureRegistry: FeatureRegistry,
-    onSignOut: () -> Unit,
-    featureDestinations: List<FeatureDestination> = emptyList(),
-    startDestination: Screen = Screen.Template,
+    features: AppFeatures,
+    access: FeatureAccess,
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
-    // Reading the policy again whenever it reports a change keeps the menu current.
-    var visibilityRevision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(featureRegistry) { featureRegistry.changes.collect { visibilityRevision++ } }
-    val visible = remember(featureRegistry, featureDestinations, visibilityRevision) {
-        visibleDestinations(featureRegistry, featureDestinations)
-    }
-    val items = remember(visible) { NavCatalog.items(visible) }
-    val current = backStackEntry?.destination
+    var accessRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(access) { access.changes.collect { accessRevision++ } }
+    val visible = remember(features, access, accessRevision) { VisibleFeatures(features, access) }
 
-    val host: @Composable (Modifier) -> Unit = { modifier ->
-        NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
-            composable<Screen.Template> { TemplateScreen() }
-            composable<Screen.Profile> { ProfileScreen(onSignOut = onSignOut) }
-            featureDestinations.forEach { destination ->
-                composable(destination.route) {
-                    if (featureRegistry.isVisible(destination.moduleId, destination.featureId)) destination.content()
-                }
-            }
-        }
+    val navigator = remember(navController, features) { AppNavigator(navController, features) }
+    val graph: NavGraphBuilder.() -> Unit = remember(navController, features) {
+        { features.pages.forEach { addPage(it, navController, features) } }
     }
+    val selected = features.menuRouteOf(backStackEntry?.destination)
+    val menu = if (features.showMenu) visible.menu else emptyList()
 
-    if (LocalLayoutSize.current == LayoutSize.Compact) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            host(Modifier.weight(1f))
-            NavigationBar {
-                items.forEach { item ->
-                    NavigationBarItem(
-                        selected = item.isSelected(current),
-                        onClick = { navController.openTopLevel(item) },
-                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                        label = { Text(stringResource(item.label)) },
-                    )
+    CompositionLocalProvider(
+        LocalVisibleFeatures provides visible,
+        LocalHeaderActions provides { FeatureSlot(AppSlot.TOP_BAR, navigator) },
+    ) {
+        if (LocalLayoutSize.current == LayoutSize.Compact) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                AppNavHost(navController, visible.startPage, Modifier.weight(1f), graph)
+                if (menu.isNotEmpty()) {
+                    NavigationBar {
+                        menu.forEach { entry ->
+                            NavigationBarItem(
+                                selected = entry.route::class == selected,
+                                onClick = { navigator.openTopLevel(entry.route) },
+                                icon = { Icon(painterResource(entry.icon), contentDescription = null) },
+                                label = { Text(stringResource(entry.label)) },
+                            )
+                        }
+                    }
                 }
             }
-        }
-    } else {
-        Row(modifier = Modifier.fillMaxSize()) {
-            NavigationRail {
-                items.forEach { item ->
-                    NavigationRailItem(
-                        selected = item.isSelected(current),
-                        onClick = { navController.openTopLevel(item) },
-                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                        label = { Text(stringResource(item.label)) },
-                    )
+        } else {
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (menu.isNotEmpty()) {
+                    NavigationRail {
+                        menu.forEach { entry ->
+                            NavigationRailItem(
+                                selected = entry.route::class == selected,
+                                onClick = { navigator.openTopLevel(entry.route) },
+                                icon = { Icon(painterResource(entry.icon), contentDescription = null) },
+                                label = { Text(stringResource(entry.label)) },
+                            )
+                        }
+                    }
                 }
+                AppNavHost(navController, visible.startPage, Modifier.weight(1f), graph)
             }
-            host(Modifier.weight(1f))
         }
     }
 }
 
-private fun NavController.openTopLevel(item: NavItem) {
-    val route = item.route
-    val options: androidx.navigation.NavOptionsBuilder.() -> Unit = {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
+/** Every page is in the graph, visible or not, so a restored back stack always fits; the check is made when it is shown. */
+private fun <T : Any> NavGraphBuilder.addPage(page: FeaturePage<T>, navController: NavHostController, features: AppFeatures) {
+    composable(route = page.route) { entry ->
+        val navigator = remember(entry) { AppNavigator(navController, features, entry) }
+        if (LocalVisibleFeatures.current.allows(page)) {
+            page.content(remember(entry) { entry.toRoute<T>(page.route) }, navigator)
+        } else {
+            PageUnavailable(onBack = navigator::back.takeIf { navigator.canGoBack })
+        }
     }
-    if (route is String) navigate(route, builder = options) else navigate(route, builder = options)
+}
+
+@Composable
+private fun PageUnavailable(onBack: (() -> Unit)?) {
+    Column {
+        ScreenHeader(stringResource(Res.string.page_unavailable_title), onBack = onBack)
+        StateMessage(stringResource(Res.string.page_unavailable_message), actionLabel = null)
+    }
 }

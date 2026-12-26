@@ -27,10 +27,10 @@ This avoids remote-code loading and keeps mobile-store delivery rules intact.
 ### KMP
 
 Add `implementation(project(":packages:tenant"))` only in a tenant-aware app, then register the
-module while initializing Koin:
+module in the host's `startApp` call:
 
 ```kotlin
-initKoin {
+startApp(config) {
     modules(tenantPackageModule(TenantPackageConfig(apiBaseUrl = "https://api.example.com")))
 }
 ```

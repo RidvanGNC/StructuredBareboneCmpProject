@@ -4,7 +4,7 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 
 - Grouped lists: `SectionHeader`, `SectionCard`, `ListRow`, `ChoiceRow` (one option of a single choice),
   `RowDivider`, `IconTile`, `AvatarCircle`.
-- Screen parts: `ScreenHeader` (with a labelled back button when `onBack` is given), `ScreenBody` (centered,
+- Screen parts: `ScreenHeader` (with a labelled back button when `onBack` is given, and the `LocalHeaderActions` of the app), `ScreenBody` (centered,
   width limited), `LoadingIndicator`, `StateMessage`.
 - Wide windows: `ListDetailLayout` shows a list and its detail side by side, or one at a time when narrow.
 - List screens: `PagedLazyList` and `PagedLazyGrid` draw a `PagedListState` completely (skeletons, empty, error

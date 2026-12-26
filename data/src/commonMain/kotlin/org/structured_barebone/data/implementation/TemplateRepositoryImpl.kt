@@ -4,6 +4,8 @@ import kotlinx.coroutines.delay
 import org.structured_barebone.data.domain.TemplateRepository
 import org.structured_barebone.data.model.SampleRecord
 import org.structured_barebone.data.model.SampleRecordQuery
+import org.structured_barebone.shared.model.AppError
+import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Page
 import org.structured_barebone.shared.model.Result
 
@@ -25,6 +27,9 @@ class TemplateRepositoryImpl : BaseRepository(), TemplateRepository {
         val end = start + PAGE_SIZE
         Page(matches.drop(start).take(PAGE_SIZE), nextCursor = end.toString().takeIf { end < matches.size })
     }
+
+    override suspend fun record(id: Int): Result<SampleRecord> =
+        records.firstOrNull { it.id == id }?.let { Result.Success(it) } ?: Result.Error(AppError(ErrorKind.NOT_FOUND))
 
     private companion object {
         const val RECORD_COUNT = 1_000

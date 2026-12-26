@@ -51,9 +51,13 @@ private object DemoFixture {
     const val USAGE = "64%"
 }
 
-/** A visual SaaS fixture, not an active tenant integration. */
+/**
+ * A visual SaaS fixture, not an active tenant integration.
+ *
+ * @param sections more content at the end of the overview; the app fills it with the home sections of the features.
+ */
 @Composable
-fun TemplateScreen() {
+fun TemplateScreen(onOpenRecord: (id: Int) -> Unit, sections: @Composable () -> Unit = {}) {
     val viewModel: TemplateViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -70,8 +74,8 @@ fun TemplateScreen() {
                 onAction = viewModel::refresh,
             )
             is TemplateViewModel.UiState.Success -> SampleSections(
-                overview = { WorkspaceDashboard(status = current.value) },
-                records = { SampleRecordList(viewModel.records) },
+                overview = { WorkspaceDashboard(status = current.value, sections) },
+                records = { SampleRecordList(viewModel.records, onOpenRecord) },
             )
         }
     }
@@ -99,7 +103,7 @@ private fun SampleSections(overview: @Composable () -> Unit, records: @Composabl
 }
 
 @Composable
-private fun WorkspaceDashboard(status: String) {
+private fun WorkspaceDashboard(status: String, sections: @Composable () -> Unit) {
     ScreenBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(DemoFixture.WORKSPACE_NAME, style = MaterialTheme.typography.headlineSmall)
@@ -148,6 +152,8 @@ private fun WorkspaceDashboard(status: String) {
                 ListRow(stringResource(Res.string.activity_contract_updated), subtitle = stringResource(Res.string.activity_contract_updated_time))
             }
         }
+
+        sections()
 
         Text(
             stringResource(Res.string.footer_tenant_hint),

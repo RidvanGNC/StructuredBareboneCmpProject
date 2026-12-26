@@ -26,6 +26,7 @@ import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.ListRowSkeleton
 import org.structured_barebone.ui.PagedLazyGrid
 import org.structured_barebone.ui.PagedLazyList
+import org.structured_barebone.ui.SafeArea
 import org.structured_barebone.ui.SearchField
 import org.structured_barebone.ui.SectionCard
 import org.structured_barebone.ui.StatusBadge
@@ -34,9 +35,12 @@ import org.structured_barebone.ui.resources.action_refresh
 import org.structured_barebone.ui.resources.ic_refresh
 import org.structured_barebone.viewmodel.PagedList
 
-/** The example of a list screen: a list on phones, a grid on wider windows, both bound to the same [PagedList]. */
+/**
+ * The example of a list screen: a list on phones, a grid on wider windows, both bound to the same [PagedList]. The
+ * record opens as a page of its own; back returns to the same place in the list.
+ */
 @Composable
-internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord>) {
+internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord>, onOpen: (id: Int) -> Unit) = SafeArea {
     val state by records.state.collectAsStateWithLifecycle()
     LaunchedEffect(records) { records.start() }
 
@@ -52,7 +56,7 @@ internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord
             onRetry = records::retry,
             scrollState = scrollState,
             header = header,
-        ) { record -> RecordRow(record) }
+        ) { record -> RecordRow(record, onOpen) }
     } else {
         PagedLazyGrid(
             state = state,
@@ -63,7 +67,7 @@ internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord
             scrollState = scrollState,
             header = header,
             skeleton = { SectionCard { ListRowSkeleton() } },
-        ) { record -> SectionCard { RecordRow(record) } }
+        ) { record -> SectionCard { RecordRow(record, onOpen) } }
     }
 }
 
@@ -103,15 +107,15 @@ private fun RecordsHeader(
 }
 
 @Composable
-private fun RecordRow(record: SampleRecord) {
-    ListRow(
-        title = record.title,
-        trailing = {
-            if (record.open) {
-                StatusBadge(stringResource(Res.string.record_open), container = MaterialTheme.colorScheme.primaryContainer)
-            } else {
-                StatusBadge(stringResource(Res.string.record_done), container = MaterialTheme.colorScheme.surfaceContainerHighest)
-            }
-        },
-    )
+private fun RecordRow(record: SampleRecord, onOpen: (id: Int) -> Unit) {
+    ListRow(title = record.title, trailing = { RecordStatus(record) }, onClick = { onOpen(record.id) })
+}
+
+@Composable
+internal fun RecordStatus(record: SampleRecord) {
+    if (record.open) {
+        StatusBadge(stringResource(Res.string.record_open), container = MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        StatusBadge(stringResource(Res.string.record_done), container = MaterialTheme.colorScheme.surfaceContainerHighest)
+    }
 }

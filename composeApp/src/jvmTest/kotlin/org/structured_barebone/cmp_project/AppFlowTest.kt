@@ -44,8 +44,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
@@ -57,10 +57,11 @@ import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.data.model.UserProfile
-import org.structured_barebone.di.commonModule
 import org.structured_barebone.feature.FeatureModule
-import org.structured_barebone.navigation.FeatureDestination
-import org.structured_barebone.navigation.NavCatalog
+import org.structured_barebone.navigation.AppFeature
+import org.structured_barebone.navigation.AppFeatures
+import org.structured_barebone.navigation.MenuEntry
+import org.structured_barebone.navigation.page
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.AppMessage
@@ -111,9 +112,8 @@ class AppFlowTest {
 
     private val auth = FakeAuth()
 
-    private fun start(config: AppConfig, features: List<FeatureModule> = emptyList()) {
-        startKoin {
-            modules(commonModule(config, features))
+    private fun start(config: AppConfig, features: List<AppFeature> = emptyList()) {
+        startApp(config, AppFeatures(baseFeature, features)) {
             modules(
                 module {
                     single<Settings> { MapSettings() }
@@ -142,9 +142,7 @@ class AppFlowTest {
         Locale.setDefault(originalLocale)
     }
 
-    private fun DesktopComposeUiTest.show(destinations: List<FeatureDestination> = emptyList()) = setContent {
-        phone.Content { App(destinations) }
-    }
+    private fun DesktopComposeUiTest.show() = setContent { phone.Content { App() } }
 
     /** A screen reader speaks the node when it appears or changes, without the user moving to it. */
     private val isAnnounced = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
@@ -288,9 +286,8 @@ class AppFlowTest {
     @Test
     fun the_screens_of_a_user_are_released_when_the_session_ends() = runDesktopComposeUiTest(width = 420, height = 800) {
         var released = 0
-        val feature = FeatureModule("notes", "1.0.0", listOf("list"))
-        start(AppConfig("https://api.test"), listOf(feature))
-        show(listOf(destination(feature) { viewModel { ProbeViewModel { released++ } } }))
+        start(AppConfig("https://api.test"), listOf(feature { viewModel { ProbeViewModel { released++ } } }))
+        show()
         waitForText("Email")
         signIn()
         waitForText("Operations Workspace")
@@ -305,11 +302,10 @@ class AppFlowTest {
 
     @Test
     fun changing_the_language_keeps_what_the_user_entered() = runDesktopComposeUiTest(width = 1100, height = 800) {
-        val feature = FeatureModule("notes", "1.0.0", listOf("list"))
-        start(AppConfig(), listOf(feature))
-        show(
+        start(
+            AppConfig(),
             listOf(
-                destination(feature) {
+                feature {
                     var note by rememberSaveable { mutableStateOf("empty") }
                     val language: LanguageViewModel = koinViewModel()
                     Column {
@@ -319,6 +315,7 @@ class AppFlowTest {
                 },
             ),
         )
+        show()
         waitForText("Operations Workspace")
         onAllNodesWithText("Home")[1].performClick()
         waitForText("empty")
@@ -333,16 +330,16 @@ class AppFlowTest {
 
     @Test
     fun an_activity_recreation_keeps_the_form_the_screen_and_its_state() = runDesktopComposeUiTest(width = 420, height = 800) {
-        val feature = FeatureModule("notes", "1.0.0", listOf("list"))
-        start(AppConfig("https://api.test"), listOf(feature))
-        show(
+        start(
+            AppConfig("https://api.test"),
             listOf(
-                destination(feature) {
+                feature {
                     var note by rememberSaveable { mutableStateOf("empty") }
                     Text(note, Modifier.clickable { note = "typed" })
                 },
             ),
         )
+        show()
         waitForText("Email")
         onNodeWithText("Email").performTextInput("user@example.test")
 
@@ -376,10 +373,15 @@ class AppFlowTest {
         shot("login-refused")
     }
 
-    /** A feature screen that borrows the label and icon of the first base entry. */
-    private fun destination(feature: FeatureModule, content: @Composable () -> Unit) = NavCatalog.base.first().let {
-        FeatureDestination(feature.id, feature.featureIds.first(), feature.id, it.label, it.icon, content)
-    }
+    @Serializable
+    data object NotesPage
+
+    /** A feature with one page, whose menu entry borrows the label and icon of the first base entry. */
+    private fun feature(content: @Composable () -> Unit) = AppFeature(
+        module = FeatureModule("notes", "1.0.0", listOf("list")),
+        pages = listOf(page<NotesPage>(featureId = "list") { _, _ -> content() }),
+        menu = listOf(baseFeature.menu.first().let { MenuEntry(NotesPage, it.label, it.icon, featureId = "list") }),
+    )
 
     @Test
     fun the_chosen_theme_and_language_are_announced_as_selected() = runDesktopComposeUiTest(width = 420, height = 800) {
