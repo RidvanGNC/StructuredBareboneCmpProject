@@ -1,17 +1,26 @@
 package org.structured_barebone.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import kotlinx.coroutines.flow.Flow
 import org.structured_barebone.feature.FeatureAccess
 
-/** Shows what the installed features put into [slot], one after the other, or [empty] when the user may see none of it. */
+/**
+ * Shows what the installed features put into [slot], one after the other, or [empty] when the user may see none of it.
+ * Right after signing in the permissions are still on their way; [empty] waits until they are known.
+ */
 @Composable
 fun FeatureSlot(slot: AppSlot, navigator: AppNavigator, empty: @Composable () -> Unit = {}) {
-    val visible = LocalVisibleFeatures.current.slots(slot)
+    val features = LocalVisibleFeatures.current
+    val visible = features.slots(slot)
     visible.forEach { (position, content) -> key(position) { content.content(navigator) } }
-    if (visible.isEmpty()) empty()
+    if (visible.isEmpty()) {
+        val loading by features.loading.collectAsState(initial = null)
+        if (loading == false) empty()
+    }
 }
 
 /**

@@ -65,6 +65,7 @@ import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
+import org.structured_barebone.data.client.CurrentUser
 import org.structured_barebone.data.client.GuestAccess
 import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.SessionManager
@@ -573,6 +574,27 @@ class GuestAccessTest {
         waitForHome()
         onAllNodesWithText("Cancel").assertCountEquals(0)
         assertEquals(0, requests.count { it.startsWith("/guest-access") })
+    }
+
+    @Test
+    fun the_home_page_is_not_called_empty_while_the_permissions_of_the_new_user_are_on_their_way() = runDesktopComposeUiTest(width = 420, height = 800) {
+        profileAnswer = CompletableDeferred()
+        val orders = SlotContent(AppSlot.HOME, permissions = setOf("orders.read")) { Text("Orders of today") }
+        start(config.copy(accountMode = AccountMode.REQUIRED), catalog.copy(slots = listOf(orders)))
+        show()
+        signInAs("first")
+        waitForHome()
+        waitUntil(timeoutMillis = 5_000) { requests.contains("/identity/me by a") }
+        waitForIdle()
+
+        onAllNodesWithText("There is nothing here yet.").assertCountEquals(0)
+        profileAnswer.complete(Unit)
+        waitForText("Orders of today")
+
+        permissions = "[]"
+        runBlocking { koin<CurrentUser>().refresh() }
+        waitForText("There is nothing here yet.")
+        onAllNodesWithText("Orders of today").assertCountEquals(0)
     }
 
     /** The start page of the feature is closed for a guest and open for the user, but nobody is taken away from a page. */
