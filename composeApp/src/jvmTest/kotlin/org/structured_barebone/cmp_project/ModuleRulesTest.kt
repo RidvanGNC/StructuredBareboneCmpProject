@@ -80,6 +80,17 @@ class ModuleRulesTest {
         assertTrue(unregistered.isEmpty(), "Repositories missing from the Koin modules: $unregistered")
     }
 
+    @Test
+    fun every_sign_out_step_has_a_name() {
+        val definitions = productionSources.flatMap { file ->
+            Regex("""(single|factory)\s*<\s*SignOutStep\s*>(\s*\(\s*named\()?""").findAll(file.code()).map { file to it }
+        }
+        assertTrue(definitions.isNotEmpty(), "No sign-out steps found; the scan is broken")
+
+        val unnamed = definitions.filter { (_, match) -> match.groupValues[2].isEmpty() }.map { relative(it.first) }
+        assertTrue(unnamed.isEmpty(), "Koin silently replaces a SignOutStep without its own named(...) qualifier: $unnamed")
+    }
+
     /** Koin definitions live in the `di` module and in optional packages (`packages/<name>/.../di`). */
     private fun diSources(): String =
         sourcesWhere { it.contains("/di/src/") || it.contains("/packages/") && it.contains("/di/") }

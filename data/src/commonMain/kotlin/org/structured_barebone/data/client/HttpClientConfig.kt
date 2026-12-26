@@ -2,7 +2,6 @@ package org.structured_barebone.data.client
 
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
-import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
@@ -11,32 +10,20 @@ import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.auth.Auth
-import io.ktor.client.plugins.auth.providers.BearerTokens
-import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.Url
-import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import org.structured_barebone.data.model.ProblemDetails
-import org.structured_barebone.data.model.RefreshRequest
 import org.structured_barebone.data.model.ServerException
-import org.structured_barebone.data.model.TokenPair
 
 internal const val STATUS_UPGRADE_REQUIRED = 426
 
@@ -66,11 +53,10 @@ fun HttpClientConfig<*>.installBasePlugins(options: HttpClientOptions) {
 }
 
 /**
- * Full plugin set: base plugins, retry, bearer authentication with refresh, logging and the response
+ * Full plugin set: base plugins, retry, the session token with its refresh, logging and the response
  * validator that turns problem documents into [ServerException].
  *
- * @param refreshClient builds a client WITHOUT the Auth plugin. The refresh request must not go through
- * the authenticated client: a 401 on the refresh call would trigger another refresh and deadlock.
+ * @param refreshClient builds a client without the session token; see [TokenRefresher].
  */
 fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refreshClient: () -> HttpClient) {
     installBasePlugins(options)
@@ -94,49 +80,17 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
                 throw ServerException(response.status.value, parseProblem(response.bodyAsText()))
             }
         }
+        // Wrapped until here so that the retry above does not repeat the refresh.
+        handleResponseExceptionWithRequest { cause, _ -> if (cause is RefreshFailedException) throw cause.reason }
     }
 
-
-    val tokenProvider = options.tokenProvider
-    if (tokenProvider != null) {
-        val refreshUrl = options.refreshUrl
-        val trustedHost = refreshUrl?.let { Url(it).host }
-        val plainClient by lazy(refreshClient)
-        install(Auth) {
-            bearer {
-                loadTokens {
-                    tokenProvider.accessToken()?.let { BearerTokens(it, tokenProvider.refreshToken()) }
-                }
-                refreshTokens {
-                    val refreshToken = tokenProvider.refreshToken() ?: return@refreshTokens null
-                    if (refreshUrl == null) return@refreshTokens null
-                    withTimeoutOrNull(HttpDefaults.REFRESH_TIMEOUT_MS) {
-                        try {
-                            val response = plainClient.post(refreshUrl) {
-                                contentType(ContentType.Application.Json)
-                                setBody(RefreshRequest(refreshToken))
-                            }
-                            if (response.status.isSuccess()) {
-                                val pair: TokenPair = response.body()
-                                tokenProvider.save(pair.accessToken, pair.refreshToken)
-                                BearerTokens(pair.accessToken, pair.refreshToken)
-                            } else {
-                                // The server rejected the refresh token: the session is over.
-                                tokenProvider.clear()
-                                null
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            // A network failure does not end the session; the next request tries again.
-                            AppLog.d("Token refresh failed: ${e::class.simpleName}")
-                            null
-                        }
-                    }
-                }
-                sendWithoutRequest { request -> trustedHost != null && request.url.host == trustedHost }
-            }
-        }
+    val tokens = options.tokenProvider
+    if (tokens != null && options.apiBaseUrl != null && options.refreshUrl != null) {
+        install(
+            sessionAuth(tokens, ApiRoot(options.apiBaseUrl)) { client ->
+                TokenRefresher(tokens, options.refreshUrl, options.updateGate, scope = client, client = refreshClient)
+            },
+        )
     }
 
     if (options.enableNetworkLogging) {
@@ -150,7 +104,6 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
             sanitizeHeader { it.equals(HttpHeaders.Authorization, ignoreCase = true) }
         }
     }
-
 }
 
 /** Returns the problem document, or null when the body is empty or is not a problem document. */

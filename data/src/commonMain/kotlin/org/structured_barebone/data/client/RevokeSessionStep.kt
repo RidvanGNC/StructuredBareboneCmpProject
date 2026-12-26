@@ -13,6 +13,9 @@ class RevokeSessionStep(
     private val config: AppConfig,
     private val tokens: TokenProvider,
 ) : SignOutStep {
+    /** Last: the other steps may still need a session the server accepts. */
+    override val order: Int get() = Int.MAX_VALUE
+
     override suspend fun run() {
         if (!config.authEnabled) return
         val refreshToken = tokens.refreshToken() ?: return

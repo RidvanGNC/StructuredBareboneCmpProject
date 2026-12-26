@@ -56,7 +56,7 @@ class BackendContractTest {
             respond(operation.sampleResponse(status), HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val tokens = InMemoryTokenProvider()
-        val options = HttpClientOptions(tokens, config.identityUrl(IdentityPaths.REFRESH), maxRetries = 0)
+        val options = HttpClientOptions(tokens, config.apiBaseUrl, config.identityUrl(IdentityPaths.REFRESH), maxRetries = 0)
         val client = createHttpClient(engine, options)
         val repository = AuthRepositoryImpl(client, config, tokens)
 

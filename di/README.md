@@ -11,5 +11,6 @@ tenant mode and feature-package requirements first, then add the relevant module
 iOS Keychain); the iOS actuals are unverified. Preferences are plain text on every platform: never keep
 tokens, keys or other secrets there.
 
-The common module registers `TokenProvider` (`TokenStorage`) and `SessionCleaner`, which receives every
-`SignOutStep` registered in Koin.
+The common module registers `TokenProvider` (`TokenStorage`), `SessionManager` and `SessionCleaner`, which receives
+every `SignOutStep` registered in Koin. Each step needs its own `named(...)` qualifier, otherwise Koin replaces
+one with the other (`ModuleRulesTest`); see `data/README.md`.

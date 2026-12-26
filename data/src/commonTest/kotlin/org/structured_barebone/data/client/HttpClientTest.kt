@@ -10,16 +10,23 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import org.structured_barebone.data.model.ServerException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -49,7 +56,8 @@ class HttpClientTest {
         maxRetries: Int = 2,
     ) = HttpClientOptions(
         tokenProvider = provider,
-        refreshUrl = if (provider != null) refreshUrl else null,
+        apiBaseUrl = baseUrl,
+        refreshUrl = refreshUrl,
         updateGate = gate,
         maxRetries = maxRetries,
         retryBaseDelayMillis = 1,
@@ -167,20 +175,26 @@ class HttpClientTest {
         val error = assertFailsWith<ServerException> { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
 
         assertEquals(401, error.status)
-        assertFalse(provider.isLoggedIn.value)
+        assertFalse(provider.isLoggedIn)
         assertNull(provider.refreshToken())
     }
 
     @Test
     fun network_failure_during_refresh_keeps_the_session() = realTime {
         val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        var refreshCalls = 0
         val engine = MockEngine { request ->
-            if (request.url.toString() == refreshUrl) throw kotlinx.io.IOException("offline")
+            if (request.url.toString() == refreshUrl) {
+                refreshCalls++
+                throw IOException("offline")
+            }
             respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
         }
-        assertFailsWith<ServerException> { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
+        // The caller learns the real reason, not "unauthorized", which would read as an expired session.
+        assertFailsWith<IOException> { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
 
-        assertTrue(provider.isLoggedIn.value)
+        assertEquals(1, refreshCalls, "a refresh is never repeated automatically")
+        assertTrue(provider.isLoggedIn)
         assertNotNull(provider.refreshToken())
     }
 
@@ -261,4 +275,212 @@ class HttpClientTest {
 
         assertEquals("""{"refreshToken":"refresh-1"}""", refreshBody)
     }
+
+    private val unauthorized = headersOf(HttpHeaders.WWWAuthenticate, "Bearer")
+
+    @Test
+    fun a_temporary_refresh_failure_keeps_the_session() = realTime {
+        for (status in listOf(408, 429, 500, 502, 503, 504)) {
+            val provider = InMemoryTokenProvider("old-access", "refresh-1")
+            val engine = MockEngine { request ->
+                if (request.url.toString() == refreshUrl) respond("", HttpStatusCode.fromValue(status))
+                else respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+            assertFails { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
+
+            assertEquals("refresh-1", provider.refreshToken(), "session lost after a refresh answered $status")
+        }
+    }
+
+    @Test
+    fun a_refresh_continues_after_the_screen_that_caused_it_is_gone() = realTime {
+        val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        val refreshStarted = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            if (request.url.toString() == refreshUrl) {
+                refreshStarted.complete(Unit)
+                answer.await()
+                json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
+            } else {
+                respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+        }
+        val client = createHttpClient(engine, options(provider))
+        val screen = launch { client.get("$baseUrl/items") }
+        refreshStarted.await()
+        screen.cancelAndJoin()
+        answer.complete(Unit)
+
+        assertTrue(eventually { provider.refreshToken() == "refresh-2" }, "the new token pair was lost")
+    }
+
+    @Test
+    fun a_late_refresh_answer_does_not_bring_a_signed_out_session_back() = realTime {
+        val provider = InMemoryTokenProvider("access-a", "refresh-a")
+        val refreshStarted = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            if (request.url.toString() == refreshUrl) {
+                refreshStarted.complete(Unit)
+                answer.await()
+                json("""{"accessToken":"late-a","refreshToken":"late-refresh-a"}""")
+            } else {
+                respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+        }
+        val client = createHttpClient(engine, options(provider))
+        val request = async { runCatching { client.get("$baseUrl/items") } }
+        refreshStarted.await()
+        provider.clear()
+        provider.save("access-b", "refresh-b")
+        answer.complete(Unit)
+        request.await()
+
+        assertEquals("access-b", provider.accessToken())
+        assertEquals("refresh-b", provider.refreshToken())
+    }
+
+    @Test
+    fun after_sign_out_no_token_is_sent_and_the_next_user_sends_only_their_own() = realTime {
+        val provider = InMemoryTokenProvider("access-a", "refresh-a")
+        val seen = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            seen += request.headers[HttpHeaders.Authorization]
+            json("{}")
+        }
+        val client = createHttpClient(engine, options(provider))
+
+        client.get("$baseUrl/items")
+        provider.clear()
+        client.get("$baseUrl/items")
+        provider.save("access-b", "refresh-b")
+        client.get("$baseUrl/items")
+
+        assertEquals(listOf("Bearer access-a", null, "Bearer access-b"), seen)
+    }
+
+    @Test
+    fun a_challenge_from_another_server_never_gets_the_token() = realTime {
+        val others = listOf(
+            "https://third-party.test/data",
+            "http://api.test/data",
+            "https://api.test:8443/data",
+            "https://api.test.evil.test/data",
+            "https://api.test@evil.test/data",
+        )
+        for (url in others) {
+            val provider = InMemoryTokenProvider("access", "refresh")
+            val seen = mutableListOf<String?>()
+            val engine = MockEngine { request ->
+                seen += request.headers[HttpHeaders.Authorization]
+                respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+            assertFails { createHttpClient(engine, options(provider)).get(url) }
+
+            assertEquals(listOf<String?>(null), seen, "requests sent to $url")
+            assertEquals("refresh", provider.refreshToken())
+        }
+    }
+
+    @Test
+    fun a_redirect_does_not_carry_the_token_to_another_server() = realTime {
+        for (target in listOf("https://third-party.test/file", "https://api.test:8443/file")) {
+            val provider = InMemoryTokenProvider("access", "refresh")
+            val seen = mutableMapOf<String, String?>()
+            val engine = MockEngine { request ->
+                seen[request.url.toString()] = request.headers[HttpHeaders.Authorization]
+                if (request.url.toString() == target) json("{}")
+                else respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, target))
+            }
+            createHttpClient(engine, options(provider)).get("$baseUrl/items")
+
+            assertEquals("Bearer access", seen["$baseUrl/items"])
+            assertTrue(target in seen)
+            assertNull(seen[target], "token sent to $target")
+        }
+    }
+
+    @Test
+    fun an_unsupported_version_during_refresh_opens_the_update_gate_and_keeps_the_session() = realTime {
+        val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        val gate = UpdateGate()
+        val engine = MockEngine { request ->
+            if (request.url.toString() == refreshUrl) respond("", HttpStatusCode.UpgradeRequired)
+            else respond("", HttpStatusCode.Unauthorized, unauthorized)
+        }
+        assertFails { createHttpClient(engine, options(provider, gate)).get("$baseUrl/items") }
+
+        assertTrue(gate.required.value)
+        assertEquals("refresh-1", provider.refreshToken())
+    }
+
+    @Test
+    fun an_unreadable_refresh_answer_keeps_the_session() = realTime {
+        val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        val engine = MockEngine { request ->
+            if (request.url.toString() == refreshUrl) respond("<html>login</html>", HttpStatusCode.OK)
+            else respond("", HttpStatusCode.Unauthorized, unauthorized)
+        }
+        assertFails { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
+
+        assertEquals("refresh-1", provider.refreshToken())
+    }
+
+    @Test
+    fun a_bad_request_ends_the_session_only_when_the_api_itself_refuses_the_token() = realTime {
+        val cases = mapOf(
+            """{"status":400,"code":"validation.failed"}""" to null,
+            "<html>400 Bad Request</html>" to "refresh-1",
+        )
+        for ((body, expected) in cases) {
+            val provider = InMemoryTokenProvider("old-access", "refresh-1")
+            val engine = MockEngine { request ->
+                if (request.url.toString() == refreshUrl) respond(body, HttpStatusCode.BadRequest, problemHeaders)
+                else respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+            assertFails { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
+
+            assertEquals(expected, provider.refreshToken(), body)
+        }
+    }
+
+    @Test
+    fun a_request_of_the_previous_user_is_not_repeated_with_the_token_of_the_next() = realTime {
+        val provider = InMemoryTokenProvider("access-a", "refresh-a")
+        val seen = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            seen += request.headers[HttpHeaders.Authorization]
+            provider.clear()
+            provider.save("access-b", "refresh-b")
+            // First a retry after a gateway error, then the answer to the repeated request.
+            respond("", if (seen.size == 1) HttpStatusCode.ServiceUnavailable else HttpStatusCode.Unauthorized, unauthorized)
+        }
+        assertFailsWith<ServerException> { createHttpClient(engine, options(provider)).get("$baseUrl/items") }
+
+        assertEquals(listOf("Bearer access-a", null), seen)
+        assertEquals("refresh-b", provider.refreshToken())
+    }
+
+    @Test
+    fun the_token_stays_below_the_path_of_the_api_root() = realTime {
+        val provider = InMemoryTokenProvider("access", "refresh")
+        val seen = mutableMapOf<String, String?>()
+        val engine = MockEngine { request ->
+            seen[request.url.encodedPath] = request.headers[HttpHeaders.Authorization]
+            if (request.url.encodedPath == "/shop/moved") respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "/other/target"))
+            else json("{}")
+        }
+        val client = createHttpClient(engine, options(provider).copy(apiBaseUrl = "$baseUrl/shop/"))
+        listOf("/shop/items", "/shopping", "/other", "/shop/../other", "/shop/moved").forEach { client.get(baseUrl + it) }
+
+        assertEquals(setOf("/shop/items", "/shop/moved"), seen.filterValues { it != null }.keys)
+        assertTrue("/other/target" in seen)
+    }
+
+    private suspend fun eventually(condition: suspend () -> Boolean): Boolean =
+        withTimeoutOrNull(2_000) {
+            while (!condition()) delay(10)
+            true
+        } ?: false
 }

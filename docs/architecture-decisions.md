@@ -24,9 +24,10 @@ leave stale text in state. The UI maps kinds and codes to localized text. See `c
 
 Tokens are stored only in the platform `SecureKeyStore`; `Settings` (plain text) holds just the
 "a session exists" flag. An entry that cannot be decrypted ends the session instead of failing, and
-the user signs in again. Sign-out goes through `SessionCleaner`: product steps first (time-limited,
-best effort), tokens last and always. A refresh token the server rejects ends the session the same way,
-and the app shell observes `TokenProvider.isLoggedIn`. Details and platform status: `data/README.md`.
+the user signs in again. `SessionManager` owns the session for the whole process: on a sign-out the server steps
+run first (time-limited, best effort), then the tokens go, then every feature cleans up locally. A refresh token
+the server rejects ends the session without the server steps; a temporary failure never ends it. The token is
+sent only to the configured API root. Details and platform status: `data/README.md`.
 
 ## App shell and features
 

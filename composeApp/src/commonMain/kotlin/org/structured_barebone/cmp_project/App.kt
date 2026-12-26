@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -22,6 +21,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.structured_barebone.cmp_project.resources.Res
 import org.structured_barebone.cmp_project.resources.update_required_message
 import org.structured_barebone.cmp_project.resources.update_required_title
+import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.client.UpdateGate
 import org.structured_barebone.feature.FeatureRegistry
 import org.structured_barebone.login.LoginScreen
@@ -35,7 +35,6 @@ import org.structured_barebone.ui.MessageBanner
 import org.structured_barebone.ui.StateMessage
 import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
-import org.structured_barebone.viewmodel.SessionState
 import org.structured_barebone.viewmodel.SessionViewModel
 
 /**
@@ -72,12 +71,9 @@ private fun AppContent(
     val registry: FeatureRegistry = koinInject()
     val updateGate: UpdateGate = koinInject()
     val messages: AppMessages = koinInject()
-    val session by sessionViewModel.state.collectAsStateWithLifecycle()
+    val session by sessionViewModel.session.collectAsStateWithLifecycle()
     val updateRequired by updateGate.required.collectAsStateWithLifecycle()
     val message by messages.current.collectAsStateWithLifecycle()
-
-    LaunchedEffect(registry) { registry.start() }
-    LaunchedEffect(session) { if (session == SessionState.SIGNED_IN) registry.signedIn() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         message?.let {
@@ -92,8 +88,8 @@ private fun AppContent(
                     message = stringResource(Res.string.update_required_message),
                     actionLabel = null,
                 )
-                session == SessionState.CHECKING -> LoadingIndicator()
-                session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
+                session.state == SessionState.CHECKING -> LoadingIndicator()
+                session.state == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
                 else -> SetupNavGraph(
                     navController = navController,
                     featureRegistry = registry,

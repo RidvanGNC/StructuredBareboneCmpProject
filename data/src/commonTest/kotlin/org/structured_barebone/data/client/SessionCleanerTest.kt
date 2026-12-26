@@ -30,7 +30,7 @@ class SessionCleanerTest {
 
         assertEquals(listOf("first:access", "second:access"), seen)
         assertNull(tokens.accessToken())
-        assertFalse(tokens.isLoggedIn.value)
+        assertFalse(tokens.isLoggedIn)
     }
 
     @Test
@@ -45,7 +45,7 @@ class SessionCleanerTest {
         cleaner.signOut()
 
         assertEquals(true, secondRan)
-        assertFalse(tokens.isLoggedIn.value)
+        assertFalse(tokens.isLoggedIn)
     }
 
     @Test
@@ -61,7 +61,7 @@ class SessionCleanerTest {
         cleaner.signOut()
 
         assertEquals(true, afterHang)
-        assertFalse(tokens.isLoggedIn.value)
+        assertFalse(tokens.isLoggedIn)
         assertEquals(1_000L, testScheduler.currentTime)
     }
 
@@ -70,9 +70,9 @@ class SessionCleanerTest {
         val inner = InMemoryTokenProvider("access", "refresh")
         // A real store suspends while it clears; a cancelled caller must not interrupt that.
         val tokens = object : TokenProvider by inner {
-            override suspend fun clear() {
+            override suspend fun clear(sessionId: Long?) {
                 delay(10)
-                inner.clear()
+                inner.clear(sessionId)
             }
         }
         val cleaner = SessionCleaner(tokens, listOf(SignOutStep { delay(60_000) }), stepTimeoutMillis = 120_000)
@@ -82,8 +82,50 @@ class SessionCleanerTest {
         job.cancel(CancellationException("screen closed"))
         job.join()
 
-        assertFalse(tokens.isLoggedIn.value)
+        assertFalse(tokens.isLoggedIn)
         assertNull(tokens.refreshToken())
+    }
+
+    @Test
+    fun steps_run_in_their_declared_order() = runTest {
+        val tokens = InMemoryTokenProvider("access", "refresh")
+        val seen = mutableListOf<Int>()
+        fun step(position: Int) = object : SignOutStep {
+            override val order = position
+            override suspend fun run() {
+                seen += position
+            }
+        }
+
+        SessionCleaner(tokens, listOf(step(Int.MAX_VALUE), step(10), step(-5))).signOut()
+
+        assertEquals(listOf(-5, 10, Int.MAX_VALUE), seen)
+    }
+
+    @Test
+    fun steps_are_server_calls_so_none_runs_without_a_valid_session() = runTest {
+        val tokens = InMemoryTokenProvider("access", "refresh")
+        val seen = mutableListOf<String>()
+        val cleaner = SessionCleaner(
+            tokens,
+            // The server rejects the refresh token during the first step.
+            listOf(SignOutStep { seen += "first"; tokens.clear() }, SignOutStep { seen += "second" }),
+        )
+
+        cleaner.signOut()
+        cleaner.signOut()
+
+        assertEquals(listOf("first"), seen)
+    }
+
+    @Test
+    fun a_slow_sign_out_does_not_end_the_session_of_the_next_user() = runTest {
+        val tokens = InMemoryTokenProvider("access-a", "refresh-a")
+        val cleaner = SessionCleaner(tokens, listOf(SignOutStep { tokens.save("access-b", "refresh-b") }))
+
+        cleaner.signOut()
+
+        assertEquals("access-b", tokens.accessToken())
     }
 
     @Test
@@ -92,6 +134,6 @@ class SessionCleanerTest {
 
         SessionCleaner(tokens).signOut()
 
-        assertFalse(tokens.isLoggedIn.value)
+        assertFalse(tokens.isLoggedIn)
     }
 }

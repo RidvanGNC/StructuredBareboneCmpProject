@@ -1,8 +1,7 @@
 # View models
 
-- `SessionViewModel`: the sign-in gate (`CHECKING`, `SIGNED_OUT`, `SIGNED_IN`). Without a backend it is
-  always signed in. A stored session is checked once at start (`GET /api/v1/identity/me`): a rejected session signs
-  out, a network failure keeps the user signed in. A session that ends by itself posts an `AppMessage`.
+- `SessionViewModel`: gives the app shell the session of `SessionManager` (`:data`): the state `CHECKING`,
+  `SIGNED_OUT` or `SIGNED_IN` and the scope that owns the open screens. Without a backend it is always signed in.
 - `LoginViewModel`, `ProfileViewModel`, `LanguageViewModel`, `AppearanceViewModel`, `TemplateViewModel`.
 - `PagedList`: debounced search and cursor paging for list screens. A view model creates one with its
   `viewModelScope` and exposes `state`; a new query or refresh cancels the request in flight, and a failed

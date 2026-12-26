@@ -1,7 +1,9 @@
 package org.structured_barebone.viewmodel
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -10,6 +12,9 @@ import kotlinx.coroutines.test.setMain
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.SessionCleaner
+import org.structured_barebone.data.client.SessionHooks
+import org.structured_barebone.data.client.SessionManager
+import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.model.UserProfile
 import org.structured_barebone.shared.model.AppError
@@ -32,13 +37,19 @@ class SessionViewModelTest {
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        managers.forEach { it.close() }
+        Dispatchers.resetMain()
+    }
 
-    private class FakeAuth(var profileResult: Result<UserProfile>) : AuthRepository {
+    private val managers = mutableListOf<SessionManager>()
+
+    private class FakeAuth(var profileResult: Result<UserProfile>, private val onProfile: suspend () -> Unit = {}) : AuthRepository {
         var profileCalls = 0
         override suspend fun login(email: String, password: String): Result<Unit> = Result.Success(Unit)
         override suspend fun profile(): Result<UserProfile> {
             profileCalls++
+            onProfile()
             return profileResult
         }
     }
@@ -49,13 +60,18 @@ class SessionViewModelTest {
         tokens: InMemoryTokenProvider,
         auth: FakeAuth = FakeAuth(Result.Success(profile)),
         config: AppConfig = enabled,
-    ) = SessionViewModel(config, tokens, auth, SessionCleaner(tokens), messages)
+    ): SessionViewModel {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val manager = SessionManager(config, tokens, auth, SessionCleaner(tokens), object : SessionHooks {}, messages, scope)
+        managers += manager
+        return SessionViewModel(manager)
+    }
 
     @Test
     fun without_a_backend_there_is_no_sign_in() = runTest {
         val model = viewModel(InMemoryTokenProvider(), config = AppConfig())
 
-        assertEquals(SessionState.SIGNED_IN, model.state.value)
+        assertEquals(SessionState.SIGNED_IN, model.session.value.state)
     }
 
     @Test
@@ -63,11 +79,11 @@ class SessionViewModelTest {
         val tokens = InMemoryTokenProvider()
         val auth = FakeAuth(Result.Success(profile))
         val model = viewModel(tokens, auth)
-        assertEquals(SessionState.SIGNED_OUT, model.state.value)
+        assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
 
         tokens.save("a", "r")
 
-        assertEquals(SessionState.SIGNED_IN, model.state.value)
+        assertEquals(SessionState.SIGNED_IN, model.session.value.state)
         assertEquals(0, auth.profileCalls)
     }
 
@@ -77,7 +93,7 @@ class SessionViewModelTest {
         val model = viewModel(InMemoryTokenProvider("a", "r"), auth)
         advanceUntilIdle()
 
-        assertEquals(SessionState.SIGNED_IN, model.state.value)
+        assertEquals(SessionState.SIGNED_IN, model.session.value.state)
         assertEquals(1, auth.profileCalls)
     }
 
@@ -87,18 +103,41 @@ class SessionViewModelTest {
         val model = viewModel(InMemoryTokenProvider("a", "r"), auth)
         advanceUntilIdle()
 
-        assertEquals(SessionState.SIGNED_IN, model.state.value)
+        assertEquals(SessionState.SIGNED_IN, model.session.value.state)
         assertNull(messages.current.value)
+    }
+
+    @Test
+    fun a_temporary_failure_of_any_kind_keeps_the_user_signed_in() = runTest {
+        for (kind in listOf(ErrorKind.TIMEOUT, ErrorKind.RATE_LIMITED, ErrorKind.SERVER, ErrorKind.UNAUTHORIZED, ErrorKind.UPDATE_REQUIRED)) {
+            val tokens = InMemoryTokenProvider("a", "r")
+            val model = viewModel(tokens, FakeAuth(Result.Error(AppError(kind))))
+            advanceUntilIdle()
+
+            assertEquals(SessionState.SIGNED_IN, model.session.value.state, "$kind")
+            assertEquals("r", tokens.refreshToken(), "$kind")
+        }
+    }
+
+    @Test
+    fun a_deleted_account_signs_out() = runTest {
+        val auth = FakeAuth(Result.Error(AppError(ErrorKind.NOT_FOUND, code = "identity.user.not_found")))
+        val model = viewModel(InMemoryTokenProvider("a", "r"), auth)
+        advanceUntilIdle()
+
+        assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
+        messages.dismiss()
     }
 
     @Test
     fun a_rejected_session_signs_out_and_explains_why() = runTest {
         val tokens = InMemoryTokenProvider("a", "r")
-        val auth = FakeAuth(Result.Error(AppError(ErrorKind.UNAUTHORIZED)))
+        // The HTTP client ends the session itself when the refresh token is rejected; see HttpClientTest.
+        val auth = FakeAuth(Result.Error(AppError(ErrorKind.UNAUTHORIZED))) { tokens.clear() }
         val model = viewModel(tokens, auth)
         advanceUntilIdle()
 
-        assertEquals(SessionState.SIGNED_OUT, model.state.value)
+        assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
         assertEquals(ErrorKind.UNAUTHORIZED, assertNotNull(messages.current.value).error.kind)
         messages.dismiss()
     }
@@ -112,7 +151,7 @@ class SessionViewModelTest {
         model.signOut()
         advanceUntilIdle()
 
-        assertEquals(SessionState.SIGNED_OUT, model.state.value)
+        assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
         assertNull(messages.current.value)
     }
 
@@ -125,7 +164,7 @@ class SessionViewModelTest {
         tokens.clear()
         advanceUntilIdle()
 
-        assertEquals(SessionState.SIGNED_OUT, model.state.value)
+        assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
         assertNotNull(messages.current.value)
         messages.dismiss()
     }

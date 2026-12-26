@@ -4,37 +4,63 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** The token pair of one session, read together so that it never mixes two sessions. */
+class SessionTokens(val sessionId: Long, val accessToken: String, val refreshToken: String)
+
 /** Source of the session tokens used by the HTTP client. Persistence and encryption belong to the implementation. */
 interface TokenProvider {
-    /** Emits false when the session ended outside the UI (for example the refresh token was rejected). */
-    val isLoggedIn: StateFlow<Boolean>
+    /**
+     * Identifies the current session, null while signed out. Every sign-in gets a new id, a refresh keeps it. It turns
+     * null when the session ends for any reason, for example because the server rejected the refresh token.
+     */
+    val sessionId: StateFlow<Long?>
 
-    suspend fun accessToken(): String?
-    suspend fun refreshToken(): String?
+    val isLoggedIn: Boolean get() = sessionId.value != null
+
+    suspend fun tokens(): SessionTokens?
+    suspend fun accessToken(): String? = tokens()?.accessToken
+    suspend fun refreshToken(): String? = tokens()?.refreshToken
+
+    /** Starts a new session with the token pair of a sign-in. */
     suspend fun save(accessToken: String, refreshToken: String)
-    suspend fun clear()
+
+    /** Replaces the token pair of a running session. Returns false and changes nothing when that session is over. */
+    suspend fun renew(tokens: SessionTokens): Boolean
+
+    /** Ends the session; with a [sessionId] only when that session is still the current one. */
+    suspend fun clear(sessionId: Long? = null)
 }
 
 /** Keeps tokens in memory only. For tests and short-lived tools; never use it for a real session. */
 class InMemoryTokenProvider(accessToken: String? = null, refreshToken: String? = null) : TokenProvider {
-    private var access: String? = accessToken
-    private var refresh: String? = refreshToken
-    private val mutableLoggedIn = MutableStateFlow(refreshToken != null)
+    private var lastSessionId = 0L
+    private var current: SessionTokens? = null
+    private val mutableSessionId = MutableStateFlow<Long?>(null)
 
-    override val isLoggedIn: StateFlow<Boolean> = mutableLoggedIn.asStateFlow()
+    override val sessionId: StateFlow<Long?> = mutableSessionId.asStateFlow()
 
-    override suspend fun accessToken(): String? = access
-    override suspend fun refreshToken(): String? = refresh
-
-    override suspend fun save(accessToken: String, refreshToken: String) {
-        access = accessToken
-        refresh = refreshToken
-        mutableLoggedIn.value = true
+    init {
+        if (accessToken != null && refreshToken != null) open(accessToken, refreshToken)
     }
 
-    override suspend fun clear() {
-        access = null
-        refresh = null
-        mutableLoggedIn.value = false
+    override suspend fun tokens(): SessionTokens? = current
+
+    override suspend fun save(accessToken: String, refreshToken: String) = open(accessToken, refreshToken)
+
+    override suspend fun renew(tokens: SessionTokens): Boolean {
+        if (tokens.sessionId != current?.sessionId) return false
+        current = tokens
+        return true
+    }
+
+    override suspend fun clear(sessionId: Long?) {
+        if (sessionId != null && sessionId != current?.sessionId) return
+        current = null
+        mutableSessionId.value = null
+    }
+
+    private fun open(accessToken: String, refreshToken: String) {
+        current = SessionTokens(++lastSessionId, accessToken, refreshToken)
+        mutableSessionId.value = lastSessionId
     }
 }
