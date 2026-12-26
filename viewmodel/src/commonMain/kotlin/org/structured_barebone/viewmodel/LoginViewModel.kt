@@ -43,6 +43,9 @@ class LoginViewModel(
         onPasswordChange(account.password)
     }
 
+    /** For a refusal that is dealt with elsewhere: only the address stays in the form. */
+    fun forgetRefusal() = mutableState.update { it.copy(password = "", error = null) }
+
     fun submit() {
         val current = mutableState.value
         if (current.submitting) return

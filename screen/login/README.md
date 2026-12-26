@@ -15,5 +15,13 @@ Without accounts (`AppConfig.accounts`) the shell skips sign-in entirely. With a
 builds only, the screen lists the sample accounts with their passwords; a tap fills the form.
 
 To build an app without sign-in, remove `:screen:login` and `:screen:profile`'s sign-out row, the
-`SessionViewModel` gate in `composeApp/App.kt` and the identity calls in `:data`. Social sign-in,
-password reset and two-factor are not part of the template; add them as an optional package.
+`SessionViewModel` gate in `composeApp/App.kt` and the identity calls in `:data`.
+
+## Pages around it
+
+Registration, confirming an address and resetting a password are in the optional package `:packages:account`. Social sign-in
+and two-factor are not part of the template. A `SignInContent` that keeps this form and adds pages uses its two parameters:
+
+- `links` stands below the button and gets the address typed so far.
+- `onRefused(code, email)` hears of a refused sign-in and returns true when it shows something else instead. The form then
+  forgets the password and shows no error. Without it `auth.email_not_confirmed` has a text of its own here.

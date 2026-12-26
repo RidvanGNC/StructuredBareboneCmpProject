@@ -44,9 +44,10 @@ class BackendContract(text: String) {
         fun responseHeaders(status: Int): Set<String> =
             responses()[status.toString()]?.jsonObject?.get("headers")?.jsonObject?.keys.orEmpty()
 
-        /** What is wrong with reading the [status] response as [descriptor]. */
+        /** What is wrong with reading the [status] response, or the items of a list, as [descriptor]. */
         fun problemsWithResponse(status: Int, descriptor: SerialDescriptor): List<String> {
-            val schema = response(status) ?: return listOf("has no $status response")
+            val body = response(status) ?: return listOf("has no $status response")
+            val schema = body["items"]?.let { resolve(it.jsonObject) } ?: body
             val names = descriptor.elementNames.toList()
             val always = names.filterIndexed { index, _ -> !descriptor.isElementOptional(index) }.toSet()
             return (names - schema.properties().keys).map { "reads the unknown field '$it' of $status" } +
@@ -86,7 +87,7 @@ class BackendContract(text: String) {
     private fun JsonObject.required(): Set<String> =
         parts().flatMap { it["required"]?.jsonArray.orEmpty() }.map { it.jsonPrimitive.content }.toSet()
 
-    /** A value that fits [schema]; a text is its own field name, so a test can see where it arrived. */
+    /** A value that fits [schema]; a text that is not a time is its own field name, so a test can see where it arrived. */
     private fun sample(name: String, schema: JsonObject): JsonElement {
         schema["enum"]?.let { return it.jsonArray.first() }
         val type = when (val type = schema["type"]) {
@@ -94,7 +95,7 @@ class BackendContract(text: String) {
             else -> type?.jsonPrimitive?.contentOrNull
         }
         return when (type) {
-            "string" -> JsonPrimitive(name)
+            "string" -> JsonPrimitive(if (schema["format"]?.jsonPrimitive?.content == "date-time") "2026-03-09T12:00:00.1234567+00:00" else name)
             "integer", "number" -> JsonPrimitive(1)
             "boolean" -> JsonPrimitive(true)
             "array" -> buildJsonArray { add(sample(name, resolve(schema.getValue("items").jsonObject))) }

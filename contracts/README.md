@@ -21,8 +21,11 @@ Copy the file again when the backend changes, put the new commit in the list abo
 `:data:jvmTest`. `BackendContractTest` runs the real client code against a server built from the copy and
 fails when an address, a method, a request field or a response field differs. The backend refuses unknown
 request fields (`request.malformed`), so requests carry exactly the fields of the contract. Add a case there
-for every endpoint a new repository calls. `displayName` is the one known gap: the client shows it when it
+for every endpoint a new repository calls. `displayName` is a known gap: the client shows it when it
 arrives, the backend does not send it yet.
+
+`AccountContractTest` in `:packages:account` does the same for the account pages; run `:packages:account:jvmTest` too. Its
+known gaps are `current` in `/me/sessions` and the endpoint that deletes an account (BE-11).
 
 ## Trying a running backend
 

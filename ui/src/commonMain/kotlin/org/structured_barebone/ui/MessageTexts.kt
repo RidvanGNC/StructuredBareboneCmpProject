@@ -40,6 +40,7 @@ val BaseMessageTexts = MessageTexts(
         TextCodes.FIELD_INVALID to Res.string.field_invalid,
         ErrorCodes.SESSION_EXPIRED to Res.string.error_session_expired,
         ErrorCodes.GUEST_LIMIT to Res.string.error_guest_limit,
+        ErrorCodes.EMAIL_NOT_CONFIRMED to Res.string.error_email_not_confirmed,
         "persistence.duplicate_key" to Res.string.error_duplicate,
     ),
 )

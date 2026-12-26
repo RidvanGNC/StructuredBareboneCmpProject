@@ -1,11 +1,9 @@
 package org.structured_barebone.login
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -25,24 +23,38 @@ import org.structured_barebone.shared.model.FormErrors
 import org.structured_barebone.shared.model.TextCodes
 import org.structured_barebone.shared.model.toFormErrors
 import org.structured_barebone.theme.AppLayout
-import org.structured_barebone.theme.IconSize
-import org.structured_barebone.theme.LineWidth
 import org.structured_barebone.ui.AppTextField
 import org.structured_barebone.ui.Form
 import org.structured_barebone.ui.FormErrorLine
 import org.structured_barebone.ui.PasswordTextField
 import org.structured_barebone.ui.ScreenBody
+import org.structured_barebone.ui.SubmitButton
 import org.structured_barebone.ui.errorText
 import org.structured_barebone.ui.fieldErrorText
 import org.structured_barebone.viewmodel.LoginUiState
 import org.structured_barebone.viewmodel.LoginViewModel
 
-/** Email and password sign-in. On success the session opens and the app shell replaces this screen. */
+/**
+ * Email and password sign-in. On success the session opens and the app shell replaces this screen. A package that adds
+ * pages around it shows it from its own [SignInContent].
+ *
+ * @param links shown below the form, for example ways to other pages; gets the address typed so far.
+ * @param onRefused gets the error code of a refused sign-in and the address. True means that the caller has left for a
+ * page of its own about it: the form then forgets the password and the error.
+ */
 @Composable
-fun LoginScreen() {
+fun LoginScreen(
+    links: @Composable (email: String) -> Unit = {},
+    onRefused: (code: String, email: String) -> Boolean = { _, _ -> false },
+) {
     val viewModel: LoginViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = state.formErrors()
+
+    LaunchedEffect(state.error) {
+        val code = state.error?.code
+        if (code != null && onRefused(code, state.email)) viewModel.forgetRefusal()
+    }
 
     ScreenBody(maxWidth = AppLayout.formMaxWidth) {
         Text(
@@ -74,13 +86,8 @@ fun LoginScreen() {
             )
         }
         errors.general?.let { FormErrorLine(signInErrorText(it)) }
-        Button(onClick = viewModel::submit, enabled = !state.submitting) {
-            if (state.submitting) {
-                CircularProgressIndicator(modifier = Modifier.size(IconSize.sm), strokeWidth = LineWidth.thick)
-            } else {
-                Text(stringResource(Res.string.login_submit))
-            }
-        }
+        SubmitButton(stringResource(Res.string.login_submit), state.submitting, onClick = viewModel::submit)
+        links(state.email)
         if (viewModel.sampleAccounts.isNotEmpty()) SampleAccountList(viewModel.sampleAccounts, viewModel::useSampleAccount)
     }
 }

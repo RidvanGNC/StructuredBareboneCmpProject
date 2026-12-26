@@ -33,7 +33,9 @@ sent only to the configured API root. Details and platform status: `data/README.
 
 The shell (`composeApp/App.kt`) decides what the user sees: the update screen when the server answered 426,
 a loading state while a stored session is checked, the sign-in screen while signed out and not let in as a guest,
-otherwise the navigation. A guest opens the sign-in screen over the navigation (see "Guest access"). Sign-in is email and password (`contracts/backend/v1.json`); whether there is one is described below.
+otherwise the navigation. A guest opens the sign-in screen over the navigation (see "Guest access"). Sign-in is email
+and password (`contracts/backend/v1.json`); whether there is one is described below. Registration, password reset and
+the account pages are the optional package `:packages:account`.
 A session that ends by itself returns the user to sign-in with a message; a sign-out chosen by the user does not show
 one. The back stack and the state of the screens belong to the session and are gone for the next user.
 
