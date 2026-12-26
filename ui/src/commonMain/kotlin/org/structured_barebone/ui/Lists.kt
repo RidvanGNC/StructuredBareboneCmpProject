@@ -153,7 +153,7 @@ fun <T> PagedLazyGrid(
                     PagedPhase.Empty -> fullWidthItem(MESSAGE_KEY) { StateMessage(emptyTitle) }
                     is PagedPhase.FirstPageFailed -> fullWidthItem(MESSAGE_KEY) {
                         StateMessage(
-                            title = stringResource(phase.error.kind.messageResource()),
+                            title = errorText(phase.error),
                             message = phase.error.traceId?.let { stringResource(Res.string.message_reference, it) },
                             onAction = onRetry,
                         )
@@ -230,7 +230,7 @@ private fun ListErrorRow(error: AppError, onRetry: () -> Unit, modifier: Modifie
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Text(
-            stringResource(error.kind.messageResource()),
+            errorText(error),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f),

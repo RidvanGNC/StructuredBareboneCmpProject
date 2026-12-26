@@ -16,11 +16,68 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 - `SearchField`, `StatusBadge`.
 - Icons: the shared set is `composeResources/drawable/ic_*.xml` (24 dp, one color, tinted by `Icon`), used as
   `org.structured_barebone.ui.resources.Res.drawable.ic_*`. Add icons here, not in a screen module.
-- Input: `AppTextField`, `PasswordTextField`; dialogs: `ConfirmDialog`, `TypeToConfirmDialog`.
-- Messages: `MessageBanner` renders an `AppMessage` (info, warning, error) with its localized text.
+- Input: `AppTextField`, `PasswordTextField`, `NumberTextField`, `MultilineTextField`, `ChoiceField` (menu),
+  `CheckboxField`, all with an error line; `Form` and `FormErrorLine` around them (see "Forms"). Dialogs:
+  `ConfirmDialog`, `TypeToConfirmDialog`.
+- Messages: `MessageBanner` renders an `AppMessage` (info, success, warning, error) with its localized text.
+- Values: `rememberValueFormatter()` (numbers, percent, money, dates) and `relativeTime()`.
 
 `ScreenBody` keeps its content clear of the keyboard, the system bars and display cutouts. A screen with its own
 scrolling list wraps the list in `SafeArea` instead.
+
+## Forms
+
+```kotlin
+// ViewModel: errors are data. The names are those of the request body.
+is Result.Error -> state.update { it.copy(errors = result.error.toFormErrors("name", "price")) }
+fun onNameChange(value: String) = state.update { it.copy(name = value, errors = it.errors.edited("name")) }
+
+// Screen
+Form(onSubmit = viewModel::save) {
+    AppTextField(state.name, viewModel::onNameChange, label, error = fieldErrorText(state.errors, "name"))
+    NumberTextField(
+        state.price, viewModel::onPriceChange, priceLabel, error = fieldErrorText(state.errors, "price"),
+        maxFractionDigits = 2, imeAction = ImeAction.Done,
+    )
+}
+state.errors.general?.let { FormErrorLine(errorText(it)) }
+```
+
+- The backend names a refused field by its JSON path: `email`, `address.postCode`, `items[0].name`. A name the form
+  did not list goes into the general line. A check in the app uses the same type:
+  `FormErrors(mapOf("name" to CodedText(TextCodes.FIELD_REQUIRED)))`.
+- The server's own message is in one language and is never shown. Until the backend sends a code per field (its
+  gap BE-13) every refused field says "Check this value."; `AppError.fieldCodes` is ready for the codes, and
+  `ErrorMapping` in `:data` has to fill it once their JSON form is decided.
+- The hardware Enter key submits from every single-line field; in `MultilineTextField` it starts a new line. Tab always
+  moves on. The action key of a software keyboard goes to the next field; the last field gets `ImeAction.Done`.
+- `NumberTextField` keeps plain text with a point, whatever the language shows; `toDecimalOrNull()` gives the number to send.
+
+Password managers read the `contentType` of a field; `PasswordTextField` has it already (`ContentType.NewPassword`
+where the user picks one):
+
+| Platform | Filling in |
+|---|---|
+| Android 8 and later | through the autofill service of the system; not tried on a device yet |
+| iOS | the keyboard offers saved passwords once the product sets up Associated Domains; unverified |
+| Desktop | not supported by Compose; the user copies and pastes |
+
+## Texts by code
+
+`errorText(error)` gives the text for an `AppError`: the text of its `code` if a table has one, the waiting time for a
+429 that names it, else the text of its kind. A feature adds a table for its own codes, starting with its module id, in
+its Koin module; the qualifier is needed because Koin replaces definitions of the same type and name:
+
+```kotlin
+single(named("notes")) { MessageTexts(mapOf("notes.archived" to Res.string.notes_archived)) }
+```
+
+The same table serves messages: `messages.post(AppMessage.success("notes.archived", title))`, or
+`AppMessage.success()` for "Saved.". A message holds the code and the arguments, so its text changes with the language.
+Pass numbers, `Money` and `Instant` as they are; they are formatted when the text is drawn. An unknown code shows a
+general text.
+
+## Shared texts
 
 The module also owns the texts shared by every screen (common actions, language and theme names and the
 error messages) in `composeResources`; `ErrorKind.messageResource()` maps an error category to its text.
@@ -37,6 +94,9 @@ when it can be built and tested.
 | `ScreenHeader`, `SectionHeader` | marked as headings |
 | `ChoiceRow` | one radio button with its selected state; the group needs `Modifier.selectableGroup()` |
 | `MessageBanner`, `StateMessage` | announced when they appear (live region); an error banner interrupts |
+| Fields with an error | marked as invalid with the text of the error, read when the user reaches the field |
+| `FormErrorLine` | announced at once |
+| `CheckboxField`, `ChoiceField` | a checkbox with its text; a menu with its label and value |
 
 Compose passes this to TalkBack on Android, VoiceOver on iOS, and through Java Accessibility to VoiceOver on
 macOS and to NVDA or JAWS on Windows (only with the Java Access Bridge). Linux screen readers are not supported

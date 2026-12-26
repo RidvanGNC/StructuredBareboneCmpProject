@@ -68,7 +68,9 @@ fun App(featureDestinations: List<FeatureDestination> = emptyList()) {
         CompositionLocalProvider(LocalViewModelStoreOwner provides screens) {
             RebuildOnLanguageChange(language) {
                 AppTheme(mode = themeMode) {
-                    AppContent(session.state, navController, featureDestinations, onSignOut = sessionViewModel::signOut)
+                    ProvideMessageTexts {
+                        AppContent(session.state, navController, featureDestinations, onSignOut = sessionViewModel::signOut)
+                    }
                 }
             }
         }

@@ -55,10 +55,15 @@ Only values that do not change with the language (keys, ids, header names, timeo
 - The language choice (`AppLanguage`: system default, English, Turkish) is stored in the device
   preferences. Changing it sets the process locale and rebuilds the root composition (`key(language)`), so
   nothing keeps text in the previous language and the app does not restart. State never holds formatted
-  text: errors are `AppError` data and the UI maps them to resources.
+  text: errors are `AppError` data, other messages a code with arguments (`CodedText`), and the UI maps both to
+  resources (`ui/README.md`, "Texts by code").
+- Numbers, percentages, money and dates go through `rememberValueFormatter()`, relative times through
+  `relativeTime()`. They follow the language of the app, with the region of the device when it has the same language;
+  on a device whose language the app does not have, texts and formats are both English.
+- A text with a count is a `<plurals>` resource with every form its language needs.
 - To add a language: add an `AppLanguage` entry, add a `values-<tag>/strings.xml` next to every
-  `values/strings.xml`, and its name in every language file. The tests in
-  `composeApp/src/jvmTest/.../LocalizationRulesTest.kt` fail when a file, key or placeholder is missing or
-  when a composable contains a string literal.
+  `values/strings.xml`, its name in every language file and its plural forms in `PLURAL_FORMS` of
+  `composeApp/src/jvmTest/.../LocalizationRulesTest.kt`. The tests there fail when a file, key, placeholder or plural
+  form is missing or when a composable contains a string literal.
 - Android and desktop read the process locale (`Locale.getDefault()`) when resources are resolved. iOS
   reads the app language at process start, so an iOS change needs a restart (unverified, no Mac available).

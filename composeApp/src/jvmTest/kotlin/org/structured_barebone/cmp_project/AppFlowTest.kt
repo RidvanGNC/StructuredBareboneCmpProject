@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -28,7 +29,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,12 +45,17 @@ import kotlinx.coroutines.test.setMain
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
+import org.structured_barebone.cmp_project.resources.Res
+import org.structured_barebone.cmp_project.resources.update_required_title
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.UpdateGate
 import org.structured_barebone.data.domain.AuthRepository
+import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.data.model.UserProfile
@@ -57,8 +65,11 @@ import org.structured_barebone.navigation.FeatureDestination
 import org.structured_barebone.navigation.NavCatalog
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppLanguage
+import org.structured_barebone.shared.model.AppMessage
+import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Result
+import org.structured_barebone.ui.MessageTexts
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.shared.model.ThemeMode
 import java.io.File
@@ -366,6 +377,79 @@ class AppFlowTest {
         onAllNodesWithText("The email or password is incorrect.").assertCountEquals(0)
         shot("login-refused")
     }
+
+    @Test
+    fun enter_signs_in() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        onNodeWithText("Email").performTextInput("user@example.test")
+        onNodeWithText("Password").performTextInput("secret")
+
+        onNodeWithText("Password").performKeyInput { pressKey(Key.Enter) }
+
+        waitForText("Operations Workspace")
+    }
+
+    @Test
+    fun enter_in_an_incomplete_form_marks_what_is_missing() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        onNodeWithText("Email").performTextInput("user@example.test")
+
+        onNodeWithText("Email").performKeyInput { pressKey(Key.Enter) }
+
+        waitForText("This field is required.")
+        onNodeWithText("Password").assert(hasError)
+        onNodeWithText("Email").assert(!hasError)
+    }
+
+    @Test
+    fun a_field_the_server_refuses_is_marked_on_the_sign_in_form() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        auth.rejection = AppError(ErrorKind.VALIDATION, code = "validation.failed", fieldErrors = mapOf("email" to listOf("Text of the server")))
+
+        signIn(password = "wrong")
+
+        waitForText("Check this value.")
+        onNodeWithText("Email").assert(hasError)
+        onNodeWithText("Password").assert(!hasError)
+        shot("login-field-error")
+    }
+
+    @Test
+    fun a_success_message_changes_with_the_language() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig())
+        show()
+        waitForText("Operations Workspace")
+
+        runOnIdle { KoinPlatform.getKoin().get<AppMessages>().post(AppMessage.success()) }
+        waitForText("Saved.")
+        shot("message-success")
+
+        runOnIdle { KoinPlatform.getKoin().get<LanguageRepository>().select(AppLanguage.TURKISH) }
+        waitForText("Kaydedildi.")
+        onAllNodesWithText("Saved.").assertCountEquals(0)
+    }
+
+    @Test
+    fun a_feature_registers_texts_for_its_own_messages() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig())
+        KoinPlatform.getKoin().loadModules(
+            listOf(module { single(named("notes")) { MessageTexts(mapOf("notes.archived" to Res.string.update_required_title)) } }),
+        )
+        show()
+        waitForText("Operations Workspace")
+
+        runOnIdle { KoinPlatform.getKoin().get<AppMessages>().post(AppMessage.success("notes.archived")) }
+
+        waitForText("Update required")
+    }
+
+    private val hasError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
 
     /** A feature screen that borrows the label and icon of the first base entry. */
     private fun destination(feature: FeatureModule, content: @Composable () -> Unit) = NavCatalog.base.first().let {

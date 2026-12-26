@@ -18,8 +18,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.AppMessage
+import org.structured_barebone.shared.model.CodedText
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.MessageSeverity
 import org.structured_barebone.shared.model.ThemeMode
@@ -66,6 +68,10 @@ fun MessageBanner(message: AppMessage, onDismiss: () -> Unit, modifier: Modifier
             containerColor = LocalExtendedColors.current.infoContainer,
             contentColor = LocalExtendedColors.current.onInfoContainer,
         )
+        MessageSeverity.SUCCESS -> CardDefaults.cardColors(
+            containerColor = LocalExtendedColors.current.successContainer,
+            contentColor = LocalExtendedColors.current.onSuccessContainer,
+        )
         MessageSeverity.WARNING -> CardDefaults.cardColors(
             containerColor = LocalExtendedColors.current.warningContainer,
             contentColor = LocalExtendedColors.current.onWarningContainer,
@@ -83,12 +89,24 @@ fun MessageBanner(message: AppMessage, onDismiss: () -> Unit, modifier: Modifier
                 modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = announcement },
                 verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
             ) {
-                Text(stringResource(message.error.kind.messageResource()), style = MaterialTheme.typography.bodyMedium)
-                message.error.traceId?.let {
+                Text(messageText(message), style = MaterialTheme.typography.bodyMedium)
+                (message.content as? AppError)?.traceId?.let {
                     Text(stringResource(Res.string.message_reference, it), style = MaterialTheme.typography.bodySmall)
                 }
             }
             TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_dismiss)) }
         }
     }
+}
+
+@Composable
+private fun messageText(message: AppMessage): String = when (val content = message.content) {
+    is AppError -> errorText(content)
+    is CodedText -> codedText(
+        content,
+        fallback = when (message.severity) {
+            MessageSeverity.INFO, MessageSeverity.SUCCESS -> Res.string.message_done
+            MessageSeverity.WARNING, MessageSeverity.ERROR -> Res.string.error_unexpected
+        },
+    )
 }

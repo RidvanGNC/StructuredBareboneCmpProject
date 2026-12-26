@@ -5,6 +5,9 @@ shell shows it while the session state is signed out and replaces it as soon as 
 there is no navigation route. The form starts empty after every sign-out. "Wrong email or password" is shown only
 for the code `auth.invalid_credentials`; any other 401 says that the server did not accept the request.
 
+Enter signs in from both fields. A field the server refuses (`email`, `password`) is marked; every other error is shown
+below the fields. The fields tell password managers what they are for; `ui/README.md` lists what works where.
+
 Without a configured backend (`AppConfig.apiBaseUrl` empty) the shell skips sign-in entirely.
 
 To build an app without sign-in, remove `:screen:login` and `:screen:profile`'s sign-out row, the
