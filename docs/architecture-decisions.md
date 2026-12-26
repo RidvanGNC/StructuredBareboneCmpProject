@@ -45,7 +45,7 @@ message. Until the server has answered, screens may be empty and permission-cont
 
 A line that says the server cannot be reached is available and off by default: `offlineNotice=true` (or
 `APP_OFFLINE_NOTICE`). It probes the server every 30 seconds, less often while it is unreachable, and only while the app
-is on the screen.
+is on the screen. A server that does not answer a probe within 10 seconds counts as unreachable.
 
 ### Data source and accounts
 

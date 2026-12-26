@@ -26,18 +26,17 @@ class ConnectivityMonitor(
     /** Null until the first probe has an answer. */
     val online: StateFlow<Boolean?> = mutableOnline.asStateFlow()
 
-    /** @param quick short timeouts and no retry, for a probe the user is waiting for. */
+    /** @param quick a shorter timeout and no retry, for a probe the user is waiting for. */
     suspend fun check(quick: Boolean = false): Boolean {
         val reachable = try {
             httpClient.get(healthUrl) {
-                if (quick) {
-                    timeout {
-                        connectTimeoutMillis = HttpDefaults.QUICK_PROBE_TIMEOUT_MS
-                        requestTimeoutMillis = HttpDefaults.QUICK_PROBE_TIMEOUT_MS
-                        socketTimeoutMillis = HttpDefaults.QUICK_PROBE_TIMEOUT_MS
-                    }
-                    retry { maxRetries = 0 }
+                val limit = if (quick) HttpDefaults.QUICK_PROBE_TIMEOUT_MS else HttpDefaults.PROBE_TIMEOUT_MS
+                timeout {
+                    connectTimeoutMillis = limit
+                    requestTimeoutMillis = limit
+                    socketTimeoutMillis = limit
                 }
+                if (quick) retry { maxRetries = 0 }
             }
             true
         } catch (e: ServerException) {
