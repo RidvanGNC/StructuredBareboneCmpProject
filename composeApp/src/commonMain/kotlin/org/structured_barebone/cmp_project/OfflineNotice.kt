@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,8 +61,9 @@ fun OfflineNotice(content: @Composable () -> Unit) {
     val offline = online == false
     Column(modifier = Modifier.fillMaxSize()) {
         if (offline) OfflineLine(onRetry = { monitor.check(quick = true) })
-        // The line already keeps clear of the status bar.
-        Box(modifier = Modifier.weight(1f).then(if (offline) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+        // The line already keeps clear of everything at the top: the status bar and a cut-out that is higher.
+        val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+        Box(modifier = Modifier.weight(1f).then(if (offline) Modifier.consumeWindowInsets(top) else Modifier)) {
             content()
         }
     }

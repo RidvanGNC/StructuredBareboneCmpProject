@@ -27,6 +27,7 @@ import org.structured_barebone.ui.AvatarCircle
 import org.structured_barebone.ui.ChoiceRow
 import org.structured_barebone.ui.ConfirmDialog
 import org.structured_barebone.ui.ListRow
+import org.structured_barebone.ui.LoadingIndicator
 import org.structured_barebone.ui.RowDivider
 import org.structured_barebone.ui.ScreenBody
 import org.structured_barebone.ui.ScreenHeader
@@ -64,7 +65,7 @@ fun ProfileScreen(onSignOut: () -> Unit) {
         )
         ScreenBody {
             when (val current = profileState) {
-                ProfileViewModel.UiState.Loading -> Unit
+                ProfileViewModel.UiState.Loading -> LoadingIndicator()
                 ProfileViewModel.UiState.NoAccount -> Note(stringResource(Res.string.profile_no_account))
                 ProfileViewModel.UiState.Guest -> Note(stringResource(Res.string.profile_guest))
                 is ProfileViewModel.UiState.Success -> AccountSection(current.profile)
@@ -102,8 +103,8 @@ fun ProfileScreen(onSignOut: () -> Unit) {
                 }
             }
 
-            // Also without a loaded profile: a user who is offline can still leave.
-            if (profileState is ProfileViewModel.UiState.Success || profileState is ProfileViewModel.UiState.Error) {
+            // Also without a loaded profile: a user who is offline, or whose server is silent, can still leave.
+            if (profileState != ProfileViewModel.UiState.NoAccount && profileState != ProfileViewModel.UiState.Guest) {
                 SectionCard {
                     ListRow(title = stringResource(Res.string.profile_sign_out), onClick = { confirmSignOut = true })
                 }

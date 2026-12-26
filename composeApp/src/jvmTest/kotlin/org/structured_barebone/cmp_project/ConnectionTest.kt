@@ -5,6 +5,8 @@ import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -118,6 +120,23 @@ class ConnectionTest {
         waitForText("Your session has expired. Please sign in again.")
         waitForText("Email")
         onAllNodesWithText("Operations Workspace").assertCountEquals(0)
+    }
+
+    @Test
+    fun the_user_can_sign_out_while_the_server_is_silent() = runDesktopComposeUiTest(width = 420, height = 800) {
+        open(AppConfig("https://api.test", sessionCheckWaitMillis = 300), signedIn = true)
+        waitForText("Operations Workspace")
+        onNode(hasText("Profile") and hasClickAction()).performClick()
+        waitForText("Appearance")
+        shot("profile-silent-server")
+
+        onNode(hasText("Sign out") and hasClickAction()).performClick()
+        waitForText("Sign out?")
+        onAllNodesWithText("Sign out").run { this[fetchSemanticsNodes().size - 1] }.performClick()
+        answer.complete(Unit)
+
+        waitForText("Email")
+        onAllNodesWithText("Your session has expired. Please sign in again.").assertCountEquals(0)
     }
 
     @Test
