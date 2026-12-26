@@ -1,0 +1,10 @@
+<resources>
+    <string name="tenant_choose_title">Choose an organization</string>
+    <string name="tenant_choose_message">You belong to several organizations. You can change to another one at any time.</string>
+    <string name="tenant_none_title">You do not belong to an organization yet</string>
+    <string name="tenant_none_message">Ask an administrator to add you, then check again.</string>
+    <string name="tenant_check_again">Check again</string>
+    <string name="tenant_sign_out">Sign out</string>
+    <string name="tenant_current">Organization: %1$s</string>
+    <string name="tenant_membership_lost">You no longer belong to %1$s.</string>
+</resources>

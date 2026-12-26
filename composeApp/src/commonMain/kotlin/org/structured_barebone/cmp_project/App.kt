@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import org.koin.compose.currentKoinScope
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.structured_barebone.data.client.AppConfig
@@ -28,6 +29,7 @@ import org.structured_barebone.data.client.UpdateGate
 import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.login.SignInScreen
 import org.structured_barebone.navigation.AppFeatures
+import org.structured_barebone.navigation.AppGate
 import org.structured_barebone.navigation.SetupNavGraph
 import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.theme.AppTheme
@@ -51,13 +53,16 @@ fun App() {
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
     val session by sessionViewModel.session.collectAsStateWithLifecycle()
 
+    val gate = currentKoinScope().getOrNull<AppGate>().takeIf { session.state == SessionState.SIGNED_IN }
+    val gateScope = gate?.scope?.collectAsStateWithLifecycle()?.value
+
     // Resources read the process locale while a composition is built: set it before anything below is built.
     remember(language) { applyAppLocale(language) }
 
     // Everything the user opened belongs to the session: the back stack, the view models and the saved state go when
     // the scope changes. The signed-out state is a scope too, so the sign-in form starts empty after a sign-out. A guest
     // who signs in keeps the scope and the open page.
-    key(session.scopeId) {
+    key(session.scopeId, gateScope) {
         // Outside the language rebuild, so the user stays on the same screen when the language changes.
         val screens = rememberViewModelStoreOwner()
         val navController = rememberNavController()
@@ -65,7 +70,7 @@ fun App() {
             RebuildOnLanguageChange(language) {
                 AppTheme(mode = themeMode) {
                     ProvideMessageTexts {
-                        OfflineNotice { AppContent(session.state, navController) }
+                        OfflineNotice { AppContent(session.state, navController, gate, gateScope) }
                     }
                 }
             }
@@ -74,7 +79,7 @@ fun App() {
 }
 
 @Composable
-private fun AppContent(session: SessionState, navController: NavHostController) {
+private fun AppContent(session: SessionState, navController: NavHostController, gate: AppGate?, gateScope: String?) {
     val features: AppFeatures = koinInject()
     val access: FeatureAccess = koinInject()
     val config: AppConfig = koinInject()
@@ -96,8 +101,14 @@ private fun AppContent(session: SessionState, navController: NavHostController) 
                 updateRequired -> UpdateRequiredScreen(config.updateUrl)
                 session == SessionState.CHECKING -> LoadingIndicator()
                 session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { SignInScreen() }
-                else -> SetupNavGraph(features, access, navController, signIn = { SignInScreen() })
+                gate != null -> gate.content(gateScope) { Pages(features, access, navController) }
+                else -> Pages(features, access, navController)
             }
         }
     }
+}
+
+@Composable
+private fun Pages(features: AppFeatures, access: FeatureAccess, navController: NavHostController) {
+    SetupNavGraph(features, access, navController, signIn = { SignInScreen() })
 }

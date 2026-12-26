@@ -10,8 +10,8 @@ app shell shows it while signed out (see `composeApp`), and a guest opens it ove
 ## Adding a feature
 
 A feature module depends on `:navigation` (which brings `:feature`) and offers one `AppFeature` value. The user
-interface part lives here and not in `:feature`, so that `:di` and the optional packages, which need only the identity
-and the hooks of a feature, stay free of Compose.
+interface part lives here and not in `:feature`, so that `:di`, which needs only the identity and the hooks of a
+feature, stays free of Compose.
 
 ```kotlin
 @Serializable data object NotesPage
@@ -76,6 +76,12 @@ SlotContent(AppSlot.HOME, guestContent = "notes.list") { … }
 - `SignInButton()` does the same from anywhere on a page and is not there for a signed-in user.
 - A list that a guest sees in part passes `onSignIn` to `PagedLazyList` or `PagedLazyGrid` (`:ui`). How a view model
   learns the limit and loads again is in `data/README.md`, "Guests".
+
+## A choice before the pages
+
+A feature that needs a decision of the user first registers an `AppGate` in Koin. It takes the place of the pages until
+it calls them, and its `scope` names the data they belong to: when that changes, the shell drops the back stack, the view
+models and the saved state, as for another user. Only one is possible. `:packages:tenant` is the example.
 
 ## Changing the base
 

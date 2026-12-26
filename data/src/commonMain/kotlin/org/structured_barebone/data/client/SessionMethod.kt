@@ -2,6 +2,7 @@ package org.structured_barebone.data.client
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -37,7 +38,8 @@ interface SessionMethod {
     fun isRejection(error: ServerException): Boolean = error.status == 401 || error.status == 400 && error.problem?.code != null
 
     /**
-     * Tells the server that the user signed out here.
+     * Tells the server that the user signed out here. Mark the request with [withoutSessionHeaders]: a header the server
+     * refuses, such as a tenant the user was removed from, must not keep the session alive there.
      *
      * @param client sends the session token.
      */
@@ -54,11 +56,13 @@ class AccountSessionMethod(private val config: AppConfig) : SessionMethod {
         client.send(IdentityPaths.REFRESH, refreshToken).requireSuccess().body()
 
     override suspend fun revoke(client: HttpClient, refreshToken: String) {
-        client.send(IdentityPaths.LOGOUT, refreshToken)
+        client.send(IdentityPaths.LOGOUT, refreshToken) { withoutSessionHeaders() }
     }
 
-    private suspend fun HttpClient.send(path: String, refreshToken: String) = post(config.identityUrl(path)) {
-        contentType(ContentType.Application.Json)
-        setBody(RefreshRequest(refreshToken))
-    }
+    private suspend fun HttpClient.send(path: String, refreshToken: String, configure: HttpRequestBuilder.() -> Unit = {}) =
+        post(config.identityUrl(path)) {
+            contentType(ContentType.Application.Json)
+            setBody(RefreshRequest(refreshToken))
+            configure()
+        }
 }

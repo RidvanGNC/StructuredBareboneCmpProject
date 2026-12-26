@@ -89,7 +89,7 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
     val tokens = options.tokenProvider
     if (tokens != null && options.apiBaseUrl != null && options.sessionMethod != null) {
         install(
-            sessionAuth(tokens, ApiRoot(options.apiBaseUrl)) { client ->
+            sessionAuth(tokens, ApiRoot(options.apiBaseUrl), options.sessionHeaders) { client ->
                 TokenRefresher(tokens, options.sessionMethod, options.updateGate, scope = client, client = refreshClient)
             },
         )

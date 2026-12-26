@@ -17,6 +17,11 @@ single-flight refresh, and a validator that turns failed responses into
 - `SessionAuth` adds the token instead of Ktor's `Auth` plugin, which caches it beyond a sign-out and answers
   the challenge of any server with it. The token is read for every request and goes only below the API root;
   a request started by one user never carries the token of the next.
+- A package adds a header of its own to the requests of the signed-in user with a `SessionHeader` in Koin (under its own
+  name). It goes where the token goes, is read when the request starts, keeps its value when the request is repeated,
+  and is told about a 403. `withoutSessionHeaders()` leaves it out of a single request; the sign-out on the server uses
+  this, because it must succeed whatever a header says. The base registers none; `:packages:tenant` sends `X-Tenant-Id`
+  this way.
 - `TokenRefresher` runs the refresh of the `SessionMethod` outside the request that needed it, on a separate client without the token,
   so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
   session is written in `contracts/README.md`.

@@ -44,7 +44,11 @@ kotlin {
             implementation(libs.multiplatform.settings.test)
         }
         // Tests with real sockets: the same files run with the engine of the desktop and with the one of Android.
-        jvmTest { kotlin.srcDir("src/engineTest/kotlin") }
+        jvmTest {
+            kotlin.srcDir("src/engineTest/kotlin")
+            // The reader of the contract files; packages with a contract of their own use it too.
+            kotlin.srcDir("src/contractTest/kotlin")
+        }
         named("androidHostTest") { kotlin.srcDir("src/engineTest/kotlin") }
     }
 }

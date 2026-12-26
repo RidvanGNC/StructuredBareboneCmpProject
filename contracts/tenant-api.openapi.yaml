@@ -5,15 +5,23 @@ info:
   description: >-
     Client-facing tenant context and entitlement contract. The server is authoritative for
     membership, authorization and data isolation; a client-provided tenant ID is only a selector.
+    Every other authenticated request carries the header X-Tenant-Id with the tenant whose pages are open. The
+    server verifies the membership for that header on each request and answers 403 (auth.forbidden) for a tenant
+    the user does not belong to, and for tenant-owned data requested without the header. The two operations here
+    ignore the header, so a stale selection never blocks them. A client leaves the header out of the sign-out, which
+    would otherwise be refused for a member who was just removed. The backend refuses unknown request fields.
 servers:
   - url: https://api.example.invalid
 security:
   - bearerAuth: []
 paths:
-  /v1/client/tenant-bootstrap:
+  /api/v1/client/tenant-bootstrap:
     get:
       operationId: getTenantBootstrap
       summary: Return the authenticated subject's verified tenant context and package grants.
+      description: >-
+        `activeTenant` is the membership the user selected last, on any device, or the only one. It is absent
+        when the user has to choose or has no membership.
       parameters:
         - $ref: 'common.openapi.yaml#/components/parameters/ClientVersion'
       responses:
@@ -27,7 +35,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '426':
           $ref: 'common.openapi.yaml#/components/responses/UpgradeRequired'
-  /v1/client/tenant-context:
+  /api/v1/client/tenant-context:
     put:
       operationId: selectActiveTenant
       summary: Select a tenant context after server-side membership verification.

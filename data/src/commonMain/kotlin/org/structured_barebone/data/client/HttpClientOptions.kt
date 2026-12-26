@@ -26,6 +26,7 @@ object HttpDefaults {
  * this path, whatever another server or a redirect asks for.
  * @property sessionMethod exchanges a refresh token for a new token pair.
  * @property updateGate receives the "client version no longer supported" signal (HTTP 426).
+ * @property sessionHeaders more headers that go where the token goes.
  * @property enableNetworkLogging logs request lines through [AppLog]; the Authorization header is masked.
  */
 data class HttpClientOptions(
@@ -40,4 +41,5 @@ data class HttpClientOptions(
     val maxRetries: Int = HttpDefaults.MAX_RETRIES,
     val retryBaseDelayMillis: Long = HttpDefaults.RETRY_BASE_DELAY_MS,
     val retryJitterMillis: Long = HttpDefaults.RETRY_JITTER_MS,
+    val sessionHeaders: List<SessionHeader> = emptyList(),
 )

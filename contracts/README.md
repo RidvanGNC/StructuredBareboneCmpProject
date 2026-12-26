@@ -8,8 +8,9 @@ authorization authoritative.
 - `common.openapi.yaml`: the error document, the client version gate, the health probe and the guest setting, for
   contracts written in this repository. The guest setting (`GET /api/v1/guest-access`) waits for the backend (BE-01);
   replace it with the backend's own definition once `backend/v1.json` has one.
-- `tenant-api.openapi.yaml`: optional tenant context contract; read it with
-  `docs/tenant-architecture.md`.
+- `tenant-api.openapi.yaml`: optional tenant context contract. The backend's document does not describe these
+  addresses, because it is generated with the tenancy module off; `docs/tenant-architecture.md` says how this file is
+  kept current.
 - `design-tokens.json`: not an API but the design values shared with the web base, which keeps the same table.
   Values that differ on purpose (breakpoints, narrower content) are listed per platform; the web ignores the
   `compose` group. `DesignTokensTest` in `:theme` compares the table with the Compose code.

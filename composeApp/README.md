@@ -12,8 +12,9 @@ check the structure (`ModuleRulesTest`), the localization and style rules, and d
 fake backend (`AppFlowTest`, which also writes screenshots to `build/ui-shots`; `SessionLifecycleTest` for hooks and
 sign-out steps with the real Koin modules; `GuestAccessTest` for guests; `FeaturePagesTest` for an example feature, sub pages and the way back).
 
-The back stack, the view models and the saved state of the screens belong to `Session.scopeId`: they are dropped
-when it changes (sign-out, another user) and kept while it stays the same (language, a guest who signs in). View models requested in `App()` itself,
+The back stack, the view models and the saved state of the screens belong to `Session.scopeId`, and to the scope of the
+`AppGate` if a feature registers one: they are dropped when either changes (sign-out, another user, another tenant) and
+kept while both stay the same (language, a guest who signs in). View models requested in `App()` itself,
 above that scope, live as long as the window.
 
 Before adding a feature, decide its target set, whether the UI is shared Compose or native, its API
