@@ -2,15 +2,18 @@ package org.structured_barebone.tools.setup
 
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CompletableFuture
 
-/** Runs git in [folder] and returns its output, or null when that did not work. */
-fun git(folder: File, vararg arguments: String): String? = try {
-    val process = ProcessBuilder("git", *arguments).directory(folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+/** Runs git in [folder] and returns its output, or null when that did not work; [onError] then gets the reason. */
+fun git(folder: File, vararg arguments: String, onError: (String) -> Unit = {}): String? = try {
+    val process = ProcessBuilder("git", *arguments).directory(folder).start()
     process.outputStream.close()
+    // Read at the same time: git would wait for a reader of its many warnings.
+    val errors = CompletableFuture.supplyAsync { process.errorStream.bufferedReader().readText() }
     val output = process.inputStream.bufferedReader().readText()
-    output.takeIf { process.waitFor() == 0 }
-} catch (_: IOException) {
-    null
+    if (process.waitFor() == 0) output else null.also { onError(errors.get().trim()) }
+} catch (e: IOException) {
+    null.also { onError("git has to be installed (${e.message})") }
 }
 
 /** `module list|add|remove`, see tools/setup/README.md. Works in the template and in a product. */
@@ -52,8 +55,9 @@ class ModuleCommand(private val root: File, private val out: (String) -> Unit = 
     private fun refuseUnsaved(name: String, deleted: Set<String>) {
         val folder = "packages/$name"
         val places = listOf(folder) + deleted.filterNot { it.startsWith("$folder/") }
-        val status = git(root, "status", "--porcelain", "--untracked-files=all", "--", *places.toTypedArray())
-            ?: throw SetupError("Git cannot say whether packages/$name has unsaved changes. Nothing was deleted.")
+        var reason = ""
+        val status = git(root, "status", "--porcelain", "--untracked-files=all", "--", *places.toTypedArray()) { reason = it }
+            ?: throw SetupError("Git cannot say whether packages/$name has unsaved changes. Nothing was deleted.\n$reason")
         if (status.isNotBlank()) throw SetupError("These changes are not committed and would be lost. Nothing was deleted.\n${status.trimEnd()}")
     }
 

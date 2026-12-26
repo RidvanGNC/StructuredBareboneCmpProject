@@ -93,6 +93,16 @@ class CommandsTest {
     }
 
     @Test
+    fun aRefusalOfGitIsPassedOn() {
+        feature("new", "notes")
+        File(root, ".git").deleteRecursively()
+        File(root, ".git").writeText("no repository")
+
+        assertContains(assertFailsWith<SetupError> { module("remove", "notes", "--delete") }.message!!, "fatal: ")
+        assertTrue(File(root, "packages/notes/README.md").isFile)
+    }
+
+    @Test
     fun wrongArgumentsAreExplained() {
         listOf(listOf("add"), listOf("add", "a", "b"), listOf("install", "a"), emptyList()).forEach {
             assertContains(assertFailsWith<SetupError> { module(*it.toTypedArray()) }.message!!, "Usage")

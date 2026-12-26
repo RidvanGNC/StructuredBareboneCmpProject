@@ -151,15 +151,16 @@ class NewCommand(
 
         /** The files git knows, or in a folder without git (a downloaded archive) those it would not ignore. */
         fun templateFiles(root: File): ProjectFiles {
-            val listed = if (File(root, ".git").exists()) git(root, "ls-files", "-z") else {
+            var reason = ""
+            val listed = if (File(root, ".git").exists()) git(root, "ls-files", "-z") { reason = it } else {
                 val index = Files.createTempDirectory("setup-git").toFile()
                 try {
                     git(index, "init", "--quiet", "--bare", ".")
-                    git(root, "--git-dir=$index", "--work-tree=$root", "ls-files", "-z", "--others", "--exclude-standard")
+                    git(root, "--git-dir=$index", "--work-tree=$root", "ls-files", "-z", "--others", "--exclude-standard") { reason = it }
                 } finally {
                     index.deleteRecursively()
                 }
-            } ?: throw SetupError("Git could not list the files of $root; it has to be installed.")
+            } ?: throw SetupError("Git could not list the files of $root: $reason")
             return ProjectFiles.read(root, listed.split('\u0000').filter { it.isNotEmpty() && File(root, it).isFile })
         }
     }
