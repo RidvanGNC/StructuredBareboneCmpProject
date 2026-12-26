@@ -128,7 +128,7 @@ class TenantAppTest {
     private val catalog = AppFeature(
         module = FeatureModule("catalog", "1.0.0"),
         pages = listOf(
-            page<CatalogPage> { _, navigator ->
+            page<CatalogPage>(guestContent = "catalog.items") { _, navigator ->
                 val koin = KoinPlatform.getKoin()
                 val viewModel = viewModel { CatalogViewModel(koin.get(), koin.get()) }
                 val text by viewModel.text.collectAsStateWithLifecycle()

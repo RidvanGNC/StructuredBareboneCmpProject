@@ -59,6 +59,8 @@ class FakeIdentityServer {
 
         val answer = when {
             broken -> respond("", HttpStatusCode.InternalServerError)
+            // Guest access is on. The app asks only with optional accounts.
+            path.endsWith("/guest-access") -> json("""{"enabled":true,"content":[]}""")
             path == "/register" -> register(field("email"), field("password"))
             path == "/resend-confirmation" -> {
                 if (users[field("email")]?.confirmed == false) mail(field("email"), "confirm-email")

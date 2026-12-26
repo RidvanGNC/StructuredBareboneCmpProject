@@ -68,6 +68,7 @@ class FakeTenantBackend : AutoCloseable {
             val name = Regex(""""email":"(\w+)@""").find(body)!!.groupValues[1]
             return exchange.send(200, """{"accessToken":"$name","refreshToken":"refresh-$name","expiresAt":"2030-01-01T00:00:00Z"}""")
         }
+        if (path == "/guest-access") return exchange.send(200, """{"enabled":true,"content":[{"key":"catalog.items","level":"full"}]}""")
         if (user == null) {
             exchange.responseHeaders.add("WWW-Authenticate", "Bearer")
             return exchange.send(401, """{"status":401,"code":"auth.unauthenticated"}""")
