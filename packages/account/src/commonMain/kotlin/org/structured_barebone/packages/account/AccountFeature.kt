@@ -47,7 +47,14 @@ fun accountFeature(options: AccountOptions = AccountOptions()) = AppFeature(
         },
     ),
     slots = listOf(SlotContent(AppSlot.PROFILE) { navigator -> AccountSection(options, navigator) }),
+    signInLinks = listOf(AccountLinks.CONFIRM_EMAIL, AccountLinks.RESET_PASSWORD),
 )
+
+/** The paths of the links in the messages to the user, the same as in the web base. */
+internal object AccountLinks {
+    const val CONFIRM_EMAIL = "/confirm-email"
+    const val RESET_PASSWORD = "/reset-password"
+}
 
 private fun farewell(): SessionFarewell = KoinPlatform.getKoin().get()
 

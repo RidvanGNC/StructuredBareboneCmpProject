@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.structured_barebone.packages.account.AccountLinks
 import org.structured_barebone.packages.account.resources.*
 import org.structured_barebone.packages.account.viewmodel.ConfirmEmailViewModel
 import org.structured_barebone.packages.account.viewmodel.Fields
@@ -37,7 +38,12 @@ internal fun RegisterScreen(email: String, onRegistered: (email: String) -> Unit
     }
 }
 
-/** For everybody who has to confirm an address: after registering, and after a sign-in the server refused for that reason. */
+/**
+ * For everybody who has to confirm an address: after registering, after a sign-in the server refused for that reason, and
+ * from a link.
+ *
+ * @param email empty from a link, which does not say it. A new message can then only be had by signing in again.
+ */
 @Composable
 internal fun ConfirmEmailScreen(email: String, onConfirmed: () -> Unit, onBack: () -> Unit) {
     val model: ConfirmEmailViewModel = koinViewModel { parametersOf(email) }
@@ -46,14 +52,16 @@ internal fun ConfirmEmailScreen(email: String, onConfirmed: () -> Unit, onBack: 
 
     FormPage(
         title = Res.string.account_confirm_title,
-        intro = stringResource(Res.string.account_confirm_text, email),
+        intro = if (email.isEmpty()) stringResource(Res.string.account_confirm_link_text) else stringResource(Res.string.account_confirm_text, email),
         submitLabel = Res.string.account_confirm_submit,
         form = form,
         onSubmit = model::submit,
         onBack = onBack,
-        more = { TextButton(onClick = model::resend) { Text(stringResource(Res.string.account_new_message)) } },
+        more = {
+            if (email.isNotEmpty()) TextButton(onClick = model::resend) { Text(stringResource(Res.string.account_new_message)) }
+        },
     ) {
-        MailedCodeField(form, model::edit)
+        MailedCodeField(form, model::edit, link = AccountLinks.CONFIRM_EMAIL)
     }
 }
 
@@ -92,7 +100,7 @@ internal fun ResetPasswordScreen(onNewMessage: () -> Unit, onReset: () -> Unit, 
         onBack = onBack,
         more = { TextButton(onClick = onNewMessage) { Text(stringResource(Res.string.account_new_message)) } },
     ) {
-        MailedCodeField(form, model::edit)
+        MailedCodeField(form, model::edit, link = AccountLinks.RESET_PASSWORD)
         NewPasswordField(form, model::edit, Fields.NEW_PASSWORD, Res.string.account_new_password)
     }
 }

@@ -12,6 +12,7 @@
     <string name="account_register_submit">Create account</string>
     <string name="account_confirm_title">Confirm your email address</string>
     <string name="account_confirm_text">Look for our message at %1$s. Copy all of it and paste it here. If it says that you already have an account, go back and sign in.</string>
+    <string name="account_confirm_link_text">The content of our message belongs in this field. Then press the button to confirm your address.</string>
     <string name="account_confirm_submit">Confirm address</string>
     <string name="account_confirm_resent">If this address still has to be confirmed, a new message is on its way. Only the latest message works.</string>
     <string name="account_confirmed">Your email address is confirmed. You can sign in now.</string>

@@ -43,6 +43,7 @@ import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.SessionManager
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.data.domain.LanguageRepository
@@ -338,6 +339,98 @@ class AccountPackageTest {
         waitForText("Choose a new password")
         assertAbsent("pasted text")
         assertEquals("", field("New password").fetchSemanticsNode().config[SemanticsProperties.InputText].text)
+    }
+
+    /** The link as the backend's gap BE-04 describes it, with the values of the last message. */
+    private fun mailedLink(path: String): String {
+        val (user, token) = Regex("""userId: (\S+)\s+token:\s+(\S+)""").find(server.lastMail)!!.destructured
+        return "https://app.test$path#userId=$user&token=$token"
+    }
+
+    private val withLinks = backend.copy(linkHost = "app.test")
+
+    @Test
+    fun a_link_fills_in_the_confirmation_and_the_user_presses_the_button() = runDesktopComposeUiTest(width = 420, height = 800) {
+        open(withLinks)
+        waitForText("Sign in to continue.")
+        register(NEW_USER)
+        waitForText("Look for our message at $NEW_USER.")
+        val link = mailedLink("/confirm-email")
+
+        // The page that asks for the message is open: it stays and takes the link.
+        runOnIdle { openLink(link) }
+        waitForText(link)
+        waitForText("Look for our message at $NEW_USER.")
+
+        // Any other time a page of its own opens, also when the link has started the app.
+        back()
+        runOnIdle { openLink(link) }
+        waitForText("The content of our message belongs in this field.")
+        waitForText(link)
+        assertAbsent("Send a new message")
+        shot("account-confirm-link")
+        assertFalse("POST /confirm-email" in server.calls, "Opening a link must not send anything")
+
+        press("Confirm address")
+        waitForText("Your email address is confirmed. You can sign in now.")
+        assertTrue(server.users.getValue(NEW_USER).confirmed)
+    }
+
+    @Test
+    fun a_link_opens_the_password_reset_and_is_not_in_the_saved_state() = runDesktopComposeUiTest(width = 420, height = 800) {
+        open(withLinks)
+        waitForText("Sign in to continue.")
+        press("Forgot your password?")
+        field("Email").performTextReplacement(OLD_USER)
+        press("Send message")
+        waitForText("Choose a new password")
+        val link = mailedLink("/reset-password")
+        back()
+        runOnIdle { openLink(link) }
+        waitForText(link)
+
+        runOnIdle { phone.recreate() }
+        waitForText(link)
+        runOnIdle { phone.restartProcess() }
+        waitForText("Choose a new password")
+        assertAbsent("token=")
+
+        runOnIdle { openLink(link) }
+        waitForText(link)
+        field("New password").performTextInput(NEW_PASSWORD)
+        press("Save password")
+        waitForText("Your password has been changed. Sign in with the new one.")
+        assertEquals(NEW_PASSWORD, server.users.getValue(OLD_USER).password)
+    }
+
+    @Test
+    fun a_link_of_the_sign_in_opens_over_the_page_of_a_guest() = runDesktopComposeUiTest(width = 420, height = 800) {
+        open(withLinks.copy(accountMode = AccountMode.OPTIONAL))
+        waitForText("Operations Workspace")
+
+        runOnIdle { openLink("https://app.test/reset-password#userId=${server.newId()}&token=${server.newToken()}") }
+
+        waitForText("Choose a new password")
+        waitForText("#userId=")
+        press("Cancel")
+        waitForText("Operations Workspace")
+    }
+
+    @Test
+    fun a_link_of_the_sign_in_does_not_end_a_session() = runDesktopComposeUiTest(width = 420, height = 800) {
+        open(withLinks)
+        signIn()
+        waitForText("Operations Workspace")
+
+        runOnIdle { openLink("https://app.test/reset-password#userId=${server.newId()}&token=${server.newToken()}") }
+
+        waitForText("This link works only while you are signed out.")
+        waitForText("Operations Workspace")
+        assertTrue(tokens() != null)
+        // It is not kept for whoever comes next.
+        runOnIdle { KoinPlatform.getKoin().get<SessionManager>().signOut() }
+        waitForText("Sign in to continue.")
+        assertAbsent("Choose a new password")
     }
     // endregion
 

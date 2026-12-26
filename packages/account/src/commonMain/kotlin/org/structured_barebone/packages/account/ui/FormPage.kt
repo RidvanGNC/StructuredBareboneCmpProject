@@ -5,11 +5,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.structured_barebone.navigation.AppLinks
 import org.structured_barebone.packages.account.resources.*
 import org.structured_barebone.packages.account.viewmodel.Fields
 import org.structured_barebone.packages.account.viewmodel.FormState
@@ -94,11 +99,24 @@ internal fun CurrentPasswordField(form: FormState, onEdit: (String, String) -> U
         imeAction = imeAction,
     )
 
-/** Takes the whole text of the message, so nobody has to pick the right parts out of it. */
+/**
+ * Takes the whole text of the message, so nobody has to pick the right parts out of it. A link with the path [link] fills
+ * it in; from then on it is only here, like a pasted text. The user still presses the button.
+ */
 @Composable
-internal fun MailedCodeField(form: FormState, onEdit: (String, String) -> Unit) = MultilineTextField(
-    value = form[Fields.TOKEN],
-    onValueChange = { onEdit(Fields.TOKEN, it) },
-    label = stringResource(Res.string.account_message_text),
-    error = fieldErrorText(form.errors, Fields.TOKEN),
-)
+internal fun MailedCodeField(form: FormState, onEdit: (String, String) -> Unit, link: String) {
+    val links: AppLinks = koinInject()
+    val opened by links.signIn.collectAsStateWithLifecycle()
+    LaunchedEffect(opened) {
+        opened?.takeIf { it.path == link }?.let {
+            onEdit(Fields.TOKEN, it.text)
+            links.takeSignInLink()
+        }
+    }
+    MultilineTextField(
+        value = form[Fields.TOKEN],
+        onValueChange = { onEdit(Fields.TOKEN, it) },
+        label = stringResource(Res.string.account_message_text),
+        error = fieldErrorText(form.errors, Fields.TOKEN),
+    )
+}
