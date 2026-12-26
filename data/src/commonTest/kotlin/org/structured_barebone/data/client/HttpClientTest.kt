@@ -185,6 +185,23 @@ class HttpClientTest {
     }
 
     @Test
+    fun the_sign_in_method_decides_which_refusal_ends_the_session() = realTime {
+        for ((endsWith, expected) in listOf(403 to null, 401 to "refresh-1")) {
+            val provider = InMemoryTokenProvider("old-access", "refresh-1")
+            val method = object : SessionMethod by AccountSessionMethod(AppConfig(baseUrl)) {
+                override fun isRejection(error: ServerException) = error.status == endsWith
+            }
+            val engine = MockEngine { request ->
+                if (request.url.toString() == refreshUrl) respond("", HttpStatusCode.Forbidden)
+                else respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+            }
+            assertFails { createHttpClient(engine, options(provider).copy(sessionMethod = method)).get("$baseUrl/items") }
+
+            assertEquals(expected, provider.refreshToken(), "ends with $endsWith")
+        }
+    }
+
+    @Test
     fun network_failure_during_refresh_keeps_the_session() = realTime {
         val provider = InMemoryTokenProvider("old-access", "refresh-1")
         var refreshCalls = 0
