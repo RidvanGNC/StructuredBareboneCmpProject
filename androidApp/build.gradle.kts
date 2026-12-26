@@ -13,12 +13,12 @@ val appVersionCode = providers.environmentVariable("APP_VERSION_CODE")
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
 // Backend root URL. Without it the app runs on fixture data.
-val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL")
+val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL").filter { it.isNotEmpty() }
     .orElse(providers.gradleProperty("apiBaseUrl"))
     .orElse("")
 
 // Store or download page the "update required" screen opens; https only. Without it the screen has no button.
-val updateUrl = providers.environmentVariable("APP_UPDATE_URL")
+val updateUrl = providers.environmentVariable("APP_UPDATE_URL").filter { it.isNotEmpty() }
     .orElse(providers.gradleProperty("updateUrl"))
     .orElse("")
 
@@ -48,6 +48,7 @@ android {
         buildConfigField("String", "UPDATE_URL", "\"${updateUrl.get()}\"")
         buildConfigField("String", "ACCOUNT_MODE", "\"${rootProject.extra["accountMode"]}\"")
         buildConfigField("boolean", "OFFLINE_NOTICE", rootProject.extra["offlineNotice"].toString())
+        buildConfigField("String", "DEFAULT_LANGUAGE", "\"${rootProject.extra["defaultLanguage"]}\"")
     }
     buildFeatures {
         buildConfig = true

@@ -14,7 +14,9 @@ import java.util.Properties
 class AppProperties(values: Properties) {
     val identity = DesktopIdentity(
         applicationId = values.getProperty("applicationId"),
+        // setup:if template
         adoptsLegacyData = values.getProperty("adoptsLegacyData").toBoolean(),
+        // setup:end
     )
     val name: String = values.getProperty("name")
     val version: String = values.getProperty("version")
@@ -22,6 +24,7 @@ class AppProperties(values: Properties) {
     val updateUrl: String? = values.getProperty("updateUrl").ifBlank { null }
     val accountMode: AccountMode? = AccountMode.fromSetting(values.getProperty("accountMode"))
     val offlineNotice: Boolean = values.getProperty("offlineNotice").toBoolean()
+    val defaultLanguage = AppConfig.languageFromSetting(values.getProperty("defaultLanguage"))
     val windowSize: Dimension = parseSize(values.getProperty("windowSize"))
     val windowMinSize: Dimension = parseSize(values.getProperty("windowMinSize"))
 
@@ -33,6 +36,7 @@ class AppProperties(values: Properties) {
             accountMode = accountMode,
             debugBuild = debugBuild,
             offlineNotice = offlineNotice,
+            defaultLanguage = defaultLanguage,
         )
 
     companion object {

@@ -1,5 +1,7 @@
 package org.structured_barebone.data.client
 
+import org.structured_barebone.shared.model.AppLanguage
+
 /** Whether the app has user accounts. Independent of where its data comes from, see [AppConfig.apiBaseUrl]. */
 enum class AccountMode {
     /** Nobody signs in and the app sends no token. */
@@ -39,6 +41,7 @@ enum class AccountMode {
  * sign-out wait for the guest setting, at the same time; after that guest access counts as closed.
  * @property offlineNotice whether the app says so while the server cannot be reached. It costs a small request every
  * 30 seconds while the app is on the screen.
+ * @property defaultLanguage the language until the user picks one.
  */
 data class AppConfig(
     val apiBaseUrl: String? = null,
@@ -49,6 +52,7 @@ data class AppConfig(
     val debugBuild: Boolean = false,
     val sessionCheckWaitMillis: Long = 3_000,
     val offlineNotice: Boolean = false,
+    val defaultLanguage: AppLanguage = AppLanguage.SYSTEM,
 ) {
     init {
         // Without the slash the prefix would become part of the host name, which then receives the credentials.
@@ -87,6 +91,13 @@ data class AppConfig(
 
     private fun root(): String =
         requireNotNull(apiBaseUrl?.takeIf { it.isNotBlank() }) { "The API base URL is not configured." }.trimEnd('/')
+
+    companion object {
+        /** Reads the build setting `defaultLanguage`: the tag of an [AppLanguage], or blank for the system language. */
+        fun languageFromSetting(text: String): AppLanguage = if (text.isBlank()) AppLanguage.SYSTEM else {
+            requireNotNull(AppLanguage.entries.find { it.tag == text.trim() }) { "Unknown language: '$text'" }
+        }
+    }
 }
 
 /**

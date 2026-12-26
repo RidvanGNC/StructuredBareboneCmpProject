@@ -6,7 +6,7 @@
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
 fun setting(environmentVariable: String, gradleProperty: String): Provider<String> =
-    providers.environmentVariable(environmentVariable).orElse(providers.gradleProperty(gradleProperty))
+    providers.environmentVariable(environmentVariable).filter { it.isNotEmpty() }.orElse(providers.gradleProperty(gradleProperty))
 
 tasks.register("generateIosConfig") {
     group = "build setup"
@@ -24,6 +24,7 @@ tasks.register("generateIosConfig") {
         "APP_UPDATE_URL" to setting("APP_UPDATE_URL", "updateUrl").getOrElse(""),
         "APP_ACCOUNT_MODE" to rootProject.extra["accountMode"].toString(),
         "APP_OFFLINE_NOTICE" to rootProject.extra["offlineNotice"].toString(),
+        "APP_DEFAULT_LANGUAGE" to rootProject.extra["defaultLanguage"].toString(),
     )
     val file = rootProject.file("iosApp/Configuration/Generated.xcconfig")
     inputs.property("settings", settings)

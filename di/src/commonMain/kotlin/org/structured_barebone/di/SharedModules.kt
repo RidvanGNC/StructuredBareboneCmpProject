@@ -117,7 +117,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         val guests = get<GuestAccess>()
         TemplateRepositoryImpl(guestLimit = { guests.preview(SampleGuestAccess.SAMPLE_RECORDS)?.maxRecords })
     }
-    single<LanguageRepository> { LanguageRepositoryImpl(get()) }
+    single<LanguageRepository> { LanguageRepositoryImpl(get(), config.defaultLanguage) }
     single<AppearanceRepository> { AppearanceRepositoryImpl(get()) }
     factory { TemplateViewModel(get(), get()) }
     factory { (id: Int) -> SampleRecordViewModel(id, get()) }

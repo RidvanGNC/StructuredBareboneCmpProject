@@ -24,6 +24,7 @@ change; without it the app uses the defaults in `Configuration/Config.xcconfig` 
 | `APP_UPDATE_URL` | `AppUpdateUrl` in `Info.plist`; `-PupdateUrl`, the App Store page the "update required" screen opens (https) |
 | `APP_ACCOUNT_MODE` | `AppAccountMode` in `Info.plist`; sample accounts exist in Xcode's Debug configuration only |
 | `APP_OFFLINE_NOTICE` | `AppOfflineNotice` in `Info.plist` |
+| `APP_DEFAULT_LANGUAGE` | `AppDefaultLanguage` in `Info.plist`; `-PdefaultLanguage`. iOS picks the language at launch, so the very first start may still show the one of the device |
 
 `TEAM_ID` in `Config.xcconfig` is your Apple developer team. `NSAllowsLocalNetworking` in `Info.plist` lets the
 app reach a backend on the local network over plain http; addresses on the internet still need https. Unlike the

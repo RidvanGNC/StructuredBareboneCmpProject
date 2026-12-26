@@ -11,5 +11,7 @@ vendor=Example Vendor
 # Directory with res-style folders (mipmap-*/ic_launcher*, ic_launcher_round*) replacing the launcher icons.
 #androidIconDir=branding/android-res
 #desktopIcon=branding/product.ico
+# setup:if template
 # Only for the one product whose desktop installations are older than the per-product data folders.
 #adoptLegacyDesktopData=true
+# setup:end

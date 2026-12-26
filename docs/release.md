@@ -48,8 +48,8 @@ product adds one, for example for error reports (`data/README.md`).
 
 Pass the path of a properties file as `brand_file` (relative to the repository root); without it the
 defaults in `gradle.properties` are used. Keys are listed in `gradle/brand.gradle.kts` and
-`gradle/brand.properties.example`. The MSI needs `upgradeUuid`: generate one UUID per product and never
-change it, or Windows treats later releases as a different product. The application id and the Android
+`gradle/brand.properties.example`. The MSI needs `upgradeUuid`, here or as `desktop.upgradeUuid` in
+`gradle.properties`: generate one UUID per product and never change it, or Windows treats later releases as a different product. The application id and the Android
 signing key also belong together for the life of the app.
 
 ## Secrets and variables
@@ -60,10 +60,11 @@ Set these in the product repository (never in the template, never in files):
 | --- | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | secret | the release keystore, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secret | its credentials |
-| `APP_API_BASE_URL` | variable | backend root URL; empty builds the app without sign-in on fixture data |
+| `APP_API_BASE_URL` | variable | backend root URL; empty means `apiBaseUrl` in `gradle.properties`, and without that the app has no sign-in and runs on fixture data |
 | `APP_UPDATE_URL` | variable | https page the "update required" screen opens, the same for every file of the run; empty leaves the button out |
 | `APP_ACCOUNT_MODE` | variable | `none`, `optional` or `required`; empty means required with a backend |
 | `APP_OFFLINE_NOTICE` | variable | `true` shows a line while the server cannot be reached; empty means `false` |
+| `APP_DEFAULT_LANGUAGE` | variable | language until the user picks one; empty means the value in `gradle.properties`, or the device |
 | `IOS_CI` | variable | `false` switches the macOS job of `ci.yml` off |
 
 Without the keystore the APK and AAB are built unsigned (the run prints a warning); an unsigned APK cannot
