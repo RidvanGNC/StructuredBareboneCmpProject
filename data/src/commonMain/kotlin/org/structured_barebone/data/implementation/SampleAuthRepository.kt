@@ -17,10 +17,13 @@ class SampleAccount(val profile: UserProfile, val password: String)
  */
 class SampleAccounts(
     val all: List<SampleAccount> = listOf(
-        SampleAccount(UserProfile("sample-admin", "admin@example.test", "Sample Admin"), "sample-password"),
-        SampleAccount(UserProfile("sample-member", "member@example.test", "Sample Member"), "sample-password"),
+        SampleAccount(sampleUser("admin", "Sample Admin"), "sample-password"),
+        SampleAccount(sampleUser("member", "Sample Member"), "sample-password"),
     ),
 )
+
+private fun sampleUser(role: String, name: String) =
+    UserProfile(id = "sample-$role", email = "$role@example.test", displayName = name, emailConfirmed = true, roles = listOf(role))
 
 /**
  * Sign-in with [SampleAccounts]; nothing here talks to a server. Used only while `AppConfig.usesSampleAccounts` is true,

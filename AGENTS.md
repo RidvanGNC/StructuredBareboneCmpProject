@@ -55,7 +55,7 @@ target. iOS sources can be type-checked without a Mac:
 - Run the tasks listed in `.github/workflows/ci.yml` before committing; the rule tests in `composeApp` check route, ViewModel and repository registration.
 - Never hard-code user-visible text: use Compose Resources; see the localization section of `docs/architecture-decisions.md` to add a language.
 - Sizes, colors and type styles come from `:theme` tokens only; raw `dp`/`sp`, `Color(0x...)`, `fontSize`, `FontWeight` and `RoundedCornerShape` are allowed in `:theme` alone (`StyleRulesTest`, no exception list).
-- Feature modules are compiled-in `FeatureModule`s in the `:feature` registry; entitlement filtering belongs to `:packages:tenant`, never to the base. Never add permission keys to the single-tenant base.
+- Feature modules are compiled-in `FeatureModule`s in the `:feature` registry; entitlement filtering belongs to `:packages:tenant`, never to the base. The base defines no permission keys of its own; it only evaluates the ones a feature declares (`UserPermissions`, `hasPermissions`), and the server decides.
 
 ## Branding (removable)
 

@@ -63,8 +63,19 @@ offers a guest the sign-in screen, and no page can ask for an account.
 
 Features are compiled-in `FeatureModule`s in the `:feature` registry. Which of them the user sees is a
 `FeatureVisibilityPolicy`: everything by default, the server's entitlements when `:packages:tenant` is added.
-Visibility only shapes the experience; the backend authorizes every operation. The base has no permission
-keys. Theme and layout: sizes, colors and type styles come from `:theme` tokens, a product sets its colors,
+Visibility only shapes the experience; the backend authorizes every operation.
+
+What the signed-in user may do comes with the profile (`GET /identity/me`): roles and permission keys. The base defines
+no key of its own. A feature declares the keys it needs and the base evaluates them (`UserPermissions`), in addition to
+the visibility policy:
+
+- With accounts, a declared permission is held only when the server named it. Until the profile is loaded, and for a
+  guest, it is not held.
+- Without accounts nobody could hold or lack it, so it hides nothing.
+- The profile is loaded once per session. After a change on the server it follows when the user refreshes the profile
+  page, or when a feature calls `CurrentUser.refresh()`, for example after a 403. No request triggers it by itself.
+
+Theme and layout: sizes, colors and type styles come from `:theme` tokens, a product sets its colors,
 corners and font in `AppBrand` only, and the layout switches between a bottom bar (phones) and a side rail
 (wide windows).
 

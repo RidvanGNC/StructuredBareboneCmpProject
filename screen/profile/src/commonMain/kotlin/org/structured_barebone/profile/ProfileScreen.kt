@@ -3,6 +3,8 @@ package org.structured_barebone.profile
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.structured_barebone.data.model.UserProfile
@@ -32,6 +35,9 @@ import org.structured_barebone.ui.SectionHeader
 import org.structured_barebone.ui.StateMessage
 import org.structured_barebone.ui.labelResource
 import org.structured_barebone.ui.messageResource
+import org.structured_barebone.ui.resources.action_refresh
+import org.structured_barebone.ui.resources.ic_refresh
+import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.viewmodel.ProfileViewModel
@@ -52,15 +58,15 @@ fun ProfileScreen(onSignOut: () -> Unit) {
     var confirmSignOut by remember { mutableStateOf(false) }
 
     Column {
-        ScreenHeader(stringResource(Res.string.profile_title))
+        ScreenHeader(
+            stringResource(Res.string.profile_title),
+            actions = { (profileState as? ProfileViewModel.UiState.Success)?.let { RefreshButton(!it.refreshing, profileViewModel::refresh) } },
+        )
         ScreenBody {
             when (val current = profileState) {
                 ProfileViewModel.UiState.Loading -> Unit
-                ProfileViewModel.UiState.NoAccount -> Text(
-                    stringResource(Res.string.profile_no_account),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                ProfileViewModel.UiState.NoAccount -> Note(stringResource(Res.string.profile_no_account))
+                ProfileViewModel.UiState.Guest -> Note(stringResource(Res.string.profile_guest))
                 is ProfileViewModel.UiState.Success -> AccountSection(current.profile)
                 is ProfileViewModel.UiState.Error -> StateMessage(
                     title = stringResource(current.error.kind.messageResource()),
@@ -96,7 +102,8 @@ fun ProfileScreen(onSignOut: () -> Unit) {
                 }
             }
 
-            if (profileState is ProfileViewModel.UiState.Success) {
+            // Also without a loaded profile: a user who is offline can still leave.
+            if (profileState is ProfileViewModel.UiState.Success || profileState is ProfileViewModel.UiState.Error) {
                 SectionCard {
                     ListRow(title = stringResource(Res.string.profile_sign_out), onClick = { confirmSignOut = true })
                 }
@@ -119,6 +126,18 @@ fun ProfileScreen(onSignOut: () -> Unit) {
 }
 
 @Composable
+private fun Note(text: String) =
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** Loads the account again, for example after an administrator changed the permissions. */
+@Composable
+private fun RefreshButton(enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(painterResource(UiRes.drawable.ic_refresh), contentDescription = stringResource(UiRes.string.action_refresh))
+    }
+}
+
+@Composable
 private fun AccountSection(profile: UserProfile) {
     val name = profile.displayName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.profile_unnamed)
     Column {
@@ -126,7 +145,7 @@ private fun AccountSection(profile: UserProfile) {
         SectionCard {
             ListRow(
                 title = name,
-                subtitle = profile.email,
+                subtitle = profile.email.ifBlank { null },
                 leading = { AvatarCircle(initials = name.take(INITIALS_LENGTH)) },
             )
         }

@@ -7,16 +7,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppMessage
 import org.structured_barebone.shared.model.AppMessages
-import org.structured_barebone.shared.model.ErrorCodes
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.MessageSeverity
-import org.structured_barebone.shared.model.Result
 
 /** Where the app is in the sign-in lifecycle; the app shell shows the matching content. */
 enum class SessionState {
@@ -42,8 +40,8 @@ enum class SessionState {
 data class Session(val state: SessionState, val scopeId: Long?)
 
 /**
- * The life of the session in this process, independent of screens: it checks a stored session once at start, announces
- * the moments of [SessionHooks], and signs out. There is one instance per process and it outlives every activity.
+ * The life of the session in this process, independent of screens: it checks a stored session once at start, loads the
+ * [CurrentUser] of every session, announces the moments of [SessionHooks], and signs out. There is one instance per process and it outlives every activity.
  *
  * Without accounts there is no sign-in and the state is always [SessionState.SIGNED_IN]. With them, a
  * failure to reach the server keeps a stored session (offline use); only a rejected session ends. A session that ends
@@ -52,7 +50,7 @@ data class Session(val state: SessionState, val scopeId: Long?)
 class SessionManager(
     private val config: AppConfig,
     private val tokens: TokenProvider,
-    private val userRepository: UserRepository,
+    private val user: CurrentUser,
     private val cleaner: SessionCleaner,
     private val hooks: SessionHooks,
     private val messages: AppMessages,
@@ -103,9 +101,12 @@ class SessionManager(
         val restored = tokens.sessionId.value
         var current: Long? = null
         var signedIn: Job? = null
+        var loadUser: Job? = null
         tokens.sessionId.collect { id ->
             current?.let { ended ->
                 openSession.value = null
+                loadUser?.cancel()
+                user.follow(null)
                 if (id == null && ended != signedOutByUser) {
                     messages.post(AppMessage(MessageSeverity.INFO, AppError(ErrorKind.UNAUTHORIZED)))
                 }
@@ -119,21 +120,16 @@ class SessionManager(
                 openSession.value = NOBODY
                 return@collect
             }
-            if (id == restored) checkRestored(id)
+            user.follow(id)
+            loadUser = scope.launch { user.load() }
+            // Lets the server refuse a stored session before its screens are shown. A rejected refresh token or a deleted
+            // account has ended the session by then; any other failure is temporary.
+            if (id == restored) user.state.first { !it.loading }
             if (tokens.sessionId.value == id) {
                 openSession.value = id
                 signedIn = launchSignedIn(startup)
             }
         }
-    }
-
-    /**
-     * Lets the server refuse a stored session before its screens are shown. A rejected refresh token has already ended
-     * the session when the call returns; any other failure is temporary, except that the account is gone.
-     */
-    private suspend fun checkRestored(id: Long) {
-        val result = userRepository.profile()
-        if (result is Result.Error && result.error.code == ErrorCodes.USER_NOT_FOUND) tokens.clear(id)
     }
 
     private companion object {

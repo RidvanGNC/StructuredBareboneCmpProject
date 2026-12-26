@@ -48,11 +48,11 @@ class SessionManagerTest {
         override suspend fun profile(): Result<UserProfile> = Result.Success(UserProfile("u1", "user@example.test"))
     }
 
-    private fun TestScope.manager(tokens: TokenProvider, vararg steps: SignOutStep, config: AppConfig = AppConfig("https://api.test")) =
-        SessionManager(
-            config, tokens, auth, SessionCleaner(tokens, steps.toList()), hooks, messages,
-            CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler)),
-        ).also { managers += it }
+    private fun TestScope.manager(tokens: TokenProvider, vararg steps: SignOutStep, config: AppConfig = AppConfig("https://api.test")): SessionManager {
+        val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        val user = CurrentUser(auth, tokens, scope)
+        return SessionManager(config, tokens, user, SessionCleaner(tokens, steps.toList()), hooks, messages, scope).also { managers += it }
+    }
 
     @AfterTest
     fun tearDown() = managers.forEach { it.close() }

@@ -94,7 +94,7 @@ class BackendContractTest {
     fun a_renamed_field_or_address_is_noticed() {
         assertTrue(runClient(BackendContract(text.replace("\"password\"", "\"secret\""))).problems.isNotEmpty())
         assertTrue(runClient(BackendContract(text.replace("/identity/me\"", "/identity/profile\""))).problems.isNotEmpty())
-        for (field in listOf("accessToken", "refreshToken", "email", "code", "traceId")) {
+        for (field in listOf("accessToken", "refreshToken", "email", "emailConfirmed", "roles", "permissions", "code", "traceId")) {
             val problems = responseProblems(BackendContract(text.replace("\"$field\"", "\"renamed\"")))
             assertTrue(problems.any { "'$field'" in it }, "$field: $problems")
         }

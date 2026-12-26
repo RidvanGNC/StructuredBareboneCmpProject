@@ -1,7 +1,8 @@
 # Profile screen
 
-Account, appearance (system, light, dark), language and sign-out, in grouped lists. Without a configured
-backend there is no account to show and no sign-out row. Sign-out is a callback: the app shell owns the
+Account, appearance (system, light, dark), language and sign-out, in grouped lists. Without accounts, and for a
+guest, there is no account to show and no sign-out row. The refresh button asks the server for the account again, which
+also brings changed permissions. Sign-out is a callback: the app shell owns the
 session and ends it through `SessionManager`.
 
 Accent colors and a change-password flow are product choices and are not included.

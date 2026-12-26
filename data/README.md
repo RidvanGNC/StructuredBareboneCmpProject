@@ -51,6 +51,12 @@ and announces three moments through `SessionHooks`, which reach the hooks of eve
 | `onSignedIn` | once per session (and process), after `onStartup` | loading, registering; cancelled when the session ends |
 | `onSessionEnded` | once per session, however it ended | deleting what the feature keeps on the device; no server calls |
 
+`CurrentUser` holds who is signed in: id, email, display name, confirmed address, roles and permissions, as one
+observable `UserState`. `SessionManager` loads it once per session, together with the check of a stored one, and empties
+it before anybody else gets in; an answer about an earlier session is dropped. Screens observe it and never request the
+profile themselves. `refresh()` asks again; when that fails, the loaded profile stays. If the first load fails because
+the server cannot be reached, it is repeated in the background with growing pauses.
+
 A failing hook is logged and stops neither the others nor the app. The hooks of a moment run one after the other,
 so a hook has to return: work that goes on belongs in a scope of the feature. The next user gets in only after the clean-up.
 

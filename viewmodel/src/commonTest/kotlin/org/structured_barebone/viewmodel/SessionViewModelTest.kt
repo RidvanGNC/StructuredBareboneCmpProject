@@ -4,12 +4,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.structured_barebone.data.client.AppConfig
+import org.structured_barebone.data.client.CurrentUser
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.SessionCleaner
 import org.structured_barebone.data.client.SessionHooks
@@ -62,7 +64,7 @@ class SessionViewModelTest {
         config: AppConfig = enabled,
     ): SessionViewModel {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        val manager = SessionManager(config, tokens, auth, SessionCleaner(tokens), object : SessionHooks {}, messages, scope)
+        val manager = SessionManager(config, tokens, CurrentUser(auth, tokens, scope), SessionCleaner(tokens), object : SessionHooks {}, messages, scope)
         managers += manager
         return SessionViewModel(manager)
     }
@@ -77,14 +79,15 @@ class SessionViewModelTest {
     @Test
     fun without_tokens_the_user_is_signed_out_and_signing_in_opens_the_session_without_a_check() = runTest {
         val tokens = InMemoryTokenProvider()
-        val auth = FakeAuth(Result.Success(profile))
+        // The server never answers: the profile is loaded, but the session does not wait for it.
+        val auth = FakeAuth(Result.Success(profile)) { awaitCancellation() }
         val model = viewModel(tokens, auth)
         assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
 
         tokens.save("a", "r")
 
         assertEquals(SessionState.SIGNED_IN, model.session.value.state)
-        assertEquals(0, auth.profileCalls)
+        assertEquals(1, auth.profileCalls)
     }
 
     @Test

@@ -17,6 +17,8 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
+            implementation(libs.koin.compose)
+            implementation(project(":feature"))
             implementation(project(":shared"))
             implementation(project(":theme"))
         }

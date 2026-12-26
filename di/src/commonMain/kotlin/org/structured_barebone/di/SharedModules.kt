@@ -12,6 +12,7 @@ import org.koin.dsl.onClose
 import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
+import org.structured_barebone.data.client.CurrentUser
 import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
@@ -35,10 +36,12 @@ import org.structured_barebone.data.implementation.LanguageRepositoryImpl
 import org.structured_barebone.data.implementation.SampleAccounts
 import org.structured_barebone.data.implementation.SampleAuthRepository
 import org.structured_barebone.data.implementation.TemplateRepositoryImpl
+import org.structured_barebone.feature.AccountPermissions
 import org.structured_barebone.feature.AllFeaturesVisible
 import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.feature.FeatureRegistry
 import org.structured_barebone.feature.FeatureVisibilityPolicy
+import org.structured_barebone.feature.UserPermissions
 import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
@@ -88,9 +91,10 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     // Koin replaces a definition of the same type and name, so every step needs its own name.
     if (hasServerSessions) factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
     single { SessionCleaner(get(), getAll<SignOutStep>()) }
+    single { CurrentUser(get(), get(), processScope()) } onClose { it?.close() }
+    single<UserPermissions> { AccountPermissions(get(), get()) }
     single {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), scope)
+        SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), processScope())
     } onClose { it?.close() }
     single { SampleAccounts() }
     single<AuthRepository> {
@@ -104,9 +108,11 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     factory { LanguageViewModel(get()) }
     factory { AppearanceViewModel(get()) }
     factory { LoginViewModel(get(), if (config.usesSampleAccounts) get<SampleAccounts>().all else emptyList()) }
-    factory { ProfileViewModel(get(), get()) }
+    factory { ProfileViewModel(get(), get(), get()) }
     factory { SessionViewModel(get()) }
 }
+
+private fun processScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 private fun FeatureRegistry.asSessionHooks() = object : SessionHooks {
     override suspend fun startup() = start()
