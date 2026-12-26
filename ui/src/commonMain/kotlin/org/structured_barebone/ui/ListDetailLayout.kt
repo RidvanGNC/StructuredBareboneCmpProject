@@ -40,7 +40,9 @@ fun ListDetailLayout(
         if (twoPanes) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (twoPanes || showDetail) {
             Box(modifier = Modifier.weight(1f)) {
-                if (twoPanes) CompositionLocalProvider(LocalHeaderActions provides {}, detail) else detail()
+                // One call for both cases, so the detail keeps its state when the window is resized.
+                val headerActions: @Composable () -> Unit = if (twoPanes) ({}) else LocalHeaderActions.current
+                CompositionLocalProvider(LocalHeaderActions provides headerActions, detail)
             }
         }
     }
