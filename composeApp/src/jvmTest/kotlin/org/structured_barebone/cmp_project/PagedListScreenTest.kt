@@ -219,6 +219,37 @@ class PagedListScreenTest {
     }
 
     @Test
+    fun a_limited_list_of_a_guest_offers_the_sign_in_wherever_it_ends() = runDesktopComposeUiTest(width = 420, height = 800) {
+        val limit = AppError(ErrorKind.UNAUTHORIZED, code = "auth.guest_limit")
+        var signIns = 0
+        setContent {
+            AppTheme {
+                PagedLazyList(state, { it }, "Nothing here", { loadMoreCalls++ }, { retries++ }, onSignIn = { signIns++ }) { Row(it) }
+            }
+        }
+        val ends = listOf(
+            loaded(3, PagedPhase.End) to "Sign in to see more.",
+            loaded(3, PagedPhase.NextPageFailed(limit)) to "Sign in to see more.",
+            loaded(3, PagedPhase.RefreshFailed(limit)) to "Sign in to see this.",
+            // The record may exist outside of what the guest may search.
+            PagedListState<String, Int>("a", phase = PagedPhase.Empty) to "Sign in to see more.",
+            PagedListState<String, Int>("a", phase = PagedPhase.FirstPageFailed(limit)) to "Sign in to see this.",
+        )
+        ends.forEachIndexed { index, (next, text) ->
+            runOnIdle { state = next }
+            onNodeWithText(text).assertIsDisplayed()
+            assertTrue(onAllNodesWithText("Try again").fetchSemanticsNodes().isEmpty(), "$next")
+            onNodeWithText("Sign in").performClick()
+            assertEquals(index + 1, signIns, "$next")
+        }
+
+        // A failure that has nothing to do with the account is still one to repeat.
+        runOnIdle { state = loaded(3, PagedPhase.NextPageFailed(offline)) }
+        onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun a_new_query_starts_at_the_top() = runDesktopComposeUiTest(width = 420, height = 800) {
         state = loaded(1_000)
         showList()

@@ -7,10 +7,12 @@
     <string name="action_hide_password">Hide</string>
     <string name="action_clear">Clear</string>
     <string name="action_refresh">Refresh</string>
+    <string name="action_sign_in">Sign in</string>
     <string name="action_load_current">Load current version</string>
     <string name="list_loading">Loading…</string>
     <string name="list_loading_more">Loading more…</string>
     <string name="list_end">End of the list</string>
+    <string name="list_sign_in_for_more">Sign in to see more.</string>
     <string name="message_reference">Reference: %1$s</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
@@ -22,7 +24,9 @@
     <string name="theme_dark">Dark</string>
     <string name="error_network_unreachable">Cannot reach the server. Check your connection.</string>
     <string name="error_timeout">The server took too long to respond. Please try again.</string>
-    <string name="error_unauthorized">Your session has expired. Please sign in again.</string>
+    <string name="error_unauthorized">Please sign in to continue.</string>
+    <string name="error_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="error_guest_limit">Sign in to see this.</string>
     <string name="error_forbidden">You are not allowed to do this.</string>
     <string name="error_not_found">We could not find what you asked for.</string>
     <string name="error_conflict">This could not be completed because something changed. Refresh and try again.</string>

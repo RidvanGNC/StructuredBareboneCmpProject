@@ -69,17 +69,35 @@ class AppFeatures(
         destination?.let { current -> pages.firstOrNull { current.hasRoute(it.route) } }?.let { it.parent ?: it.route }
 
     /** Whether the user may see [part] right now. */
-    internal fun isVisible(part: FeaturePart, access: FeatureAccess): Boolean =
-        access.allows(moduleIds.getValue(part), part.featureId, part.permissions)
+    internal fun isVisible(part: FeaturePart, access: FeatureAccess, guestContent: String? = part.guestContent): Boolean =
+        access.allows(moduleIds.getValue(part), part.featureId, part.permissions, guestContent)
 
     internal fun visibleMenu(access: FeatureAccess): List<MenuEntry> = menu.filter { entry ->
-        isVisible(entry, access) && pageOf(entry.route::class)?.let { isVisible(it, access) } == true
+        val page = pageOf(entry.route::class)
+        page != null && isVisible(page, access) && isVisible(entry, access, entry.guestContent ?: page.guestContent)
     }
 
-    /** The start page, or the first menu entry while the user may not see that page. */
-    internal fun visibleStartPage(access: FeatureAccess): Any =
-        if (pageOf(startPage::class)?.let { isVisible(it, access) } == true) startPage
-        else visibleMenu(access).firstOrNull()?.route ?: startPage
+    /**
+     * The start page, or the first menu entry while the user may not see that page.
+     *
+     * @param preferred the [routeName] of the one that is taken instead while the user may see it.
+     */
+    internal fun visibleStartPage(access: FeatureAccess, preferred: String? = null): Any {
+        val own = startPage.takeIf { route -> pageOf(route::class)?.let { isVisible(it, access) } == true }
+        val candidates = listOfNotNull(own) + visibleMenu(access).map { it.route }
+        return candidates.firstOrNull { routeName(it) == preferred } ?: candidates.firstOrNull() ?: startPage
+    }
+
+    /** Names the page of [route] in saved state. */
+    internal fun routeName(route: Any): String =
+        requireNotNull(pageOf(route::class)) { "The route $route has no page" }.name
+
+    /** [route] as text that [decode] understands, also in a new process. */
+    internal fun encode(route: Any): String = routeName(route) + "\n" + pageOf(route::class)?.encode(route)
+
+    /** Null when the page no longer exists, for example after an update of the app. */
+    internal fun decode(text: String): Any? =
+        pages.firstOrNull { it.name == text.substringBefore('\n') }?.decode(text.substringAfter('\n'))
 
     /** With the position among all contributions, which is the same after a restart; saved state is found again by it. */
     internal fun visibleSlots(slot: AppSlot, access: FeatureAccess): List<IndexedValue<SlotContent>> =

@@ -38,9 +38,15 @@ import org.structured_barebone.viewmodel.PagedList
 /**
  * The example of a list screen: a list on phones, a grid on wider windows, both bound to the same [PagedList]. The
  * record opens as a page of its own; back returns to the same place in the list.
+ *
+ * @param onSignIn given while a guest sees only the first records.
  */
 @Composable
-internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord>, onOpen: (id: Int) -> Unit) = SafeArea {
+internal fun SampleRecordList(
+    records: PagedList<SampleRecordQuery, SampleRecord>,
+    onOpen: (id: Int) -> Unit,
+    onSignIn: (() -> Unit)?,
+) = SafeArea {
     val state by records.state.collectAsStateWithLifecycle()
     LaunchedEffect(records) { records.start() }
 
@@ -56,6 +62,7 @@ internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord
             onRetry = records::retry,
             scrollState = scrollState,
             header = header,
+            onSignIn = onSignIn,
         ) { record -> RecordRow(record, onOpen) }
     } else {
         PagedLazyGrid(
@@ -66,6 +73,7 @@ internal fun SampleRecordList(records: PagedList<SampleRecordQuery, SampleRecord
             onRetry = records::retry,
             scrollState = scrollState,
             header = header,
+            onSignIn = onSignIn,
             skeleton = { SectionCard { ListRowSkeleton() } },
         ) { record -> SectionCard { RecordRow(record, onOpen) } }
     }

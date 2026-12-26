@@ -55,7 +55,8 @@ fun App() {
     remember(language) { applyAppLocale(language) }
 
     // Everything the user opened belongs to the session: the back stack, the view models and the saved state go when
-    // the scope changes. The signed-out state is a scope too, so the sign-in form starts empty after a sign-out.
+    // the scope changes. The signed-out state is a scope too, so the sign-in form starts empty after a sign-out. A guest
+    // who signs in keeps the scope and the open page.
     key(session.scopeId) {
         // Outside the language rebuild, so the user stays on the same screen when the language changes.
         val screens = rememberViewModelStoreOwner()
@@ -95,7 +96,7 @@ private fun AppContent(session: SessionState, navController: NavHostController) 
                 updateRequired -> UpdateRequiredScreen(config.updateUrl)
                 session == SessionState.CHECKING -> LoadingIndicator()
                 session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { SignInScreen() }
-                else -> SetupNavGraph(features, access, navController)
+                else -> SetupNavGraph(features, access, navController, signIn = { SignInScreen() })
             }
         }
     }

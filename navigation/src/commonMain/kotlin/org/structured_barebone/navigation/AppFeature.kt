@@ -2,9 +2,12 @@ package org.structured_barebone.navigation
 
 import androidx.compose.runtime.Composable
 import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializerOrNull
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.feature.FeatureModule
 import kotlin.reflect.KClass
 
@@ -31,11 +34,20 @@ data class AppFeature(
         copy(menu = menu.filter { it.route::class != route }, hiddenMenuEntries = hiddenMenuEntries + route)
 }
 
-/** Something a feature shows. It is there only while the user may see [featureId] and holds all [permissions]. */
+/**
+ * Something a feature shows. It is there only while the user may see [featureId] and holds all [permissions], or while
+ * its [guestContent] is open to guests.
+ */
 sealed interface FeaturePart {
     /** One of the feature ids of the module; null when the part belongs to the module as a whole. */
     val featureId: String?
     val permissions: Set<String>
+
+    /**
+     * The key of the content the server can open to guests, or [FeatureAccess.OPEN_TO_GUESTS]. Null means that the part
+     * needs an account.
+     */
+    val guestContent: String?
 }
 
 /** A page of the app, see [page]. It does not appear in the menu by itself; that takes a [MenuEntry]. */
@@ -45,13 +57,22 @@ class FeaturePage<T : Any>(
     val parent: KClass<*>?,
     override val featureId: String?,
     override val permissions: Set<String>,
+    override val guestContent: String?,
     val content: @Composable (route: T, navigator: AppNavigator) -> Unit,
 ) : FeaturePart {
-    init {
-        // The navigation looks the serializer up in the same way, but only when the pages are first drawn.
-        @OptIn(InternalSerializationApi::class)
+    // The navigation looks the serializer up in the same way, but only when the pages are first drawn.
+    @OptIn(InternalSerializationApi::class)
+    private val serializer: KSerializer<T> =
         requireNotNull(route.serializerOrNull()) { "The route ${route.simpleName} must be @Serializable" }
-    }
+
+    /** Names the page in saved state. */
+    internal val name: String get() = serializer.descriptor.serialName
+
+    @Suppress("UNCHECKED_CAST")
+    internal fun encode(route: Any): String = Json.encodeToString(serializer, route as T)
+
+    /** Null for text that an earlier version of the app wrote and this one cannot read. */
+    internal fun decode(text: String): T? = runCatching { Json.decodeFromString(serializer, text) }.getOrNull()
 }
 
 /**
@@ -62,14 +83,16 @@ inline fun <reified T : Any> page(
     parent: KClass<*>? = null,
     featureId: String? = null,
     permissions: Set<String> = emptySet(),
+    guestContent: String? = null,
     noinline content: @Composable (route: T, navigator: AppNavigator) -> Unit,
-): FeaturePage<T> = FeaturePage(T::class, parent, featureId, permissions, content)
+): FeaturePage<T> = FeaturePage(T::class, parent, featureId, permissions, guestContent, content)
 
 /**
  * An entry of the bottom bar (phones) or side rail (tablets and desktop).
  *
  * @property route the page it opens, for example a route object; the entry is hidden while the user may not see that page.
  * @property order smaller numbers come first. The base uses 100 (home) and 200 (profile).
+ * @property guestContent null for that of the page.
  */
 class MenuEntry(
     val route: Any,
@@ -78,6 +101,7 @@ class MenuEntry(
     val order: Int = 1_000,
     override val featureId: String? = null,
     override val permissions: Set<String> = emptySet(),
+    override val guestContent: String? = null,
 ) : FeaturePart
 
 /** The places of the base that a feature can fill. */
@@ -98,5 +122,6 @@ class SlotContent(
     val order: Int = 0,
     override val featureId: String? = null,
     override val permissions: Set<String> = emptySet(),
+    override val guestContent: String? = null,
     val content: @Composable (navigator: AppNavigator) -> Unit,
 ) : FeaturePart

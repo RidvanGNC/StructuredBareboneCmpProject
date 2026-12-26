@@ -17,7 +17,8 @@ at run time; the server can only change which compiled features the user may see
   user data on the device deletes it in `onSessionEnded`, for example
   `onSessionEnded = { KoinPlatform.getKoin().get<NoteCache>().clear() }`; a server call at sign-out is a
   `SignOutStep` in the feature's Koin module.
-- `FeatureAccess` asks the policy and the permissions for a page, menu entry or slot; both have to agree.
+- `FeatureAccess` asks the policy and the permissions for a page, menu entry or slot; both have to agree. Content that is
+  open to guests (`GuestAccess`) takes the place of the permissions; everything else is closed for a guest.
 - This module has no Compose dependency. The pages, menu entries and slot content of a feature are declared together with
   its `FeatureModule` in one `AppFeature` value of `:navigation`, and that value is installed in
   `composeApp/.../InstalledFeatures.kt`, once for all three apps; see `navigation/README.md`.

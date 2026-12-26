@@ -12,6 +12,7 @@ import org.structured_barebone.data.client.CurrentUser
  */
 class AccountPermissions(private val config: AppConfig, private val user: CurrentUser) : UserPermissions {
     override val changes: Flow<Unit> = user.state.map { it.profile?.permissions }.distinctUntilChanged().map { }
+    override val loading: Flow<Boolean> = user.state.map { it.loading && it.profile == null }.distinctUntilChanged()
 
     override fun holdsAll(permissions: Set<String>): Boolean =
         permissions.isEmpty() || !config.authEnabled ||

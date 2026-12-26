@@ -5,8 +5,9 @@ authorization authoritative.
 
 - `backend/v1.json`: extract of the backend's generated OpenAPI document (
   its generated document). Sign-in, refresh, sign-out and the profile are defined here. Never edit it by hand.
-- `common.openapi.yaml`: the error document, the client version gate and the health probe, for contracts
-  written in this repository.
+- `common.openapi.yaml`: the error document, the client version gate, the health probe and the guest setting, for
+  contracts written in this repository. The guest setting (`GET /api/v1/guest-access`) waits for the backend (BE-01);
+  replace it with the backend's own definition once `backend/v1.json` has one.
 - `tenant-api.openapi.yaml`: optional tenant context contract; read it with
   `docs/tenant-architecture.md`.
 - `design-tokens.json`: not an API but the design values shared with the web base, which keeps the same table.

@@ -9,8 +9,8 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 - Wide windows: `ListDetailLayout` shows a list and its detail side by side, or one at a time when narrow.
 - List screens: `PagedLazyList` and `PagedLazyGrid` draw a `PagedListState` completely (skeletons, empty, error
   with retry, "loading more", end) and ask for the next page when less than one screen is left. They scroll
-  themselves, so they replace `ScreenBody`; put content above the items into `header`. Example:
-  `SampleRecordList` in `:screen:template`.
+  themselves, so they replace `ScreenBody`; put content above the items into `header`. Pass `onSignIn` while a guest sees only a part: the list then ends
+  with "Sign in to see more" instead of an end or a refused page. Example: `SampleRecordList` in `:screen:template`.
 - Skeletons: `ListRowSkeleton` is as high as the real `ListRow`; build others from `SkeletonLine` (one line of a
   text style) and `SkeletonBlock`. They stand still when `LocalReduceMotion` is true.
 - `SearchField`, `StatusBadge`.
@@ -70,7 +70,8 @@ where the user picks one):
 ## Texts by code
 
 `errorText(error)` gives the text for an `AppError`: the text of its `code` if a table has one, the waiting time for a
-429 that names it, else the text of its kind. A feature adds a table for its own codes, starting with its module id, in
+429 that names it, else the text of its kind. A 401 reads "sign in to continue"; that the session has expired is said only
+to somebody who was signed in (`ErrorCodes.SESSION_EXPIRED`, set by `SessionManager`). A feature adds a table for its own codes, starting with its module id, in
 its Koin module; the qualifier is needed because Koin replaces definitions of the same type and name:
 
 ```kotlin

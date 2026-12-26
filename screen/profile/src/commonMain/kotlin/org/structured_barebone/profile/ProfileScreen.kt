@@ -3,6 +3,7 @@ package org.structured_barebone.profile
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import org.structured_barebone.ui.StateMessage
 import org.structured_barebone.ui.labelResource
 import org.structured_barebone.ui.errorText
 import org.structured_barebone.ui.resources.action_refresh
+import org.structured_barebone.ui.resources.action_sign_in
 import org.structured_barebone.ui.resources.ic_refresh
 import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.viewmodel.AppearanceViewModel
@@ -47,10 +49,11 @@ import org.structured_barebone.viewmodel.ProfileViewModel
  * Account, appearance and language settings in grouped lists.
  *
  * @param onSignOut called after the user confirmed signing out; the app shell owns the session.
+ * @param onSignIn called when a guest wants to sign in.
  * @param sections more sections above the sign-out row; the app fills it with the profile sections of the features.
  */
 @Composable
-fun ProfileScreen(onSignOut: () -> Unit, sections: @Composable () -> Unit = {}) {
+fun ProfileScreen(onSignOut: () -> Unit, onSignIn: () -> Unit, sections: @Composable () -> Unit = {}) {
     val profileViewModel: ProfileViewModel = koinViewModel()
     val appearanceViewModel: AppearanceViewModel = koinViewModel()
     val languageViewModel: LanguageViewModel = koinViewModel()
@@ -68,7 +71,10 @@ fun ProfileScreen(onSignOut: () -> Unit, sections: @Composable () -> Unit = {}) 
             when (val current = profileState) {
                 ProfileViewModel.UiState.Loading -> LoadingIndicator()
                 ProfileViewModel.UiState.NoAccount -> Note(stringResource(Res.string.profile_no_account))
-                ProfileViewModel.UiState.Guest -> Note(stringResource(Res.string.profile_guest))
+                ProfileViewModel.UiState.Guest -> {
+                    Note(stringResource(Res.string.profile_guest))
+                    Button(onClick = onSignIn) { Text(stringResource(UiRes.string.action_sign_in)) }
+                }
                 is ProfileViewModel.UiState.Success -> AccountSection(current.profile)
                 is ProfileViewModel.UiState.Error -> StateMessage(
                     title = errorText(current.error),

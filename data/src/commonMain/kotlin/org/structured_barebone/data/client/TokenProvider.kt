@@ -15,6 +15,9 @@ interface TokenProvider {
      */
     val sessionId: StateFlow<Long?>
 
+    /** The [sessionId] the next sign-in will get. */
+    val nextSessionId: Long
+
     val isLoggedIn: Boolean get() = sessionId.value != null
 
     suspend fun tokens(): SessionTokens?
@@ -38,6 +41,7 @@ class InMemoryTokenProvider(accessToken: String? = null, refreshToken: String? =
     private val mutableSessionId = MutableStateFlow<Long?>(null)
 
     override val sessionId: StateFlow<Long?> = mutableSessionId.asStateFlow()
+    override val nextSessionId: Long get() = lastSessionId + 1
 
     init {
         if (accessToken != null && refreshToken != null) open(accessToken, refreshToken)
