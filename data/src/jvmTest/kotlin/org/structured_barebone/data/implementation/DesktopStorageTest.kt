@@ -107,6 +107,13 @@ class DesktopStorageTest {
     }
 
     @Test
+    fun the_app_starts_signed_out_when_the_old_preferences_cannot_be_read() {
+        preferences.unreadable = true
+
+        assertFalse(Started(template).tokens.isLoggedIn.value)
+    }
+
+    @Test
     fun an_id_that_is_not_a_plain_name_is_rejected() {
         listOf("", "..", "../other", "com/example", "com.example app").forEach { id ->
             assertFailsWith<IllegalArgumentException>("id '$id'") { DesktopIdentity(id) }

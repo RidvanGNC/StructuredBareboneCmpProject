@@ -19,14 +19,19 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-val adoptsLegacyData = brand["applicationId"] == null || brand["adoptLegacyDesktopData"].toBoolean()
+val desktopApplicationId: String = brand["applicationId"] ?: providers.gradleProperty("app.id").get()
+
+// Only the template itself takes over the data under the old shared names unasked (see README.md); an app with an
+// id of its own, from a brand file or from gradle.properties, would get the session of another product.
+val adoptsLegacyData = desktopApplicationId == "org.structured_barebone.cmp_project" ||
+    brand["adoptLegacyDesktopData"].toBoolean()
 
 // What the app has to know about its build. A file in the jar rather than system properties, so it is there
 // for every way to start the app (Gradle, IDE, installer).
 val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     destinationFile.set(layout.buildDirectory.file("app-properties/app.properties"))
     encoding = "UTF-8"
-    property("applicationId", brand["applicationId"] ?: providers.gradleProperty("app.id").get())
+    property("applicationId", desktopApplicationId)
     property("adoptsLegacyData", adoptsLegacyData.toString())
     property("name", brand["productName"] ?: providers.gradleProperty("app.name").get())
     // The server reads the app version from the X-Client-Version header (see AppInfo).

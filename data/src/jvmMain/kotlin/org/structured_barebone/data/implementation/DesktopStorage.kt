@@ -44,8 +44,7 @@ class DesktopStorage(
     private val preferencesRoot: Preferences = Preferences.userRoot(),
 ) {
     init {
-        // The node is created right below, so its absence marks the first start.
-        if (identity.adoptsLegacyData && !preferencesRoot.nodeExists(identity.applicationId)) adoptLegacyData()
+        if (identity.adoptsLegacyData) adoptLegacyData()
     }
 
     val settings: Settings = PreferencesSettings(preferencesRoot.node(identity.applicationId))
@@ -54,22 +53,32 @@ class DesktopStorage(
     /** A failure must not keep the app from starting: the user signs in again. */
     private fun adoptLegacyData() {
         try {
+            // The node is created after this, so its absence marks the first start.
+            if (preferencesRoot.nodeExists(identity.applicationId)) return
+            moveOldDirectory()
+            moveOldPreferences()
+        } catch (e: BackingStoreException) {
+            AppLog.d("The old preferences could not be moved: $e")
+        }
+    }
+
+    private fun moveOldDirectory() {
+        try {
             val oldDirectory = appDataDirectory(LEGACY_DIRECTORY_NAME, baseDirectory)
             val directory = appDataDirectory(identity.applicationId, baseDirectory)
             if (oldDirectory.isDirectory && !directory.exists()) Files.move(oldDirectory.toPath(), directory.toPath())
         } catch (e: IOException) {
             AppLog.d("The old data folder could not be moved: $e")
         }
-        try {
-            if (!preferencesRoot.nodeExists(LEGACY_PREFERENCES_NODE)) return
-            val oldNode = preferencesRoot.node(LEGACY_PREFERENCES_NODE)
-            val node = preferencesRoot.node(identity.applicationId)
-            oldNode.keys().forEach { key -> node.put(key, oldNode.get(key, "")) }
-            node.flush()
-            oldNode.removeNode()
-        } catch (e: BackingStoreException) {
-            AppLog.d("The old preferences could not be moved: $e")
-        }
+    }
+
+    private fun moveOldPreferences() {
+        if (!preferencesRoot.nodeExists(LEGACY_PREFERENCES_NODE)) return
+        val oldNode = preferencesRoot.node(LEGACY_PREFERENCES_NODE)
+        val node = preferencesRoot.node(identity.applicationId)
+        oldNode.keys().forEach { key -> node.put(key, oldNode.get(key, "")) }
+        node.flush()
+        oldNode.removeNode()
     }
 
     private companion object {

@@ -27,11 +27,11 @@ preferences node are named after the application id. Two products on one compute
 change the id of a released product.
 
 Versions before this rule wrote to fixed names (`StructuredBarebone`, `org/structured_barebone/app`) that every
-product shared. That data does not say whose it is, so by default only a build **without** a brand `applicationId`
-adopts it. A product that was already installed at its users sets the brand key `adoptLegacyDesktopData=true`;
-do that for one product only, because on a computer with two of them the first one started gets the session. Without
-the key its users sign in once more. The data is moved on the first start under the new id, never copied and never
-looked for again.
+product shared. That data does not say whose it is, so by default only the template under its own id adopts it. An
+app with another id, from a brand file or from `app.id`, does not. A product that was already installed at its users
+sets the brand key `adoptLegacyDesktopData=true`; do that for one product only, because on a computer with two of
+them the first one started gets the session. Without the key its users sign in once more. The data is moved on the
+first start under the new id, never copied and never looked for again.
 
 ## Release build (MSI)
 
