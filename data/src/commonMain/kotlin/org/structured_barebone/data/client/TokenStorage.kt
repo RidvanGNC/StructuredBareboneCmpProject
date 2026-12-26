@@ -1,6 +1,7 @@
 package org.structured_barebone.data.client
 
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +13,7 @@ import org.structured_barebone.data.domain.SecureKeyStore
 
 /**
  * Persists the session tokens. The tokens live in the [SecureKeyStore]; `Settings` only holds the
- * non-secret "a session exists" flag so [isLoggedIn] has a correct value before the first token read.
+ * non-secret "a session exists" flag and the session number, so [sessionId] is correct before the first token read.
  *
  * When the flag says "signed in" but the secure store cannot return the tokens (for example a device backup
  * restored on another device), the session is treated as ended and the user signs in again.
@@ -22,62 +23,96 @@ class TokenStorage(
     private val secureKeyStore: SecureKeyStore,
 ) : TokenProvider {
     @Serializable
-    private class Session(val access: String, val refresh: String)
+    private class StoredTokens(val access: String, val refresh: String)
 
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
-    private var cached: Session? = null
+    private var cached: SessionTokens? = null
     private var loaded = false
 
-    private val mutableLoggedIn = MutableStateFlow(settings.getBoolean(HAS_SESSION_KEY, false))
+    private val hasStoredSession = settings.getBoolean(HAS_SESSION_KEY, false)
 
-    override val isLoggedIn: StateFlow<Boolean> = mutableLoggedIn.asStateFlow()
+    // Kept across restarts: a later session must never repeat the number of an earlier one.
+    private var lastSessionId = settings.getLong(SESSION_ID_KEY, if (hasStoredSession) 1 else 0)
 
-    override suspend fun accessToken(): String? = session()?.access
+    private val mutableSessionId = MutableStateFlow(lastSessionId.takeIf { hasStoredSession })
 
-    override suspend fun refreshToken(): String? = session()?.refresh
+    override val sessionId: StateFlow<Long?> = mutableSessionId.asStateFlow()
+
+    override suspend fun tokens(): SessionTokens? = mutex.withLock {
+        val id = mutableSessionId.value ?: return@withLock null
+        if (!loaded) {
+            cached = load()?.let { SessionTokens(id, it.access, it.refresh) }
+            loaded = true
+            if (cached == null) forget()
+        }
+        cached
+    }
 
     override suspend fun save(accessToken: String, refreshToken: String) {
         mutex.withLock {
-            val session = Session(accessToken, refreshToken)
-            secureKeyStore.save(SECURE_KEY, json.encodeToString(Session.serializer(), session).encodeToByteArray())
+            store(accessToken, refreshToken)
+            val id = lastSessionId + 1
+            settings.putLong(SESSION_ID_KEY, id)
             settings.putBoolean(HAS_SESSION_KEY, true)
-            cached = session
+            lastSessionId = id
+            cached = SessionTokens(id, accessToken, refreshToken)
             loaded = true
-            mutableLoggedIn.value = true
+            mutableSessionId.value = id
         }
     }
 
-    override suspend fun clear() {
-        mutex.withLock {
-            secureKeyStore.clear(SECURE_KEY)
-            settings.remove(HAS_SESSION_KEY)
-            cached = null
-            loaded = true
-            mutableLoggedIn.value = false
-        }
-    }
-
-    private suspend fun session(): Session? = mutex.withLock {
-        if (loaded) return@withLock cached
-        val session = secureKeyStore.load(SECURE_KEY)?.let {
-            try {
-                json.decodeFromString(Session.serializer(), it.decodeToString())
-            } catch (_: Exception) {
-                null
-            }
-        }
-        cached = session
+    override suspend fun renew(tokens: SessionTokens): Boolean = mutex.withLock {
+        if (tokens.sessionId != mutableSessionId.value) return@withLock false
+        // The server has already replaced the old pair, so the new one is used even when it cannot be stored.
+        cached = tokens
         loaded = true
-        if (session == null && mutableLoggedIn.value) {
-            settings.remove(HAS_SESSION_KEY)
-            mutableLoggedIn.value = false
+        bestEffort("Storing the renewed tokens") { store(tokens.accessToken, tokens.refreshToken) }
+        true
+    }
+
+    override suspend fun clear(sessionId: Long?) {
+        mutex.withLock {
+            if (sessionId != null && sessionId != mutableSessionId.value) return@withLock
+            forget()
+            // Without the flag a leftover entry is never read again.
+            bestEffort("Deleting the stored tokens") { secureKeyStore.clear(SECURE_KEY) }
         }
-        session
+    }
+
+    private fun forget() {
+        settings.remove(HAS_SESSION_KEY)
+        cached = null
+        loaded = true
+        mutableSessionId.value = null
+    }
+
+    private suspend fun store(accessToken: String, refreshToken: String) {
+        val stored = StoredTokens(accessToken, refreshToken)
+        secureKeyStore.save(SECURE_KEY, json.encodeToString(StoredTokens.serializer(), stored).encodeToByteArray())
+    }
+
+    private suspend fun load(): StoredTokens? = secureKeyStore.load(SECURE_KEY)?.let {
+        try {
+            json.decodeFromString(StoredTokens.serializer(), it.decodeToString())
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun bestEffort(what: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.d("$what failed: ${e::class.simpleName}")
+        }
     }
 
     private companion object {
         const val SECURE_KEY = "session"
         const val HAS_SESSION_KEY = "has_session"
+        const val SESSION_ID_KEY = "session_id"
     }
 }

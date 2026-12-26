@@ -1,6 +1,14 @@
 package org.structured_barebone.cmp_project
 
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.DesktopComposeUiTest
@@ -14,15 +22,16 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -35,16 +44,26 @@ import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.data.model.UserProfile
 import org.structured_barebone.di.commonModule
+import org.structured_barebone.feature.FeatureModule
+import org.structured_barebone.navigation.FeatureDestination
+import org.structured_barebone.navigation.NavCatalog
 import org.structured_barebone.shared.model.AppError
+import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Result
+import org.structured_barebone.viewmodel.LanguageViewModel
 import java.io.File
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+private class ProbeViewModel(private val onReleased: () -> Unit) : ViewModel() {
+    override fun onCleared() = onReleased()
+}
 
 /**
  * Drives the real app shell with a fake backend: sign-in gate, navigation, sign-out, session expiry, language
@@ -55,31 +74,34 @@ class AppFlowTest {
     private val originalLocale = Locale.getDefault()
     private val tokens = InMemoryTokenProvider()
     private val updateGate = UpdateGate()
-    private val owner = object : ViewModelStoreOwner {
-        override val viewModelStore = ViewModelStore()
-    }
+    private val phone = RecreatableHost()
 
     private inner class FakeAuth : AuthRepository {
         var accepted = "secret"
+        var rejection = AppError(ErrorKind.UNAUTHORIZED, code = "auth.invalid_credentials")
         override suspend fun login(email: String, password: String): Result<Unit> {
-            if (password != accepted) return Result.Error(AppError(ErrorKind.UNAUTHORIZED, code = "auth.invalid_credentials"))
-            tokens.save("access", "refresh")
+            if (password != accepted) return Result.Error(rejection)
+            tokens.save("access:$email", "refresh:$email")
             return Result.Success(Unit)
         }
 
-        override suspend fun profile(): Result<UserProfile> =
-            Result.Success(UserProfile("u1", "user@example.test", "Sample User"))
+        override suspend fun profile(): Result<UserProfile> {
+            val email = tokens.accessToken().orEmpty().substringAfter(":")
+            return Result.Success(UserProfile(email, email, if (email == "user@example.test") "Sample User" else "Other User"))
+        }
     }
 
-    private fun start(config: AppConfig) {
+    private val auth = FakeAuth()
+
+    private fun start(config: AppConfig, features: List<FeatureModule> = emptyList()) {
         startKoin {
-            modules(commonModule(config))
+            modules(commonModule(config, features))
             modules(
                 module {
                     single<Settings> { MapSettings() }
                     single<SecureKeyStore> { InMemorySecureKeyStore() }
                     single<TokenProvider> { tokens }
-                    single<AuthRepository> { FakeAuth() }
+                    single<AuthRepository> { auth }
                     single { updateGate }
                 },
             )
@@ -96,14 +118,14 @@ class AppFlowTest {
     @AfterTest
     fun tearDown() {
         // Clear the view models while Main still exists: cancelling their scopes dispatches to it.
-        owner.viewModelStore.clear()
+        phone.viewModelStore.clear()
         stopKoin()
         Dispatchers.resetMain()
         Locale.setDefault(originalLocale)
     }
 
-    private fun DesktopComposeUiTest.show() = setContent {
-        CompositionLocalProvider(LocalViewModelStoreOwner provides owner) { App() }
+    private fun DesktopComposeUiTest.show(destinations: List<FeatureDestination> = emptyList()) = setContent {
+        phone.Content { App(destinations) }
     }
 
     private fun DesktopComposeUiTest.shot(name: String) {
@@ -111,10 +133,19 @@ class AppFlowTest {
         ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
     }
 
-    private fun DesktopComposeUiTest.signIn(password: String = "secret") {
-        onNodeWithText("Email").performTextInput("user@example.test")
+    private fun DesktopComposeUiTest.signIn(password: String = "secret", email: String = "user@example.test") {
+        onNodeWithText("Email").performTextInput(email)
         onNodeWithText("Password").performTextInput(password)
         onNode(hasText("Sign in") and hasClickAction()).performClick()
+    }
+
+    /** From the profile screen: the row, then the confirmation. */
+    private fun DesktopComposeUiTest.signOut() {
+        onNode(hasText("Sign out") and hasClickAction()).performClick()
+        waitForText("Sign out?")
+        val signOutNodes = onAllNodesWithText("Sign out")
+        signOutNodes[signOutNodes.fetchSemanticsNodes().size - 1].performClick()
+        waitForText("Email")
     }
 
     private fun DesktopComposeUiTest.waitForText(text: String) =
@@ -145,12 +176,8 @@ class AppFlowTest {
         waitForText("Sample User")
         shot("profile-compact")
 
-        onNode(hasText("Sign out") and hasClickAction()).performClick()
-        waitForText("Sign out?")
-        val signOutNodes = onAllNodesWithText("Sign out")
-        signOutNodes[signOutNodes.fetchSemanticsNodes().size - 1].performClick()
+        signOut()
 
-        waitForText("Email")
         onAllNodesWithText("Your session has expired. Please sign in again.").assertCountEquals(0)
     }
 
@@ -174,7 +201,7 @@ class AppFlowTest {
         signIn()
         waitForText("Operations Workspace")
 
-        runOnIdle { kotlinx.coroutines.runBlocking { tokens.clear() } }
+        runOnIdle { runBlocking { tokens.clear() } }
 
         waitForText("Your session has expired. Please sign in again.")
         assertTrue(onAllNodesWithText("Email").fetchSemanticsNodes().isNotEmpty())
@@ -195,6 +222,123 @@ class AppFlowTest {
         waitForText("Görünüm")
         onAllNodesWithText("Operations Workspace").assertCountEquals(0)
         shot("profile-turkish")
+    }
+
+    @Test
+    fun the_next_user_starts_on_the_start_screen_with_their_own_data() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        signIn()
+        waitForText("Operations Workspace")
+        onNodeWithText("Profile").performClick()
+        waitForText("Sample User")
+
+        signOut()
+
+        onAllNodesWithText("user@example.test").assertCountEquals(0)
+        shot("login-after-sign-out")
+        signIn(email = "other@example.test")
+        waitForText("Operations Workspace")
+        onNodeWithText("Profile").performClick()
+        waitForText("Other User")
+        onAllNodesWithText("Sample User").assertCountEquals(0)
+    }
+
+    @Test
+    fun the_screens_of_a_user_are_released_when_the_session_ends() = runDesktopComposeUiTest(width = 420, height = 800) {
+        var released = 0
+        val feature = FeatureModule("notes", "1.0.0", listOf("list"))
+        start(AppConfig("https://api.test"), listOf(feature))
+        show(listOf(destination(feature) { viewModel { ProbeViewModel { released++ } } }))
+        waitForText("Email")
+        signIn()
+        waitForText("Operations Workspace")
+        onAllNodesWithText("Home")[1].performClick()
+        waitForIdle()
+
+        runOnIdle { runBlocking { tokens.clear() } }
+        waitForText("Email")
+
+        assertEquals(1, released)
+    }
+
+    @Test
+    fun changing_the_language_keeps_what_the_user_entered() = runDesktopComposeUiTest(width = 1100, height = 800) {
+        val feature = FeatureModule("notes", "1.0.0", listOf("list"))
+        start(AppConfig(), listOf(feature))
+        show(
+            listOf(
+                destination(feature) {
+                    var note by rememberSaveable { mutableStateOf("empty") }
+                    val language: LanguageViewModel = koinViewModel()
+                    Column {
+                        Text(note, Modifier.clickable { note = "typed" })
+                        Text("switch", Modifier.clickable { language.select(AppLanguage.TURKISH) })
+                    }
+                },
+            ),
+        )
+        waitForText("Operations Workspace")
+        onAllNodesWithText("Home")[1].performClick()
+        waitForText("empty")
+        onNodeWithText("empty").performClick()
+        waitForText("typed")
+
+        onNodeWithText("switch").performClick()
+        waitForText("Profil")
+
+        onAllNodesWithText("typed").assertCountEquals(1)
+    }
+
+    @Test
+    fun an_activity_recreation_keeps_the_form_the_screen_and_its_state() = runDesktopComposeUiTest(width = 420, height = 800) {
+        val feature = FeatureModule("notes", "1.0.0", listOf("list"))
+        start(AppConfig("https://api.test"), listOf(feature))
+        show(
+            listOf(
+                destination(feature) {
+                    var note by rememberSaveable { mutableStateOf("empty") }
+                    Text(note, Modifier.clickable { note = "typed" })
+                },
+            ),
+        )
+        waitForText("Email")
+        onNodeWithText("Email").performTextInput("user@example.test")
+
+        runOnIdle { phone.recreate() }
+
+        waitForText("user@example.test")
+        onNodeWithText("Password").performTextInput("secret")
+        onNode(hasText("Sign in") and hasClickAction()).performClick()
+        waitForText("Operations Workspace")
+        onAllNodesWithText("Home")[1].performClick()
+        waitForText("empty")
+        onNodeWithText("empty").performClick()
+        waitForText("typed")
+
+        runOnIdle { phone.recreate() }
+
+        waitForText("typed")
+    }
+
+    @Test
+    fun a_refused_sign_in_blames_the_password_only_when_the_server_does() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        auth.rejection = AppError(ErrorKind.UNAUTHORIZED, code = "auth.unauthenticated")
+
+        signIn(password = "wrong")
+
+        waitForText("The server did not accept the sign-in request. The app may be set up for a different server.")
+        onAllNodesWithText("The email or password is incorrect.").assertCountEquals(0)
+        shot("login-refused")
+    }
+
+    /** A feature screen that borrows the label and icon of the first base entry. */
+    private fun destination(feature: FeatureModule, content: @Composable () -> Unit) = NavCatalog.base.first().let {
+        FeatureDestination(feature.id, feature.featureIds.first(), feature.id, it.label, it.icon, content)
     }
 
     @Test

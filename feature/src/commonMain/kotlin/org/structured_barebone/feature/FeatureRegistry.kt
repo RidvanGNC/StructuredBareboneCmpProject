@@ -3,14 +3,22 @@ package org.structured_barebone.feature
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.module.Module
+import org.structured_barebone.data.client.runIsolated
 
 /**
  * A capability compiled into the app: its identity, the features it offers, the Koin modules it needs and
  * start-up hooks. Nothing here is downloaded or executed at run time; the server can only change which
  * compiled features are visible (see [FeatureVisibilityPolicy]).
  *
+ * The hooks of all modules run one after the other, so a hook has to return; it must not collect a flow forever.
+ *
  * @property featureIds the user-facing features of the module. A module without any is infrastructure and is
  * always active.
+ * @property onStartup runs once per process.
+ * @property onSignedIn runs once per session, after every [onStartup]; cancelled when the session ends. Without a
+ * backend there is no sign-in and it runs once per process.
+ * @property onSessionEnded runs once per session, however it ended (sign-out, expiry, rejected refresh). It clears what
+ * the feature keeps for the user on the device; server calls belong in a `SignOutStep`.
  */
 data class FeatureModule(
     val id: String,
@@ -19,6 +27,7 @@ data class FeatureModule(
     val koinModules: List<Module> = emptyList(),
     val onStartup: suspend () -> Unit = {},
     val onSignedIn: suspend () -> Unit = {},
+    val onSessionEnded: suspend () -> Unit = {},
 )
 
 /**
@@ -60,7 +69,18 @@ class FeatureRegistry(
     fun activeModules(): List<FeatureModule> =
         modules.filter { it.featureIds.isEmpty() || visibleFeatureIds(it.id).isNotEmpty() }
 
-    suspend fun start() = modules.forEach { it.onStartup() }
+    suspend fun start() = runHooks("onStartup") { it.onStartup }
 
-    suspend fun signedIn() = modules.forEach { it.onSignedIn() }
+    suspend fun signedIn() = runHooks("onSignedIn") { it.onSignedIn }
+
+    /** Time-limited per hook: the next user cannot get in before it returns. */
+    suspend fun sessionEnded() = runHooks("onSessionEnded", SESSION_ENDED_TIMEOUT_MILLIS) { it.onSessionEnded }
+
+    /** In registration order; a failing hook is logged and does not stop the others. */
+    private suspend fun runHooks(name: String, timeoutMillis: Long? = null, hook: (FeatureModule) -> suspend () -> Unit) =
+        modules.forEach { runIsolated("${it.id}.$name", timeoutMillis, hook(it)) }
+
+    private companion object {
+        const val SESSION_ENDED_TIMEOUT_MILLIS = 5_000L
+    }
 }

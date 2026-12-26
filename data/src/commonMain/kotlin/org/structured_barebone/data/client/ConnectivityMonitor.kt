@@ -14,7 +14,7 @@ import kotlinx.coroutines.isActive
 import org.structured_barebone.data.model.ServerException
 
 /**
- * Tracks whether the server is reachable by probing [healthUrl] (`GET /health`, see `contracts/common.openapi.yaml`).
+ * Tracks whether the server is reachable by probing [healthUrl] (`GET /health/live`, see `contracts/common.openapi.yaml`).
  * Any answer other than a gateway error (502..504) counts as reachable. Starts as offline until the first probe.
  */
 class ConnectivityMonitor(

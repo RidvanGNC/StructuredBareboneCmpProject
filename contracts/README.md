@@ -1,12 +1,23 @@
 # API contract boundary
 
-OpenAPI definitions in this folder are the source of truth for communication between the backend,
-KMP clients, and the web client (the separate React base). They do not make client authorization authoritative.
+The backend owns the API. This folder holds what the client is built against; it does not make client
+authorization authoritative.
 
-- `common.openapi.yaml`: the error document, the client version gate, the health probe and the
-  session endpoints. Every product contract references it instead of redefining these.
+- `backend/v1.json`: extract of the backend's generated OpenAPI document (
+  its generated document). Sign-in, refresh, sign-out and the profile are defined here. Never edit it by hand.
+- `common.openapi.yaml`: the error document, the client version gate and the health probe, for contracts
+  written in this repository.
 - `tenant-api.openapi.yaml`: optional tenant context contract; read it with
   `docs/tenant-architecture.md`.
+
+## Keeping the copy current
+
+Copy the file again when the backend changes, put the new commit in the list above and run
+`:data:jvmTest`. `BackendContractTest` runs the real client code against a server built from the copy and
+fails when an address, a method, a request field or a response field differs. The backend refuses unknown
+request fields (`request.malformed`), so requests carry exactly the fields of the contract. Add a case there
+for every endpoint a new repository calls. `displayName` is the one known gap: the client shows it when it
+arrives, the backend does not send it yet.
 
 ## Error envelope
 
@@ -18,7 +29,7 @@ localized text; `detail` is for logs and support and is never shown to users as 
 ## Client version gate
 
 Every request carries `X-Client-Version`. The server answers `426 Upgrade Required` when the version
-is below its configured minimum; clients then stop and ask the user to update. Development builds
+is below its configured minimum, also on a refresh; clients then stop and ask the user to update. Development builds
 send `9999.0.0`.
 
 ## Retries and idempotency
@@ -29,12 +40,22 @@ automatically; an operation that must be repeatable needs an idempotency key def
 
 ## Sessions
 
-Access tokens are short lived. A `401` with `WWW-Authenticate: Bearer` makes the client call
-`POST /v1/auth/refresh` once (refresh tokens are single use) and repeat the request. A rejected refresh
-token ends the session. The access token is sent without a prior challenge only to the API host.
+Addresses are built from `AppConfig`: API root, `apiPrefix` (`/api/v1`) and `identityPath` (`/identity`).
+Native clients use `login`, `refresh`, `logout` and `me` below them, never `/identity/browser/*`, which keeps
+the refresh token in a cookie.
 
-Sign-in is email and password (`POST /v1/auth/login`); `GET /v1/auth/me` returns the user and doubles as
-the start-up session check, and `POST /v1/auth/logout` revokes the refresh token on sign-out.
+Access tokens are short lived. A `401` with `WWW-Authenticate: Bearer` makes the client call `refresh` once
+(refresh tokens are single use, so parallel requests share the call and it is never repeated automatically)
+and repeat the request. Only an explicit rejection of the refresh token ends the session: a `401`, or a `400`
+with an error `code`. After 408, 426, 429, 5xx, a timeout or an unreadable answer the session stays, and the
+request fails with that reason instead of "unauthorized".
+
+The access token goes only to addresses with the scheme, host, port and path of the API root, whatever another
+server answers or a redirect points to.
+
+`me` doubles as the start-up session check, and `logout` revokes the refresh token on sign-out. The
+backend answers an unknown address with 401 when nobody is signed in, so only the code
+`auth.invalid_credentials` means a wrong password.
 
 Before changing a contract, decide the API versioning, authentication mechanism, pagination and
 backwards-compatibility policy. Keep external `$ref` resources reviewed and trusted. Generate Kotlin

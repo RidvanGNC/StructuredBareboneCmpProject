@@ -8,7 +8,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import org.structured_barebone.data.client.AppConfig
-import org.structured_barebone.data.client.AuthPaths
+import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.model.LoginRequest
@@ -22,7 +22,7 @@ class AuthRepositoryImpl(
     private val tokens: TokenProvider,
 ) : BaseRepository(), AuthRepository {
     override suspend fun login(email: String, password: String): Result<Unit> = safeCall {
-        val pair: TokenPair = httpClient.post(config.url(AuthPaths.LOGIN)) {
+        val pair: TokenPair = httpClient.post(config.identityUrl(IdentityPaths.LOGIN)) {
             contentType(ContentType.Application.Json)
             setBody(LoginRequest(email.trim(), password))
         }.body()
@@ -30,6 +30,6 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun profile(): Result<UserProfile> = safeCall {
-        httpClient.get(config.url(AuthPaths.ME)).body<UserProfile>()
+        httpClient.get(config.identityUrl(IdentityPaths.ME)).body<UserProfile>()
     }
 }

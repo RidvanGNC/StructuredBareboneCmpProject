@@ -5,5 +5,6 @@
     <string name="login_password">Parola</string>
     <string name="login_submit">Giriş yap</string>
     <string name="login_field_required">Bu alan zorunludur.</string>
+    <string name="login_not_accepted">Sunucu giriş isteğini kabul etmedi. Uygulama başka bir sunucuya göre ayarlanmış olabilir.</string>
     <string name="login_invalid_credentials">E-posta veya parola hatalı.</string>
 </resources>

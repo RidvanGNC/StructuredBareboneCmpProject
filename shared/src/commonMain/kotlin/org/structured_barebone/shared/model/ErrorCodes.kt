@@ -1,0 +1,10 @@
+package org.structured_barebone.shared.model
+
+/** The values of [AppError.code] the app reacts to. The complete list belongs to the backend. */
+object ErrorCodes {
+    /** The email or the password is wrong. The only code that may be shown as such. */
+    const val INVALID_CREDENTIALS = "auth.invalid_credentials"
+
+    /** The session is valid but its account no longer exists. */
+    const val USER_NOT_FOUND = "identity.user.not_found"
+}

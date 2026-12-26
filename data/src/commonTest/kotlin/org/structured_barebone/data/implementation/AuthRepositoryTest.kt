@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.createHttpClient
@@ -34,7 +35,8 @@ class AuthRepositoryTest {
 
     private fun options(tokens: InMemoryTokenProvider) = HttpClientOptions(
         tokenProvider = tokens,
-        refreshUrl = config.url("/v1/auth/refresh"),
+        apiBaseUrl = config.apiBaseUrl,
+        refreshUrl = config.identityUrl(IdentityPaths.REFRESH),
         maxRetries = 0,
     )
 
@@ -53,7 +55,7 @@ class AuthRepositoryTest {
         assertIs<Result.Success<Unit>>(result)
         assertEquals("a1", tokens.accessToken())
         assertEquals("r1", tokens.refreshToken())
-        assertTrue(tokens.isLoggedIn.value)
+        assertTrue(tokens.isLoggedIn)
         assertTrue(body.contains("\"email\":\"user@example.test\""), body)
     }
 
@@ -70,7 +72,7 @@ class AuthRepositoryTest {
         assertEquals(ErrorKind.UNAUTHORIZED, error.kind)
         assertEquals("auth.invalid_credentials", error.code)
         assertEquals("t-9", error.traceId)
-        assertFalse(tokens.isLoggedIn.value)
+        assertFalse(tokens.isLoggedIn)
     }
 
     @Test
@@ -96,11 +98,26 @@ class AuthRepositoryTest {
         }
         val tokens = InMemoryTokenProvider("a1", "r1")
         RevokeSessionStep(createHttpClient(engine, options(tokens)), config, tokens).run()
-        assertEquals(listOf("POST /v1/auth/logout {\"refreshToken\":\"r1\"}"), seen)
+        assertEquals(listOf("POST /api/v1/identity/logout {\"refreshToken\":\"r1\"}"), seen)
 
         seen.clear()
         val signedOut = InMemoryTokenProvider()
         RevokeSessionStep(createHttpClient(engine, options(signedOut)), config, signedOut).run()
         assertTrue(seen.isEmpty())
+    }
+
+    @Test
+    fun a_temporary_refresh_failure_is_not_reported_as_an_expired_session() = realTime {
+        val tokens = InMemoryTokenProvider("expired", "r1")
+        val engine = MockEngine { request ->
+            if (request.url.encodedPath.endsWith("/refresh")) respond("", HttpStatusCode.ServiceUnavailable)
+            else respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+        }
+        val repository = AuthRepositoryImpl(createHttpClient(engine, options(tokens)), config, tokens)
+
+        val error = assertIs<Result.Error>(repository.profile()).error
+
+        assertEquals(ErrorKind.SERVER, error.kind)
+        assertEquals("r1", tokens.refreshToken())
     }
 }

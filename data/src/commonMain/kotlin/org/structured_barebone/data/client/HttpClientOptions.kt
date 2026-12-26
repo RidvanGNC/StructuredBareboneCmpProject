@@ -6,7 +6,9 @@ object HttpDefaults {
     const val CONNECT_TIMEOUT_MS = 15_000L
     const val SOCKET_TIMEOUT_MS = 30_000L
     const val REQUEST_TIMEOUT_MS = 60_000L
-    const val REFRESH_TIMEOUT_MS = 10_000L
+
+    /** How long a request waits for the token refresh; the refresh itself continues and may take longer. */
+    const val REFRESH_WAIT_MS = 10_000L
     const val QUICK_PROBE_TIMEOUT_MS = 3_000L
     const val MAX_RETRIES = 2
     const val RETRY_BASE_DELAY_MS = 500L
@@ -19,14 +21,16 @@ object HttpDefaults {
 /**
  * Configuration of the shared HTTP client.
  *
- * @property tokenProvider enables bearer authentication when set.
- * @property refreshUrl absolute URL that exchanges a refresh token for a new token pair. Tokens are
- * sent without a prior challenge only to the host of this URL; other hosts never receive them unprompted.
+ * @property tokenProvider source of the session token; used together with [apiBaseUrl] and [refreshUrl].
+ * @property apiBaseUrl root of the API. The token is sent only to addresses with the same scheme, host and port below
+ * this path, whatever another server or a redirect asks for.
+ * @property refreshUrl absolute URL that exchanges a refresh token for a new token pair.
  * @property updateGate receives the "client version no longer supported" signal (HTTP 426).
  * @property enableNetworkLogging logs request lines through [AppLog]; the Authorization header is masked.
  */
 data class HttpClientOptions(
     val tokenProvider: TokenProvider? = null,
+    val apiBaseUrl: String? = null,
     val refreshUrl: String? = null,
     val updateGate: UpdateGate? = null,
     val enableNetworkLogging: Boolean = false,

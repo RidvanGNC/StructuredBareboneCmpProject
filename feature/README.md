@@ -1,14 +1,18 @@
 # Feature registry
 
 Features are compiled into the app. A `FeatureModule` describes one: id, version, the feature ids it
-offers, the Koin modules it needs and `onStartup` / `onSignedIn` hooks. Nothing is downloaded or executed
+offers, the Koin modules it needs and `onStartup` / `onSignedIn` / `onSessionEnded` hooks. Nothing is downloaded or executed
 at run time; the server can only change which compiled features the user may see.
 
 - `FeatureVisibilityPolicy` decides visibility. The base template uses `AllFeaturesVisible`. A product
   with entitlements registers its own `FeatureVisibilityPolicy` in Koin; the optional `:packages:tenant`
   provides `EntitlementVisibilityPolicy`, which shows only features the server granted. A policy that
   depends on changing state also emits on `changes`, so the menu follows it.
-- `FeatureRegistry` answers `isVisible`, `visibleFeatureIds` and `activeModules`, and runs the hooks.
+- `FeatureRegistry` answers `isVisible`, `visibleFeatureIds` and `activeModules`, and runs the hooks in
+  registration order. When each hook runs is described in `data/README.md` (session life cycle). A feature that keeps
+  user data on the device deletes it in `onSessionEnded`, for example
+  `onSessionEnded = { KoinPlatform.getKoin().get<NoteCache>().clear() }`; a server call at sign-out is a
+  `SignOutStep` in the feature's Koin module.
 - Pass the modules to `initKoin(features = …)`; their Koin modules are loaded with the base module.
 - A feature screen is contributed as a `FeatureDestination` (see `:navigation`); it appears in the menu only
   while the policy shows its feature.

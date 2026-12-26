@@ -1,15 +1,22 @@
 package org.structured_barebone.di
 
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
+import org.koin.core.qualifier.named
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
-import org.structured_barebone.data.client.AuthPaths
 import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.SessionCleaner
+import org.structured_barebone.data.client.SessionHooks
+import org.structured_barebone.data.client.SessionManager
 import org.structured_barebone.data.client.SignOutStep
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.TokenStorage
@@ -63,14 +70,20 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         createHttpClient(
             HttpClientOptions(
                 tokenProvider = get(),
-                refreshUrl = if (config.authEnabled) config.url(AuthPaths.REFRESH) else null,
+                apiBaseUrl = config.apiBaseUrl.takeIf { config.authEnabled },
+                refreshUrl = if (config.authEnabled) config.identityUrl(IdentityPaths.REFRESH) else null,
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
             ),
         )
     }
-    factory<SignOutStep> { RevokeSessionStep(get(), get(), get()) }
+    // Koin replaces a definition of the same type and name, so every step needs its own name.
+    factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
     single { SessionCleaner(get(), getAll<SignOutStep>()) }
+    single {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), scope)
+    } onClose { it?.close() }
     single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
     single<TemplateRepository> { TemplateRepositoryImpl() }
     single<LanguageRepository> { LanguageRepositoryImpl(get()) }
@@ -80,5 +93,11 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     factory { AppearanceViewModel(get()) }
     factory { LoginViewModel(get()) }
     factory { ProfileViewModel(get(), get()) }
-    factory { SessionViewModel(get(), get(), get(), get(), get()) }
+    factory { SessionViewModel(get()) }
+}
+
+private fun FeatureRegistry.asSessionHooks() = object : SessionHooks {
+    override suspend fun startup() = start()
+    override suspend fun signedIn() = this@asSessionHooks.signedIn()
+    override suspend fun sessionEnded() = this@asSessionHooks.sessionEnded()
 }

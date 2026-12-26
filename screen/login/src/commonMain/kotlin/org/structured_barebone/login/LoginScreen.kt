@@ -14,6 +14,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.structured_barebone.login.resources.*
 import org.structured_barebone.shared.model.AppError
+import org.structured_barebone.shared.model.ErrorCodes
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.IconSize
@@ -65,8 +66,12 @@ fun LoginScreen() {
     }
 }
 
-/** A rejected sign-in means wrong credentials, not an expired session, so it gets its own wording. */
-private fun AppError.messageResource() = when (kind) {
-    ErrorKind.UNAUTHORIZED -> Res.string.login_invalid_credentials
+/**
+ * Blames the password only when the server does. Any other 401 is no expired session either: nobody is signed in yet,
+ * and a server answers like that when it does not know the address.
+ */
+private fun AppError.messageResource() = when {
+    code == ErrorCodes.INVALID_CREDENTIALS -> Res.string.login_invalid_credentials
+    kind == ErrorKind.UNAUTHORIZED -> Res.string.login_not_accepted
     else -> kind.messageResource()
 }

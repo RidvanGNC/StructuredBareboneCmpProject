@@ -6,19 +6,24 @@ authorization authority.
 ## HTTP client
 
 `createHttpClient(HttpClientOptions)` builds the shared client: lenient JSON, timeouts, the
-`X-Client-Version` header (`AppInfo`), retries for idempotent requests only, optional bearer
-authentication with single-flight refresh, and a validator that turns failed responses into
+`X-Client-Version` header (`AppInfo`), retries for idempotent requests only, the session token with a
+single-flight refresh, and a validator that turns failed responses into
 `ServerException` carrying the parsed `ProblemDetails`. See `contracts/README.md` for the rules.
 
 - Token handling goes through `TokenProvider`. `TokenStorage` is the real implementation: tokens are
-  kept in the `SecureKeyStore`, `Settings` only holds the non-secret "a session exists" flag.
+  kept in the `SecureKeyStore`, `Settings` only holds the non-secret "a session exists" flag
+  and the session number.
   `InMemoryTokenProvider` is for tests only.
-- The refresh request uses a separate client without the Auth plugin, otherwise a rejected refresh
-  would trigger another refresh and deadlock.
+- `SessionAuth` adds the token instead of Ktor's `Auth` plugin, which caches it beyond a sign-out and answers
+  the challenge of any server with it. The token is read for every request and goes only below the API root;
+  a request started by one user never carries the token of the next.
+- `TokenRefresher` runs the refresh outside the request that needed it, on a separate client without the token,
+  so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
+  session is written in `contracts/README.md`.
 - A 426 response opens the `UpdateGate`; the host decides how to present it.
 - Logging is off unless `AppLog.debug` and `enableNetworkLogging` are on; `Authorization` is masked.
 
-## Secure storage and sign-out
+## Secure storage
 
 `SecureKeyStore` keeps small secrets under operating-system protection; an unreadable entry is `null`,
 never an exception, and the user simply signs in again.
@@ -33,11 +38,30 @@ never an exception, and the user simply signs in again.
 Rename the storage names (`JvmSecureKeyStore` directory, `IosSecureKeyStore` service) together with
 the application id when the template becomes a product.
 
-`SessionCleaner.signOut()` runs the registered `SignOutStep`s in order while the tokens still exist
-(each step is time-limited and failures are skipped, so an offline device is never stuck), then always
-clears the tokens, even when cancelled. Register steps in Koin as `SignOutStep`; products add their own
-(for example unregistering a device on the server). A refresh token rejected by the server clears the
-tokens and `TokenProvider.isLoggedIn` turns false; the app shell observes it to return to sign-in.
+## Session life cycle
+
+`SessionManager` is the one process-wide owner of the session. The app shell starts it and shows its `session`
+(state and `scopeId`); it is independent of activities, screens and the language. It checks a stored session once,
+and announces three moments through `SessionHooks`, which reach the hooks of every `FeatureModule`:
+
+| Moment | How often | For |
+| --- | --- | --- |
+| `onStartup` | once per process | preparing the feature |
+| `onSignedIn` | once per session (and process), after `onStartup` | loading, registering; cancelled when the session ends |
+| `onSessionEnded` | once per session, however it ended | deleting what the feature keeps on the device; no server calls |
+
+A failing hook is logged and stops neither the others nor the app. The hooks of a moment run one after the other,
+so a hook has to return: work that goes on belongs in a scope of the feature. The next user gets in only after the clean-up.
+
+A sign-out first runs every `SignOutStep`: server calls that need a valid session, such as unregistering a device.
+They run in ascending `order` (default 0; steps with the same number in no particular order), the base's own
+`RevokeSessionStep` last; each is time-limited, so an offline device is never stuck. Then the tokens are cleared,
+always, and `onSessionEnded` follows. A session that expires or is rejected skips the steps. Koin replaces a
+definition of the same type, so register every step under its own name:
+
+```kotlin
+factory<SignOutStep>(named("push-token")) { UnregisterPushStep(get()) }
+```
 
 ## Errors
 

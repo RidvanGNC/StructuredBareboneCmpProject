@@ -22,7 +22,6 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.auth)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.multiplatform.settings)
             implementation(libs.ktor.client.logging)
@@ -45,4 +44,9 @@ kotlin {
             implementation(libs.multiplatform.settings.test)
         }
     }
+}
+
+// BackendContractTest reads it, so a new copy must run the test again.
+tasks.named<Test>("jvmTest") {
+    inputs.file(rootProject.file("contracts/backend/v1.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
