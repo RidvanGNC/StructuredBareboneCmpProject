@@ -3,6 +3,7 @@ package org.structured_barebone.cmp_project
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -94,7 +95,9 @@ private fun AppContent(
                 MessageBanner(it, onDismiss = messages::dismiss)
             }
         }
-        Box(modifier = Modifier.weight(1f)) {
+        // The message strip already left the status bar free; the screen below must not do it again.
+        val consumed = if (message != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
+        Box(modifier = Modifier.weight(1f).then(consumed)) {
             when {
                 updateRequired -> StateMessage(
                     title = stringResource(Res.string.update_required_title),

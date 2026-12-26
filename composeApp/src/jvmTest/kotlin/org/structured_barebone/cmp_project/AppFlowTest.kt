@@ -4,12 +4,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -43,6 +48,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.TokenProvider
@@ -57,7 +63,10 @@ import org.structured_barebone.navigation.FeatureDestination
 import org.structured_barebone.navigation.NavCatalog
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppLanguage
+import org.structured_barebone.shared.model.AppMessage
+import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.shared.model.ErrorKind
+import org.structured_barebone.shared.model.MessageSeverity
 import org.structured_barebone.shared.model.Result
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.shared.model.ThemeMode
@@ -420,6 +429,31 @@ class AppFlowTest {
         waitForText("Update required")
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun the_status_bar_is_left_free_once_when_a_message_is_shown() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig())
+        val phoneInsets = object : PlatformWindowInsets {
+            override val statusBars = PlatformInsets(top = STATUS_BAR)
+            override val systemBars = statusBars
+        }
+        setContent { CompositionLocalProvider(LocalPlatformWindowInsets provides phoneInsets) { phone.Content { App() } } }
+        waitForText("Operations Workspace")
+        fun titleTop() = onNodeWithText("Operations Workspace").fetchSemanticsNode().boundsInRoot.top
+        val withoutMessage = titleTop()
+        assertTrue(withoutMessage > STATUS_BAR, "The title is below the status bar")
+
+        val messages = KoinPlatform.getKoin().get<AppMessages>()
+        runOnIdle { messages.post(AppMessage(MessageSeverity.INFO, AppError(ErrorKind.TIMEOUT))) }
+        waitForText("Dismiss")
+        shot("message-below-status-bar")
+
+        val banner = onNode(isAnnounced).fetchSemanticsNode().boundsInRoot
+        assertTrue(banner.top > STATUS_BAR, "The message is below the status bar")
+        // Below the message the title keeps the distance it has below the status bar.
+        assertTrue(titleTop() - banner.bottom < withoutMessage, "The title starts at ${titleTop()}, the message ends at ${banner.bottom}")
+    }
+
     @Test
     fun the_sample_list_loads_searches_and_filters_on_a_phone() = runDesktopComposeUiTest(width = 420, height = 800) {
         sampleList("records-compact")
@@ -452,5 +486,9 @@ class AppFlowTest {
 
         onNodeWithContentDescription("Clear").performClick()
         waitForText("Sample record 1000")
+    }
+
+    private companion object {
+        const val STATUS_BAR = 60
     }
 }
