@@ -32,7 +32,8 @@ gradlew.bat :desktopApp:run
 
 Используйте JDK 17+.
 
-Demo Operations Workspace использует только локальные fixture-данные. Базовый проект
+Demo Operations Workspace использует только локальные fixture-данные. Все примеры находятся в одном модуле,
+[`packages/sample`](../../packages/sample/README.md); там же описано, как его удалить, приложение и тесты работают и без него. Базовый проект
 single-tenant; multi-tenant подключается явно через `:packages:tenant`. Начните с
 [документации tenant](../tenant-architecture.md) и [API-контракта](../../contracts/README.md). Демо-экраны переключаются между английским и
 турецким; выбор сохраняется на устройстве (см. раздел о локализации в архитектурных решениях).

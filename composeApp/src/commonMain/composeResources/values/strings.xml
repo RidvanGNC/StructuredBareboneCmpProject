@@ -2,6 +2,7 @@
     <string name="update_required_title">Update required</string>
     <string name="update_required_message">This version is no longer supported. Please update the app to continue.</string>
     <string name="nav_home">Home</string>
+    <string name="home_empty">There is nothing here yet.</string>
     <string name="nav_profile">Profile</string>
     <string name="update_action">Get the update</string>
     <string name="update_open_failed">The page could not be opened. Open this address in a browser: %1$s</string>

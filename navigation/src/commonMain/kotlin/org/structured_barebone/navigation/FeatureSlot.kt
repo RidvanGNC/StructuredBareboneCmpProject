@@ -6,10 +6,12 @@ import androidx.compose.runtime.key
 import kotlinx.coroutines.flow.Flow
 import org.structured_barebone.feature.FeatureAccess
 
-/** Shows what the installed features put into [slot], one after the other; nothing when there is none. */
+/** Shows what the installed features put into [slot], one after the other, or [empty] when the user may see none of it. */
 @Composable
-fun FeatureSlot(slot: AppSlot, navigator: AppNavigator) {
-    LocalVisibleFeatures.current.slots(slot).forEach { (position, content) -> key(position) { content.content(navigator) } }
+fun FeatureSlot(slot: AppSlot, navigator: AppNavigator, empty: @Composable () -> Unit = {}) {
+    val visible = LocalVisibleFeatures.current.slots(slot)
+    visible.forEach { (position, content) -> key(position) { content.content(navigator) } }
+    if (visible.isEmpty()) empty()
 }
 
 /**

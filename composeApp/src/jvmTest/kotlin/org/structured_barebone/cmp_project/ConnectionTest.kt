@@ -113,19 +113,19 @@ class ConnectionTest {
     @Test
     fun the_app_opens_without_the_server_and_a_late_refusal_signs_the_user_out() = runDesktopComposeUiTest(width = 420, height = 800) {
         open(AppConfig("https://api.test", sessionCheckWaitMillis = 300), signedIn = true)
-        waitForText("Operations Workspace")
+        waitForHome()
 
         answer.complete(Unit)
 
         waitForText("Your session has expired. Please sign in again.")
         waitForText("Email")
-        onAllNodesWithText("Operations Workspace").assertCountEquals(0)
+        onAllNodes(homeTitle).assertCountEquals(0)
     }
 
     @Test
     fun the_user_can_sign_out_while_the_server_is_silent() = runDesktopComposeUiTest(width = 420, height = 800) {
         open(AppConfig("https://api.test", sessionCheckWaitMillis = 300), signedIn = true)
-        waitForText("Operations Workspace")
+        waitForHome()
         onNode(hasText("Profile") and hasClickAction()).performClick()
         waitForText("Appearance")
         shot("profile-silent-server")
@@ -143,14 +143,14 @@ class ConnectionTest {
     fun the_notice_shows_while_the_server_is_unreachable() = runDesktopComposeUiTest(width = 420, height = 800) {
         open(AppConfig("https://api.test", accountMode = AccountMode.NONE, offlineNotice = true))
         waitForText("The server cannot be reached.")
-        waitForText("Operations Workspace")
+        waitForHome()
         shot("offline-notice")
 
         reachable = true
         onNodeWithText("Try again").performClick()
 
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("The server cannot be reached.").fetchSemanticsNodes().isEmpty() }
-        onNodeWithText("Operations Workspace").assertExists()
+        onNode(homeTitle).assertExists()
     }
 
     @Test
@@ -164,7 +164,7 @@ class ConnectionTest {
     @Test
     fun by_default_nothing_asks_for_the_connection() = runDesktopComposeUiTest(width = 420, height = 800) {
         open(AppConfig("https://api.test", accountMode = AccountMode.NONE))
-        waitForText("Operations Workspace")
+        waitForHome()
         waitForIdle()
 
         onAllNodesWithText("The server cannot be reached.").assertCountEquals(0)

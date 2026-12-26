@@ -7,7 +7,6 @@ import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.domain.GuestAccessRepository
 import org.structured_barebone.data.model.GuestAccessResponse
 import org.structured_barebone.data.model.GuestContent
-import org.structured_barebone.data.model.GuestLevel
 import org.structured_barebone.data.model.GuestSetting
 import org.structured_barebone.shared.model.Result
 
@@ -20,16 +19,11 @@ class GuestAccessRepositoryImpl(private val httpClient: HttpClient, private val 
 }
 
 /**
- * The guest setting of an app with sample accounts, so that the guest state can be tried without a backend. Register
- * another one in Koin to open the content of a feature. Used only while `AppConfig.usesSampleAccounts` is true.
+ * The guest setting of an app with sample accounts, so that the guest state can be tried without a backend. Used only
+ * while `AppConfig.usesSampleAccounts` is true.
+ *
+ * @param content what the features open; each registers its own [GuestContent] in Koin, under a name.
  */
-class SampleGuestAccess(
-    private val content: List<GuestContent> = listOf(GuestContent(SAMPLE_RECORDS, GuestLevel.PREVIEW, maxRecords = 40)),
-) : GuestAccessRepository {
+class SampleGuestAccess(private val content: List<GuestContent>) : GuestAccessRepository {
     override suspend fun setting(): Result<GuestSetting> = Result.Success(GuestSetting(enabled = true, content))
-
-    companion object {
-        /** The key of the fixture records of the template screen. */
-        const val SAMPLE_RECORDS = "sample.records"
-    }
 }

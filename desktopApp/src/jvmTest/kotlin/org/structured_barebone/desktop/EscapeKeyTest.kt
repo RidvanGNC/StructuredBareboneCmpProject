@@ -47,15 +47,15 @@ class EscapeKeyTest {
         AppFeature(
             FeatureModule("base", "1.0.0"),
             pages = listOf(
-                page<Screen.Template> { _, navigator ->
+                page<Screen.Home> { _, navigator ->
                     LaunchedEffect(Unit) {
                         // Opens the sub page once; after the return the list stays.
-                        if (shown.isEmpty()) navigator.open(Screen.SampleRecord(1)) else shown = "list"
+                        if (shown.isEmpty()) navigator.open(Screen.Profile) else shown = "list"
                     }
                 },
-                page<Screen.SampleRecord> { _, _ -> LaunchedEffect(Unit) { shown = "record" } },
+                page<Screen.Profile> { _, _ -> LaunchedEffect(Unit) { shown = "sub page" } },
             ),
-            startPage = Screen.Template,
+            startPage = Screen.Home,
         ),
     )
 
@@ -75,7 +75,7 @@ class EscapeKeyTest {
     }
 
     @Test
-    fun escape_returns_from_a_sub_page() = escapeReturnsFrom("record") {
+    fun escape_returns_from_a_sub_page() = escapeReturnsFrom("sub page") {
         SetupNavGraph(features, FeatureAccess(FeatureRegistry(features.modules)))
     }
 
@@ -95,11 +95,11 @@ class EscapeKeyTest {
             AppFeature(
                 FeatureModule("base", "1.0.0"),
                 pages = listOf(
-                    page<Screen.Template>(guestContent = FeatureAccess.OPEN_TO_GUESTS) { _, navigator ->
+                    page<Screen.Home>(guestContent = FeatureAccess.OPEN_TO_GUESTS) { _, navigator ->
                         LaunchedEffect(Unit) { if (shown.isEmpty()) navigator.signIn() else shown = "list" }
                     },
                 ),
-                startPage = Screen.Template,
+                startPage = Screen.Home,
             ),
         )
 

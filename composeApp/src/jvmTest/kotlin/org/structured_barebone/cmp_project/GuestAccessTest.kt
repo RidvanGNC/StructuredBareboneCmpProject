@@ -60,6 +60,7 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AccountMode
@@ -72,6 +73,8 @@ import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.BaseRepository
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
+import org.structured_barebone.data.model.GuestContent
+import org.structured_barebone.data.model.GuestLevel
 import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppFeatures
@@ -317,7 +320,7 @@ class GuestAccessTest {
         runDesktopComposeUiTest(width = 420, height = 800) {
             start()
             show()
-            waitForText("Operations Workspace")
+            waitForHome()
             assertEquals(listOf("Home", "Refresh", "Profile"), menuLabels())
             onAllNodesWithText("Only with an account").assertCountEquals(0)
 
@@ -395,7 +398,7 @@ class GuestAccessTest {
     fun a_sign_in_can_continue_at_another_page() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         menuEntry("Refresh").performClick()
         waitForText("Item 3")
         onNodeWithText("Item 3").performClick()
@@ -420,7 +423,7 @@ class GuestAccessTest {
     fun a_restarted_process_returns_to_the_open_sign_in_and_to_the_page_below() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         menuEntry("Refresh").performClick()
         waitForText("Item 3")
         onNodeWithText("Item 3").performClick()
@@ -445,7 +448,7 @@ class GuestAccessTest {
     fun a_second_request_to_sign_in_replaces_the_first() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         runOnIdle { shell.signIn() }
         waitForText("Password")
         runOnIdle { shell.signIn(continueAt = OrdersPage) }
@@ -454,7 +457,7 @@ class GuestAccessTest {
         waitForText("My orders")
 
         runOnIdle { shell.back() }
-        waitForText("Operations Workspace")
+        waitForHome()
         onAllNodesWithText("Password").assertCountEquals(0)
     }
 
@@ -472,7 +475,7 @@ class GuestAccessTest {
     fun after_a_sign_out_the_next_guest_and_user_find_nothing_of_the_previous_one() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         menuEntry("Refresh").performClick()
         waitForText("Item 3")
         onNodeWithText("Item 3").performClick()
@@ -484,7 +487,7 @@ class GuestAccessTest {
 
         runOnIdle { koin<SessionManager>().signOut() }
 
-        waitForText("Operations Workspace")
+        waitForHome()
         onAllNodesWithText("My orders").assertCountEquals(0)
         assertEquals(listOf("Home", "Refresh", "Profile"), menuLabels())
         menuEntry("Refresh").performClick()
@@ -504,7 +507,7 @@ class GuestAccessTest {
     fun the_profile_page_offers_a_guest_the_sign_in_language_and_appearance() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         menuEntry("Profile").performClick()
 
         waitForText("You are not signed in.")
@@ -555,7 +558,7 @@ class GuestAccessTest {
         start()
         show()
 
-        waitForText("Operations Workspace")
+        waitForHome()
         assertEquals(listOf("Home", "Profile"), menuLabels())
         onAllNodesWithText("Go to orders").assertCountEquals(0)
     }
@@ -567,7 +570,7 @@ class GuestAccessTest {
 
         waitForText("Email")
         signInAs("first")
-        waitForText("Operations Workspace")
+        waitForHome()
         onAllNodesWithText("Cancel").assertCountEquals(0)
         assertEquals(0, requests.count { it.startsWith("/guest-access") })
     }
@@ -577,7 +580,7 @@ class GuestAccessTest {
     fun a_start_page_that_needs_an_account_waits_for_the_next_start() = runDesktopComposeUiTest(width = 420, height = 800) {
         start(feature = catalog.copy(startPage = OrdersPage))
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         menuEntry("Refresh").performClick()
         waitForText("Item 3")
         onNodeWithText("Item 3").performClick()
@@ -598,7 +601,7 @@ class GuestAccessTest {
         permissions = "[]"
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         openEndOfItems()
         clickButton("Sign in")
         signInAs("first")
@@ -616,7 +619,7 @@ class GuestAccessTest {
     fun a_rejected_guest_reads_nothing_about_an_expired_session() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         refusesGuests = true
         menuEntry("Refresh").performClick()
 
@@ -635,7 +638,7 @@ class GuestAccessTest {
         runBlocking { koin<TokenProvider>().save("a", "a") }
         show()
 
-        waitForText("Operations Workspace")
+        waitForHome()
         waitUntil(timeoutMillis = 5_000) { menuLabels() == listOf("Home", "Refresh", "Profile") }
     }
 
@@ -662,25 +665,35 @@ class GuestAccessTest {
     }
 
     @Test
-    fun the_local_mode_has_a_guest_who_sees_forty_sample_records() = runDesktopComposeUiTest(width = 420, height = 800) {
-        start(AppConfig(accountMode = AccountMode.OPTIONAL, debugBuild = true))
+    fun the_local_mode_has_a_guest_who_sees_what_the_features_open() = runDesktopComposeUiTest(width = 420, height = 800) {
+        val local = AppConfig(accountMode = AccountMode.OPTIONAL, debugBuild = true)
+        val open = module { single(named("items")) { GuestContent(ITEMS, GuestLevel.PREVIEW, maxRecords = 40) } }
+        start(local, catalog.copy(module = catalog.module.copy(koinModules = catalog.module.koinModules + open)))
         show()
-        waitForText("Operations Workspace")
-        onNodeWithText("Sample records").performClick()
-        waitForText("Sample record 1000")
-        waitUntil(timeoutMillis = 10_000) {
-            runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sign in to see more.")) }.isSuccess
-        }
-        onNodeWithText("Sample record 961").assertIsDisplayed()
+        waitForHome()
+        assertEquals(listOf("Home", "Refresh", "Profile"), menuLabels())
+        assertEquals(40, koin<GuestAccess>().preview(ITEMS)?.maxRecords)
+        onNodeWithText("Go to orders").assertExists()
+        onAllNodesWithText("Only with an account").assertCountEquals(0)
 
+        menuEntry("Profile").performClick()
         clickButton("Sign in")
         waitForText("Sample accounts")
         onNodeWithText("member@example.test").performClick()
         clickButton("Sign in")
 
-        waitUntil(timeoutMillis = 10_000) {
-            runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sample record 950")) }.isSuccess
-        }
+        waitForText("Sample Member")
+        menuEntry("Profile").assertIsSelected()
         assertEquals(emptyList(), requests.toList())
+    }
+
+    @Test
+    fun the_local_mode_opens_nothing_by_itself() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig(accountMode = AccountMode.OPTIONAL, debugBuild = true))
+        show()
+
+        waitForHome()
+        assertEquals(listOf("Home", "Profile"), menuLabels())
+        onNodeWithText("There is nothing here yet.").assertExists()
     }
 }

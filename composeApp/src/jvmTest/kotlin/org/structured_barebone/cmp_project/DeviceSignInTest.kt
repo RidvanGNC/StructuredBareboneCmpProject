@@ -174,7 +174,7 @@ class DeviceSignInTest {
         waitForText("Pair this device")
         onAllNodesWithText("Email").assertCountEquals(0)
         onNodeWithText("Pair this device").performClick()
-        waitForText("Operations Workspace")
+        waitForHome()
     }
 
     private fun load() = runBlocking { runCatching { KoinPlatform.getKoin().get<HttpClient>().get(config.url("/notes")) } }

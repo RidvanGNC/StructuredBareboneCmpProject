@@ -1,5 +1,6 @@
 package org.structured_barebone.cmp_project
 
+import org.structured_barebone.feature.FeatureAccess.Companion.OPEN_TO_GUESTS
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,6 +104,36 @@ class ModuleRulesTest {
             setOf("androidApp/src/main", "composeApp/src/iosMain", "desktopApp/src/jvmMain"),
             callers("startApp").toSet(),
         )
+    }
+
+    /**
+     * The samples are removable: the app is the only one that installs them. This holds for test sources too, and also
+     * without the samples. Developer tools may name them.
+     */
+    @Test
+    fun only_the_app_knows_the_samples() {
+        val sampleReference = Regex("""packages[:.]sample\b""")
+        val references = root.walkTopDown()
+            .onEnter { it.name !in IGNORED_DIRECTORIES && relative(it) !in setOf("packages/sample", "tools") }
+            .filter { it.isFile && it.extension in setOf("kt", "kts", "swift") }
+            .filter { sampleReference.containsMatchIn(it.readText()) }
+            .map { relative(it) }
+            .toSet()
+
+        val installation = setOf(
+            "settings.gradle.kts",
+            "composeApp/build.gradle.kts",
+            "composeApp/src/commonMain/kotlin/org/structured_barebone/cmp_project/InstalledFeatures.kt",
+        )
+        assertEquals(emptySet(), references - installation, "The samples could not be removed any more")
+    }
+
+    @Test
+    fun the_base_names_no_permission_and_no_guest_content() {
+        val parts = baseFeature.pages + baseFeature.menu + baseFeature.slots
+
+        assertEquals(emptyList(), parts.flatMap { it.permissions })
+        assertEquals(setOf(OPEN_TO_GUESTS), parts.mapNotNull { it.guestContent }.toSet())
     }
 
     /** Koin definitions live in the `di` module and in optional packages (`packages/<name>/.../di`). */

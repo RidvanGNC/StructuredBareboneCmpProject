@@ -10,12 +10,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed class Screen {
     @Serializable
-    data object Template : Screen()
+    data object Home : Screen()
 
     @Serializable
     data object Profile : Screen()
-
-    /** One fixture record: the example of a page with a parameter. */
-    @Serializable
-    data class SampleRecord(val id: Int) : Screen()
 }

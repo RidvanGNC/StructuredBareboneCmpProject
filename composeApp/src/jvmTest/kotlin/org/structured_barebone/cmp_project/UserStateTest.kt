@@ -132,13 +132,13 @@ class UserStateTest {
         onNodeWithText("Email").performTextInput("user@example.test")
         onNodeWithText("Password").performTextInput("secret")
         onNode(hasText("Sign in") and hasClickAction()).performClick()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         repeat(2) {
             onNode(hasText("Profile") and hasClickAction()).performClick()
             waitForText("user@example.test")
             onNode(hasText("Home") and hasClickAction()).performClick()
-            waitForText("Operations Workspace")
+            waitForHome()
         }
         assertEquals(1, requests.count { it == "me" })
 

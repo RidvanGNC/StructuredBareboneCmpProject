@@ -38,7 +38,8 @@ Gradle için JDK 17+ gerekir.
 ## Demo
 
 Uygulama; paketler, çalışma alanı metrikleri ve aktivite içeren bir **Operations Workspace**
-fixture’ı gösterir. Bu içerik canlı tenant entegrasyonu değildir; backend bağlanmadan önce aşağıdaki
+fixture’ı gösterir. Bu içerik canlı tenant entegrasyonu değildir. Bütün örnekler tek modüldedir:
+[`packages/sample`](../../packages/sample/README.md). Nasıl çıkarılacağı o rehberdedir; uygulama ve testler onsuz da çalışır. Backend bağlanmadan önce aşağıdaki
 karar rehberleri okunmalıdır. Demo ekranlarında İngilizce ve Türkçe arasında geçiş yapılabilir;
 seçim cihazda saklanır (mimari kararlardaki yerelleştirme bölümüne bakın).
 
