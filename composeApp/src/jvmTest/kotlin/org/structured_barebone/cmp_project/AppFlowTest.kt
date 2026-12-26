@@ -131,6 +131,23 @@ class AppFlowTest {
     }
 
     @Test
+    fun every_window_width_has_its_own_layout() {
+        listOf(420 to "compact", 700 to "medium", 1300 to "expanded").forEach { (width, name) ->
+            runDesktopComposeUiTest(width = width, height = 800) {
+                start(AppConfig())
+                show()
+                waitForText("Operations Workspace")
+
+                val menuEntry = onNode(hasText("Profile") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+                if (width == 420) assertTrue(menuEntry.top > 700, "Phones have a bottom bar") else assertTrue(menuEntry.right < 100, "Wider windows have a side rail")
+                shot("home-$name")
+            }
+            tearDown()
+            setUp()
+        }
+    }
+
+    @Test
     fun sign_in_then_navigate_then_sign_out() = runDesktopComposeUiTest(width = 420, height = 800) {
         start(AppConfig("https://api.test"))
         show()

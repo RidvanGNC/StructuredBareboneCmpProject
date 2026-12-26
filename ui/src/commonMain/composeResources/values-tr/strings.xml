@@ -1,4 +1,5 @@
 <resources>
+    <string name="action_back">Geri</string>
     <string name="action_retry">Tekrar dene</string>
     <string name="action_cancel">Vazgeç</string>
     <string name="action_dismiss">Kapat</string>

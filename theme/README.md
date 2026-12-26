@@ -23,3 +23,15 @@ module; `fontFamily` is composable so that it can load it.
 
 On Android the icons of the status and navigation bar follow the theme chosen in the app. On iOS the status bar
 still follows the theme of the device.
+
+## Window widths
+
+| Class | Width | Layout |
+|---|---|---|
+| `Compact` | below 600 | bottom bar, one pane |
+| `Medium` | 600 to 839 | side rail, one pane |
+| `Expanded` | 840 and more | side rail, list and detail side by side (`LayoutSize.showsTwoPanes`) |
+
+The web base has one breakpoint, 640. The difference is deliberate: Compose follows the Material window classes.
+Content is limited to `AppLayout.contentMaxWidth` (text and settings), `formMaxWidth` or `wideContentMaxWidth`
+(grids and dashboards).
