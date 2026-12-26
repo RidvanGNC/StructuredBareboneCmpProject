@@ -66,8 +66,13 @@ class FeatureRegistry(
         modules.firstOrNull { it.id == moduleId }?.featureIds.orEmpty().filter { policy.isVisible(moduleId, it) }
 
     /** Modules that are infrastructure or offer at least one visible feature. */
-    fun activeModules(): List<FeatureModule> =
-        modules.filter { it.featureIds.isEmpty() || visibleFeatureIds(it.id).isNotEmpty() }
+    fun activeModules(): List<FeatureModule> = modules.filter { isActive(it.id) }
+
+    /** See [activeModules]; false for a module that is not installed. */
+    fun isActive(moduleId: String): Boolean {
+        val module = modules.firstOrNull { it.id == moduleId } ?: return false
+        return module.featureIds.isEmpty() || visibleFeatureIds(moduleId).isNotEmpty()
+    }
 
     suspend fun start() = runHooks("onStartup") { it.onStartup }
 

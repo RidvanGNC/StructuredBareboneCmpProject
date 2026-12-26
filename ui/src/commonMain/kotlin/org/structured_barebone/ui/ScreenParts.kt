@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,6 +39,9 @@ import org.structured_barebone.ui.resources.Res
 import org.structured_barebone.ui.resources.action_back
 import org.structured_barebone.ui.resources.action_retry
 import org.structured_barebone.ui.resources.ic_back
+
+/** Actions of the app itself that every [ScreenHeader] shows after its own; provided by the navigation. */
+val LocalHeaderActions = staticCompositionLocalOf<@Composable () -> Unit> { {} }
 
 /**
  * Title bar of a screen.
@@ -62,7 +66,10 @@ fun ScreenHeader(
                 }
             }
         },
-        actions = actions,
+        actions = {
+            actions()
+            LocalHeaderActions.current()
+        },
     )
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import org.structured_barebone.theme.AppLayout
@@ -16,7 +17,7 @@ import org.structured_barebone.theme.showsTwoPanes
 
 /**
  * A list with its detail: side by side where both fit ([showsTwoPanes]), otherwise one at a time. The list keeps
- * its scroll position while the detail covers it.
+ * its scroll position while the detail covers it. Beside each other only the list shows the [LocalHeaderActions].
  *
  * @param showDetail whether an entry is open. Without one, two panes still show [detail], which then tells the
  * user to choose an entry. In one pane the detail needs a way back: `ScreenHeader(onBack = ...)`.
@@ -37,7 +38,13 @@ fun ListDetailLayout(
             }
         }
         if (twoPanes) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        if (twoPanes || showDetail) Box(modifier = Modifier.weight(1f)) { detail() }
+        if (twoPanes || showDetail) {
+            Box(modifier = Modifier.weight(1f)) {
+                // One call for both cases, so the detail keeps its state when the window is resized.
+                val headerActions: @Composable () -> Unit = if (twoPanes) ({}) else LocalHeaderActions.current
+                CompositionLocalProvider(LocalHeaderActions provides headerActions, detail)
+            }
+        }
     }
 }
 

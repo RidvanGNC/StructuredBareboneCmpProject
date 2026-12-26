@@ -5,10 +5,11 @@ application, `desktopApp` owns the desktop window and `iosApp` owns the native i
 
 `App()` is the app shell: theme and language (changing the language rebuilds the UI but keeps the
 current screen and what was entered), the update gate (HTTP 426 blocks the app), the sign-in gate and the message strip, around
-the navigation. Pass `featureDestinations` for compiled-in feature screens. The tests in `src/jvmTest`
+the navigation. Every host starts the shared code with `startApp`, which takes its features from
+`InstalledFeatures.kt`; `App()` shows the pages of the same value (see `navigation/README.md`). The tests in `src/jvmTest`
 check the structure (`ModuleRulesTest`), the localization and style rules, and drive the shell with a
 fake backend (`AppFlowTest`, which also writes screenshots to `build/ui-shots`; `SessionLifecycleTest` for hooks and
-sign-out steps with the real Koin modules).
+sign-out steps with the real Koin modules; `FeaturePagesTest` for an example feature, sub pages and the way back).
 
 The back stack, the view models and the saved state of the screens belong to `Session.scopeId`: they are dropped
 when it changes (sign-out, another user) and kept while it stays the same. View models requested in `App()` itself,

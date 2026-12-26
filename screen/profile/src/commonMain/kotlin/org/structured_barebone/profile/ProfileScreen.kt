@@ -40,9 +40,10 @@ import org.structured_barebone.viewmodel.ProfileViewModel
  * Account, appearance and language settings in grouped lists.
  *
  * @param onSignOut called after the user confirmed signing out; the app shell owns the session.
+ * @param sections more sections above the sign-out row; the app fills it with the profile sections of the features.
  */
 @Composable
-fun ProfileScreen(onSignOut: () -> Unit) {
+fun ProfileScreen(onSignOut: () -> Unit, sections: @Composable () -> Unit = {}) {
     val profileViewModel: ProfileViewModel = koinViewModel()
     val appearanceViewModel: AppearanceViewModel = koinViewModel()
     val languageViewModel: LanguageViewModel = koinViewModel()
@@ -95,6 +96,8 @@ fun ProfileScreen(onSignOut: () -> Unit) {
                     )
                 }
             }
+
+            sections()
 
             if (profileState is ProfileViewModel.UiState.Success) {
                 SectionCard {

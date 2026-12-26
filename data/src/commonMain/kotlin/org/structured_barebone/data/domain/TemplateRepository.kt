@@ -10,4 +10,7 @@ interface TemplateRepository {
 
     /** One page of the fixture records, paged by cursor like the backend's list endpoints. */
     suspend fun records(query: SampleRecordQuery, cursor: String?): Result<Page<SampleRecord>>
+
+    /** One fixture record; `NOT_FOUND` when there is none with this id. */
+    suspend fun record(id: Int): Result<SampleRecord>
 }

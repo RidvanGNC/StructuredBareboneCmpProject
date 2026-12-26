@@ -12,7 +12,7 @@ feature registry (`:feature`): it shows only compiled-in features the server ena
 4. Which audit, cache, background-job, and data-isolation guarantees apply?
 
 Integrate only after these answers are documented. `tenantPackageModule` also registers that policy as the `FeatureVisibilityPolicy`, so the base registry hides
-features the server did not enable. Add `tenantPackageModule` during the host's Koin
-initialization; do not add this module to the template's default `composeApp` dependency graph.
+features the server did not enable. A tenant-aware product adds `tenantPackageModule` to `installedFeatures` as the Koin
+module of an `AppFeature`; do not add this module to the template's default `composeApp` dependency graph.
 
 See `../../docs/tenant-architecture.md` for the trust boundary and backend checklist.

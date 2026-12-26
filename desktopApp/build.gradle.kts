@@ -64,7 +64,6 @@ kotlin {
             // Provides Dispatchers.Main on the JVM (viewModelScope); without it the desktop app crashes on start.
             implementation(libs.kotlinx.coroutines.swing)
             implementation(project(":composeApp"))
-            implementation(project(":di"))
             implementation(project(":data"))
             implementation(libs.koin.core)
             implementation(libs.multiplatform.settings)
@@ -72,6 +71,10 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.multiplatform.settings.test)
+            // EscapeKeyTest shows the navigation in a window of its own.
+            implementation(libs.navigation.compose)
+            implementation(project(":shared"))
+            implementation(project(":theme"))
         }
     }
 }

@@ -31,6 +31,7 @@ import org.structured_barebone.data.implementation.AuthRepositoryImpl
 import org.structured_barebone.data.implementation.LanguageRepositoryImpl
 import org.structured_barebone.data.implementation.TemplateRepositoryImpl
 import org.structured_barebone.feature.AllFeaturesVisible
+import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.feature.FeatureRegistry
 import org.structured_barebone.feature.FeatureVisibilityPolicy
@@ -39,6 +40,7 @@ import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.viewmodel.LoginViewModel
 import org.structured_barebone.viewmodel.ProfileViewModel
+import org.structured_barebone.viewmodel.SampleRecordViewModel
 import org.structured_barebone.viewmodel.SessionViewModel
 import org.structured_barebone.viewmodel.TemplateViewModel
 
@@ -65,6 +67,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single { UpdateGate() }
     single { AppMessages() }
     single { FeatureRegistry(features, getOrNull<FeatureVisibilityPolicy>() ?: AllFeaturesVisible) }
+    single { FeatureAccess(get(), getOrNull()) }
     single<TokenProvider> { TokenStorage(get(), get()) }
     single<HttpClient> {
         createHttpClient(
@@ -89,6 +92,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single<LanguageRepository> { LanguageRepositoryImpl(get()) }
     single<AppearanceRepository> { AppearanceRepositoryImpl(get()) }
     factory { TemplateViewModel(get()) }
+    factory { (id: Int) -> SampleRecordViewModel(id, get()) }
     factory { LanguageViewModel(get()) }
     factory { AppearanceViewModel(get()) }
     factory { LoginViewModel(get()) }

@@ -26,13 +26,17 @@ This avoids remote-code loading and keeps mobile-store delivery rules intact.
 
 ### KMP
 
-Add `implementation(project(":packages:tenant"))` only in a tenant-aware app, then register the
-module while initializing Koin:
+Add `implementation(project(":packages:tenant"))` only in a tenant-aware app, then add it to
+`installedFeatures` (`composeApp/.../InstalledFeatures.kt`), so that all three apps get it:
 
 ```kotlin
-initKoin {
-    modules(tenantPackageModule(TenantPackageConfig(apiBaseUrl = "https://api.example.com")))
-}
+val tenantFeature = AppFeature(
+    FeatureModule(
+        id = "tenant",
+        version = "1.0.0",
+        koinModules = listOf(tenantPackageModule(TenantPackageConfig(apiBaseUrl = "https://api.example.com"))),
+    ),
+)
 ```
 
 Presentation code obtains `TenantSessionStore`, launches `refresh()` in its lifecycle-owned scope,

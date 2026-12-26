@@ -34,8 +34,9 @@ import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
-import org.structured_barebone.di.initKoin
 import org.structured_barebone.feature.FeatureModule
+import org.structured_barebone.navigation.AppFeature
+import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.AppMessages
 import java.util.Collections
@@ -46,7 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Hooks and sign-out steps of feature modules, driven through the real Koin start-up ([initKoin]) and the real
+ * Hooks and sign-out steps of feature modules, driven through the real start-up ([startApp]) and the real
  * app shell; only the network, the preferences and the secure store are replaced.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -70,7 +71,7 @@ class SessionLifecycleTest {
     private val settings = MapSettings()
     private val secureStore = InMemorySecureKeyStore()
 
-    private fun start(features: List<FeatureModule> = emptyList()) = initKoin(config, features) {
+    private fun start(modules: List<FeatureModule> = emptyList()) = startApp(config, AppFeatures(baseFeature, modules.map { AppFeature(it) })) {
         modules(
             module {
                 single<Settings> { settings }

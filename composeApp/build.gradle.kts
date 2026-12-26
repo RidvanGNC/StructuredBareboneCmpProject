@@ -2,6 +2,7 @@ plugins {
     id("kmp-library")
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinx.serialization)
 }
 
 kotlin {
@@ -31,7 +32,10 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.navigation.compose)
             //Project
-            implementation(project(path = ":navigation"))
+            // Part of the signature of startApp, which the hosts call.
+            api(project(path = ":navigation"))
+            implementation(project(path = ":screen:template"))
+            implementation(project(path = ":screen:profile"))
             implementation(project(path = ":di"))
             implementation(project(path = ":data"))
             implementation(project(path = ":feature"))

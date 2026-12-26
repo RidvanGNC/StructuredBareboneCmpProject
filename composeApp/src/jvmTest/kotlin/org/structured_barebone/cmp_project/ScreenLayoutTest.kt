@@ -1,13 +1,18 @@
 package org.structured_barebone.cmp_project
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -32,6 +37,7 @@ import org.structured_barebone.theme.showsTwoPanes
 import org.structured_barebone.ui.AppTextField
 import org.structured_barebone.ui.ListDetailLayout
 import org.structured_barebone.ui.ListRow
+import org.structured_barebone.ui.LocalHeaderActions
 import org.structured_barebone.ui.ScreenBody
 import org.structured_barebone.ui.ScreenHeader
 import kotlin.test.Test
@@ -137,6 +143,41 @@ class ScreenLayoutTest {
                 }
                 assertEquals(before, onNodeWithText("Entry 30").fetchSemanticsNode().boundsInRoot, "The list keeps its position")
             }
+        }
+    }
+
+    @Test
+    fun two_panes_show_the_actions_of_the_app_once() = runDesktopComposeUiTest(width = 1000, height = 400) {
+        setContent {
+            AppTheme {
+                CompositionLocalProvider(LocalHeaderActions provides { Text("App action") }) {
+                    ListDetailLayout(showDetail = true, list = { ScreenHeader("List") }, detail = { ScreenHeader("Detail") })
+                }
+            }
+        }
+
+        onNodeWithText("Detail").assertIsDisplayed()
+        onNodeWithText("App action").assertIsDisplayed()
+    }
+
+    @Test
+    fun the_detail_keeps_what_was_entered_when_the_window_is_resized() = runDesktopComposeUiTest(width = 1000, height = 400) {
+        var width by mutableStateOf(700.dp)
+        setContent {
+            Box(modifier = Modifier.width(width)) {
+                AppTheme {
+                    ListDetailLayout(showDetail = true, list = {}, detail = {
+                        var note by rememberSaveable { mutableStateOf("empty") }
+                        Text(note, modifier = Modifier.clickable { note = "typed" })
+                    })
+                }
+            }
+        }
+        onNodeWithText("empty").performClick()
+
+        listOf(1000.dp, 700.dp).forEach {
+            width = it
+            onNodeWithText("typed").assertIsDisplayed()
         }
     }
 

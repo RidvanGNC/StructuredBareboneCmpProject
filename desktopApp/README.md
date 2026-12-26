@@ -20,6 +20,8 @@ The build writes what the app has to know into `desktop/app.properties` inside t
 The window opens where it was closed. When that place is on a screen that is no longer connected, or its title bar
 cannot be reached, it opens centred on the primary screen (`openingBounds`, tested by `:desktopApp:jvmTest`).
 
+Escape goes back from a sub page, like its back button (`EscapeKeyTest`, which needs a display).
+
 ## Data on the computer
 
 Desktop systems do not separate the data of two apps, so the token folder (`%APPDATA%\<applicationId>`) and the
