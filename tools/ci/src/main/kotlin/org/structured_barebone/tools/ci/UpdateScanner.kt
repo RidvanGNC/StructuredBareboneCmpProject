@@ -37,7 +37,30 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
         return ScanResult(sources.parallelMap { it() }.flatten().sortedWith(compareBy({ it.kind }, { it.name })), skipped.sorted())
     }
 
-    private fun evaluate(
+    /** One dependency with what its registries say. */
+    private inner class Subject(
+        val kind: Kind,
+        val name: String,
+        val current: Version,
+        val versions: List<Version>,
+        val vulnerable: Set<String>,
+        val published: (Version) -> Instant?,
+        val license: (Version) -> String?,
+    ) {
+        fun decide(missing: (Version) -> String? = { null }): List<Choice> =
+            UpdatePolicy.decide(current, versions, { it.text.removePrefix("v") in vulnerable }, published, now, missing).map { choice ->
+                val before = license(current)
+                val after = choice.target?.let(license)
+                val changed = choice.decision == Decision.APPLY && before != null && after != null && before != after
+                if (changed) choice.copy(decision = Decision.DECISION, reason = "license changed: $before -> $after") else choice
+            }
+
+        fun candidates(choices: List<Choice> = decide()) =
+            choices.map { Candidate(kind, name, current.text, it.target?.text, it.decision, it.reason, it.security) }
+    }
+
+    /** Null, and a line in the report, when [currentText] cannot be compared. */
+    private fun subject(
         kind: Kind,
         name: String,
         currentText: String,
@@ -45,49 +68,44 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
         osv: List<Pair<String, String>>,
         published: (Version) -> Instant?,
         license: (Version) -> String? = { null },
-    ): List<Candidate> {
+    ): Subject? {
         val current = Version.parse(currentText)
         if (current == null || !current.isStable) {
             skipped += "$name $currentText: not a single stable version"
-            return emptyList()
+            return null
         }
         val versions = available.filter { it.isStable && it > current } + current
         val vulnerable = Osv.query(osv.flatMap { (ecosystem, pkg) -> versions.map { PackageVersion(ecosystem, pkg, it.text.removePrefix("v")) } })
             .keys.map { it.version }.toSet()
-        return UpdatePolicy.decide(current, versions, { it.text.removePrefix("v") in vulnerable }, published, now).map { choice ->
-            val before = license(current)
-            val after = choice.target?.let(license)
-            val changed = choice.decision == Decision.APPLY && before != null && after != null && before != after
-            Candidate(
-                kind, name, currentText, choice.target?.text,
-                if (changed) Decision.DECISION else choice.decision,
-                if (changed) "license changed: $before -> $after" else choice.reason,
-                choice.security,
-            )
-        }
+        return Subject(kind, name, current, versions, vulnerable, published, license)
     }
 
     private fun gradle(): List<Candidate> {
         val (versions, inline) = DependencyFiles.readCatalog(File(root, CATALOG).readText())
         inline.forEach { skipped += "$it: no version.ref in the catalog" }
-        return versions.parallelMap { entry ->
-            if (entry.modules.isEmpty()) {
-                skipped += "${entry.key} ${entry.version}: no module uses this version"
-                emptyList()
-            } else {
-                val repositories = entry.modules.associateWith { MavenSource.repository(it) }
-                // A shared version moves only to a release every one of its modules has.
-                val available = entry.modules.map { MavenSource.versions(repositories.getValue(it), it).toSet() }
-                    .reduce { a, b -> a intersect b }.toList()
-                val first = entry.modules.first()
-                evaluate(
-                    Kind.GRADLE, entry.key, entry.version, available,
-                    entry.modules.filterNot { it.plugin }.map { "Maven" to it.coordinate },
-                    published = { MavenSource.published(repositories.getValue(first), first, it) },
-                    license = { MavenSource.license(repositories.getValue(first), first, it) },
-                )
-            }
-        }.flatten()
+        val (used, unused) = versions.partition { it.modules.isNotEmpty() }
+        unused.forEach { skipped += "${it.key} ${it.version}: no module uses this version" }
+        val repositories = used.flatMap { it.modules }.distinct().parallelMap { it to MavenSource.repository(it) }.toMap()
+        val subjects = used.parallelMap { entry ->
+            // A shared version moves only to a release every one of its modules has.
+            val available = entry.modules.map { MavenSource.versions(repositories.getValue(it), it).toSet() }
+                .reduce { a, b -> a intersect b }.toList()
+            val first = entry.modules.first()
+            subject(
+                Kind.GRADLE, entry.key, entry.version, available,
+                entry.modules.filterNot { it.plugin }.map { "Maven" to it.coordinate },
+                published = { MavenSource.published(repositories.getValue(first), first, it) },
+                license = { MavenSource.license(repositories.getValue(first), first, it) },
+            )
+        }.filterNotNull().associateBy { it.name }
+
+        val comparable = used.filter { it.key in subjects }.associateBy { it.key }
+        val known = mutableMapOf<Pair<String, Version>, Map<String, Version>>()
+        fun needs(name: String, release: Version) = known.getOrPut(name to release) {
+            DependencyFiles.neededVersions(comparable.getValue(name), comparable.values) { MavenSource.pom(repositories.getValue(it), it, release) }
+        }
+        return UpdatePolicy.decideTogether(subjects.mapValues { it.value.current }, ::needs) { name, missing -> subjects.getValue(name).decide(missing) }
+            .flatMap { (name, choices) -> subjects.getValue(name).candidates(choices) }
     }
 
     private fun wrapper(): List<Candidate> {
@@ -98,10 +116,10 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
             .mapNotNull { release -> Version.parse(release.text("version").orEmpty())?.let { it to release.text("buildTime").orEmpty() } }
             .toMap()
         val format = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-        return evaluate(
+        return subject(
             Kind.WRAPPER, "gradle", current, releases.keys.toList(), listOf("Maven" to "org.gradle:gradle-core"),
             published = { LocalDateTime.parse(releases.getValue(it).take(14), format).toInstant(ZoneOffset.UTC) },
-        )
+        )?.candidates().orEmpty()
     }
 
     private fun actions(): List<Candidate> {
@@ -114,13 +132,13 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
                 skipped += "${action.repository} ${action.sha.take(8)}: no release tag points at this commit"
                 emptyList()
             } else {
-                evaluate(
+                subject(
                     Kind.ACTION, action.repository, current.text, tags.keys.toList(), listOf("GitHub Actions" to action.repository),
                     published = { tag ->
                         Http.get("https://api.github.com/repos/${action.repository}/releases/tags/${tag.text}")
                             ?.let { Json.parseToJsonElement(it).jsonObject.text("published_at") }?.let(Instant::parse)
                     },
-                ).map { it.copy(currentSha = action.sha, targetSha = it.target?.let { text -> tags.getValue(Version.parse(text)!!) }) }
+                )?.candidates().orEmpty().map { it.copy(currentSha = action.sha, targetSha = it.target?.let { text -> tags.getValue(Version.parse(text)!!) }) }
             }
         }.flatten()
     }
@@ -188,9 +206,11 @@ object MavenSource {
     fun published(repository: String, module: CatalogModule, version: Version): Instant? = Http.lastModified(pomUrl(repository, module, version))
 
     fun license(repository: String, module: CatalogModule, version: Version): String? {
-        val licenses = Http.get(pomUrl(repository, module, version))?.let { Regex("(?s)<licenses>(.*?)</licenses>").find(it) } ?: return null
+        val licenses = pom(repository, module, version)?.let { Regex("(?s)<licenses>(.*?)</licenses>").find(it) } ?: return null
         return Regex("<name>([^<]+)</name>").findAll(licenses.groupValues[1]).map { it.groupValues[1].trim() }.sorted().joinToString(" + ").ifEmpty { null }
     }
+
+    fun pom(repository: String, module: CatalogModule, version: Version): String? = Http.get(pomUrl(repository, module, version))
 
     private fun base(repository: String, module: CatalogModule) = "$repository/${module.group.replace('.', '/')}/${module.name}"
     private fun metadataUrl(repository: String, module: CatalogModule) = base(repository, module) + "/maven-metadata.xml"

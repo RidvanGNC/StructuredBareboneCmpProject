@@ -35,6 +35,21 @@ class DependencyFilesTest {
     }
 
     @Test
+    fun aPublishedPomNamesTheVersionsOfOtherCatalogEntries() {
+        val versions = DependencyFiles.readCatalog(catalog).first
+        fun dependency(group: String, name: String, version: String?, scope: String) =
+            "<dependency><groupId>$group</groupId>\n<artifactId>$name</artifactId>${version?.let { "<version>$it</version>" }.orEmpty()}<scope>$scope</scope></dependency>"
+        val poms = mapOf(
+            "ktor-client-core" to dependency("org.x", "json", "3.7.0", "runtime") + dependency("io.ktor", "ktor-client-cio", "9.0.0", "runtime"),
+            "ktor-client-cio" to "<dependencyManagement><dependencies>" + dependency("org.x", "json", "9.0.0", "import") + "</dependencies></dependencyManagement>" +
+                dependency("org.x", "json", "3.10.0", "compile") + dependency("org.x", "json", "9.0.0", "test") +
+                dependency("org.x", "json", null, "runtime") + dependency("org.other", "json", "9.0.0", "runtime"),
+        )
+        val needed = DependencyFiles.neededVersions(versions.first { it.key == "ktor" }, versions) { poms.getValue(it.name) }
+        assertEquals(mapOf("serialization" to "3.10.0"), needed.mapValues { it.value.text })
+    }
+
+    @Test
     fun catalogEditTouchesOneKeyAndKeepsTheLayout() {
         assertEquals(catalog.replace("ktor = \"3.6.1\" #Ktor", "ktor = \"3.7.0\" #Ktor"), DependencyFiles.setCatalogVersion(catalog, "ktor", "3.6.1", "3.7.0"))
         assertFailsWith<IllegalStateException> { DependencyFiles.setCatalogVersion(catalog, "ktor", "9.9.9", "3.7.0") }

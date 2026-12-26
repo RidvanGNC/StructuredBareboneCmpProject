@@ -92,11 +92,14 @@ In `UpdatePolicy.kt`, covered by tests.
 | Highest stable version of the same major, published at least 7 days ago | applied |
 | Newer, but younger than 7 days or without a known date | waits |
 | The installed version has a known vulnerability | the fix is applied without waiting |
+| Built with a newer version of another catalog entry than the run leaves there | waits for that entry; both are applied in one run |
 | New major, changed license, or a fix that exists only in a new major | "decision needed" in the report |
 | Pre-release or a version with a known vulnerability | never proposed |
 | A registry that cannot be read | exit 2, never "up to date" |
 
-Modules that share a catalog version move only to a version all of them have. Vulnerabilities in transitive build tooling are
+Modules that share a catalog version move only to a version all of them have. What a release was built with comes from its
+published POM file: Gradle takes the higher version, so without this rule one update could bring another one along, for
+example Coil a new Compose version. A security fix does not wait for that. Vulnerabilities in transitive build tooling are
 listed in the report but do not make a run red; those in shipped dependencies do when nothing can be sent. Not covered: `compileSdk`/`minSdk`/`targetSdk`, the Java
 version in the workflows, and the runner image in `runner/Dockerfile`.
 
