@@ -17,6 +17,7 @@ class AppProperties(values: Properties) {
     val name: String = values.getProperty("name")
     val version: String = values.getProperty("version")
     val apiBaseUrl: String? = values.getProperty("apiBaseUrl").ifBlank { null }
+    val updateUrl: String? = values.getProperty("updateUrl").ifBlank { null }
     val windowSize: Dimension = parseSize(values.getProperty("windowSize"))
     val windowMinSize: Dimension = parseSize(values.getProperty("windowMinSize"))
 

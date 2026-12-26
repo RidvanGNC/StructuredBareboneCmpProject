@@ -48,6 +48,8 @@ concurrency:
 env:
   # Backend root URL; empty builds the app without sign-in on fixture data. Set it as a repository variable.
   APP_API_BASE_URL: ${{ vars.APP_API_BASE_URL }}
+  # Page the "update required" screen opens (https); empty builds the screen without a button.
+  APP_UPDATE_URL: ${{ vars.APP_UPDATE_URL }}
 
 jobs:
   version:

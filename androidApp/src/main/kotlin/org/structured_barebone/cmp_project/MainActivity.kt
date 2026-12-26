@@ -22,7 +22,7 @@ class StructuredBareboneApplication : Application() {
         super.onCreate()
         AppInfo.version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         AppLog.debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        initKoin(config = AppConfig(BuildConfig.API_BASE_URL.ifBlank { null })) {
+        initKoin(config = AppConfig(BuildConfig.API_BASE_URL.ifBlank { null }, updateUrl = BuildConfig.UPDATE_URL.ifBlank { null })) {
             androidLogger(Level.INFO)
             androidContext(this@StructuredBareboneApplication)
         }

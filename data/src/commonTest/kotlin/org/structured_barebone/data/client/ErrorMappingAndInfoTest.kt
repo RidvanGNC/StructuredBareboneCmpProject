@@ -123,6 +123,14 @@ class ErrorMappingAndInfoTest {
     }
 
     @Test
+    fun the_update_address_must_be_https() {
+        assertEquals("https://example.test/app", AppConfig(updateUrl = "https://example.test/app").updateUrl)
+        for (address in listOf("http://example.test/app", "market://details", "")) {
+            assertFailsWith<IllegalArgumentException> { AppConfig(updateUrl = address) }
+        }
+    }
+
+    @Test
     fun monitor_treats_gateway_errors_as_offline_and_other_answers_as_reachable() = runTest {
         var status = HttpStatusCode.OK
         val engine = MockEngine { respond("", status) }

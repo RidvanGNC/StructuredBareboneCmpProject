@@ -17,6 +17,11 @@ val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL")
     .orElse(providers.gradleProperty("apiBaseUrl"))
     .orElse("")
 
+// Store or download page the "update required" screen opens; https only. Without it the screen has no button.
+val updateUrl = providers.environmentVariable("APP_UPDATE_URL")
+    .orElse(providers.gradleProperty("updateUrl"))
+    .orElse("")
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
@@ -40,6 +45,7 @@ android {
         versionName = appVersionName.get()
         manifestPlaceholders["appLabel"] = brand["productName"] ?: providers.gradleProperty("app.name").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
+        buildConfigField("String", "UPDATE_URL", "\"${updateUrl.get()}\"")
     }
     buildFeatures {
         buildConfig = true

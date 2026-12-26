@@ -21,6 +21,7 @@ change; without it the app uses the defaults in `Configuration/Config.xcconfig` 
 | `PRODUCT_BUNDLE_IDENTIFIER` | the application id with `-` for `_`, which Apple does not allow |
 | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` | bundle version; the app reports it to the server (`AppInfo`) |
 | `APP_API_BASE_URL` | `AppApiBaseUrl` in `Info.plist`; read by `startIosApp()` |
+| `APP_UPDATE_URL` | `AppUpdateUrl` in `Info.plist`; `-PupdateUrl`, the App Store page the "update required" screen opens (https) |
 
 `TEAM_ID` in `Config.xcconfig` is your Apple developer team. `NSAllowsLocalNetworking` in `Info.plist` lets the
 app reach a backend on the local network over plain http; addresses on the internet still need https. Unlike the

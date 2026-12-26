@@ -14,7 +14,7 @@ import platform.Foundation.NSBundle
  */
 fun startIosApp() {
     AppInfo.version = bundleText("CFBundleShortVersionString")
-    initKoin(config = AppConfig(bundleText("AppApiBaseUrl").ifBlank { null }))
+    initKoin(config = AppConfig(bundleText("AppApiBaseUrl").ifBlank { null }, updateUrl = bundleText("AppUpdateUrl").ifBlank { null }))
 }
 
 fun MainViewController() = ComposeUIViewController {

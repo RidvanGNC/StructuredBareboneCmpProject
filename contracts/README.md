@@ -46,6 +46,9 @@ Every request carries `X-Client-Version`. The server answers `426 Upgrade Requir
 is below its configured minimum, also on a refresh; clients then stop and ask the user to update. Development builds
 send `9999.0.0`.
 
+Waiting for the backend (BE-27): it does not check the header yet, so no 426 arrives today. Open is also what a request
+without the header means. It must not count as an old version, because the web base sends none; the backend decides.
+
 ## Retries and idempotency
 
 Clients repeat only idempotent requests (GET, HEAD, OPTIONS, PUT, DELETE) after a gateway error

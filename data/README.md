@@ -20,7 +20,8 @@ single-flight refresh, and a validator that turns failed responses into
 - `TokenRefresher` runs the refresh outside the request that needed it, on a separate client without the token,
   so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
   session is written in `contracts/README.md`.
-- A 426 response opens the `UpdateGate`; the host decides how to present it.
+- A 426 response opens the `UpdateGate`; the app shell shows the update screen, whose button opens
+  `AppConfig.updateUrl`.
 
 ## Records with a version
 
