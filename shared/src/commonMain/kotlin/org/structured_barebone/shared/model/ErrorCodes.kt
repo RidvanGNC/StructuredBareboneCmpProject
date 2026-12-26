@@ -5,6 +5,9 @@ object ErrorCodes {
     /** The email or the password is wrong. The only code that may be shown as such. */
     const val INVALID_CREDENTIALS = "auth.invalid_credentials"
 
+    /** The password is right, but the owner of the email address has not confirmed it yet. */
+    const val EMAIL_NOT_CONFIRMED = "auth.email_not_confirmed"
+
     /** The session is valid but its account no longer exists. */
     const val USER_NOT_FOUND = "identity.user.not_found"
 

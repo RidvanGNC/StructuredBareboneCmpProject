@@ -10,6 +10,7 @@ import org.structured_barebone.shared.format.Money
 import org.structured_barebone.shared.format.ValueFormatter
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.CodedText
+import org.structured_barebone.shared.model.ErrorCodes
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.FormErrors
 import org.structured_barebone.shared.model.TextCodes
@@ -37,6 +38,7 @@ val BaseMessageTexts = MessageTexts(
         TextCodes.DELETED to Res.string.message_deleted,
         TextCodes.FIELD_REQUIRED to Res.string.field_required,
         TextCodes.FIELD_INVALID to Res.string.field_invalid,
+        ErrorCodes.EMAIL_NOT_CONFIRMED to Res.string.error_email_not_confirmed,
         "persistence.duplicate_key" to Res.string.error_duplicate,
     ),
 )

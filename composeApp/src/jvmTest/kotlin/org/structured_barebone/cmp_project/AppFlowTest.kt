@@ -385,6 +385,20 @@ class AppFlowTest {
         shot("login-refused")
     }
 
+    @Test
+    fun an_unconfirmed_address_is_named_as_the_reason() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        auth.rejection = AppError(ErrorKind.FORBIDDEN, code = "auth.email_not_confirmed", status = 403)
+
+        signIn(password = "right but unconfirmed")
+
+        waitForText("This email address has not been confirmed yet. Follow the instructions in the message we sent to it.")
+        onAllNodesWithText("You are not allowed to do this.").assertCountEquals(0)
+        shot("login-unconfirmed")
+    }
+
     @Serializable
     data object NotesPage
 

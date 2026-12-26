@@ -37,6 +37,7 @@
     <string name="message_saved">Saved.</string>
     <string name="message_deleted">Deleted.</string>
     <string name="message_done">Done.</string>
+    <string name="error_email_not_confirmed">This email address has not been confirmed yet. Follow the instructions in the message we sent to it.</string>
     <string name="error_duplicate">A record with this value already exists.</string>
     <string name="time_now">just now</string>
     <plurals name="error_rate_limited_seconds">
