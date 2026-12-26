@@ -48,6 +48,8 @@ concurrency:
 env:
   # Backend root URL; empty builds the app without sign-in on fixture data. Set it as a repository variable.
   APP_API_BASE_URL: ${{ vars.APP_API_BASE_URL }}
+  # none, optional or required; empty means required with a backend.
+  APP_ACCOUNT_MODE: ${{ vars.APP_ACCOUNT_MODE }}
 
 jobs:
   version:

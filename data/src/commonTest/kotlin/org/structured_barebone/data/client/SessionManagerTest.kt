@@ -77,6 +77,29 @@ class SessionManagerTest {
     }
 
     @Test
+    fun with_optional_accounts_the_app_is_open_to_guests_but_not_before_the_clean_up() = runTest {
+        val cleanUp = CompletableDeferred<Unit>()
+        onSessionEnded = { cleanUp.await() }
+        val tokens = InMemoryTokenProvider()
+        val manager = manager(tokens, config = AppConfig("https://api.test", accountMode = AccountMode.OPTIONAL))
+        assertEquals(SessionState.CHECKING, manager.session.value.state)
+
+        manager.start()
+        assertEquals(SessionState.GUEST, manager.session.value.state)
+        assertEquals(listOf("startup"), events, "a guest is nobody who signed in")
+        val guestScope = manager.session.value.scopeId
+
+        tokens.save("access", "refresh")
+        assertEquals(SessionState.SIGNED_IN, manager.session.value.state)
+        assertNotEquals(guestScope, manager.session.value.scopeId)
+
+        manager.signOut()
+        assertEquals(SessionState.CHECKING, manager.session.value.state)
+        cleanUp.complete(Unit)
+        assertEquals(SessionState.GUEST, manager.session.value.state)
+    }
+
+    @Test
     fun server_steps_run_only_for_a_sign_out_and_the_clean_up_for_every_end() = runTest {
         val tokens = InMemoryTokenProvider("access", "refresh")
         val manager = manager(tokens, SignOutStep { events += "server:${tokens.accessToken()}" })

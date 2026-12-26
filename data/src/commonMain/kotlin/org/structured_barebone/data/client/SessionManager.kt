@@ -19,7 +19,19 @@ import org.structured_barebone.shared.model.MessageSeverity
 import org.structured_barebone.shared.model.Result
 
 /** Where the app is in the sign-in lifecycle; the app shell shows the matching content. */
-enum class SessionState { CHECKING, SIGNED_OUT, SIGNED_IN }
+enum class SessionState {
+    /** A stored session is being checked, or the previous one cleaned up. */
+    CHECKING,
+
+    /** Nobody is signed in and the app demands it. */
+    SIGNED_OUT,
+
+    /** Nobody is signed in and the app opens anyway ([AccountMode.OPTIONAL]). */
+    GUEST,
+
+    /** A user is signed in, or the app has no accounts. */
+    SIGNED_IN,
+}
 
 /**
  * What the app shell needs to know about the session.
@@ -33,7 +45,7 @@ data class Session(val state: SessionState, val scopeId: Long?)
  * The life of the session in this process, independent of screens: it checks a stored session once at start, announces
  * the moments of [SessionHooks], and signs out. There is one instance per process and it outlives every activity.
  *
- * Without a configured backend there is no sign-in and the state is always [SessionState.SIGNED_IN]. With one, a
+ * Without accounts there is no sign-in and the state is always [SessionState.SIGNED_IN]. With them, a
  * failure to reach the server keeps a stored session (offline use); only a rejected session ends. A session that ends
  * without the user asking posts a message for the sign-in screen.
  */
@@ -46,7 +58,10 @@ class SessionManager(
     private val messages: AppMessages,
     private val scope: CoroutineScope,
 ) {
-    /** The session whose screens may be shown: checked, and everything of the previous one cleaned up. */
+    /**
+     * Whose screens may be shown: a checked session or [NOBODY]. Null from the end of a session until everything of it is
+     * cleaned up.
+     */
     private val openSession = MutableStateFlow<Long?>(null)
     private var started = false
     private var signedOutByUser: Long? = null
@@ -72,10 +87,10 @@ class SessionManager(
     fun close() = scope.cancel()
 
     private fun describe(current: Long?, open: Long?): Session = when {
-        !config.authEnabled -> Session(SessionState.SIGNED_IN, LOCAL_SCOPE)
-        current == null -> Session(SessionState.SIGNED_OUT, null)
-        current == open -> Session(SessionState.SIGNED_IN, current)
-        else -> Session(SessionState.CHECKING, current)
+        !config.authEnabled -> Session(SessionState.SIGNED_IN, NO_USER_SCOPE)
+        current != null -> Session(if (current == open) SessionState.SIGNED_IN else SessionState.CHECKING, current)
+        config.accounts == AccountMode.REQUIRED -> Session(SessionState.SIGNED_OUT, null)
+        else -> Session(if (open == NOBODY) SessionState.GUEST else SessionState.CHECKING, NO_USER_SCOPE)
     }
 
     private fun launchSignedIn(startup: Job): Job = scope.launch {
@@ -100,7 +115,10 @@ class SessionManager(
                 hooks.sessionEnded()
             }
             current = id
-            if (id == null) return@collect
+            if (id == null) {
+                openSession.value = NOBODY
+                return@collect
+            }
             if (id == restored) checkRestored(id)
             if (tokens.sessionId.value == id) {
                 openSession.value = id
@@ -119,7 +137,9 @@ class SessionManager(
     }
 
     private companion object {
-        const val LOCAL_SCOPE = 0L
+        /** Session numbers start at 1. */
+        const val NOBODY = 0L
+        const val NO_USER_SCOPE = 0L
         const val HOOK_STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

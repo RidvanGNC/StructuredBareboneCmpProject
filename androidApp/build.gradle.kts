@@ -40,6 +40,7 @@ android {
         versionName = appVersionName.get()
         manifestPlaceholders["appLabel"] = brand["productName"] ?: providers.gradleProperty("app.name").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
+        buildConfigField("String", "ACCOUNT_MODE", "\"${rootProject.extra["accountMode"]}\"")
     }
     buildFeatures {
         buildConfig = true

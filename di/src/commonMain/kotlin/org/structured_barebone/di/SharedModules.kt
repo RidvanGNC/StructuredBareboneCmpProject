@@ -13,6 +13,7 @@ import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
 import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.SessionCleaner
 import org.structured_barebone.data.client.SessionHooks
@@ -31,6 +32,8 @@ import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.data.implementation.AppearanceRepositoryImpl
 import org.structured_barebone.data.implementation.AuthRepositoryImpl
 import org.structured_barebone.data.implementation.LanguageRepositoryImpl
+import org.structured_barebone.data.implementation.SampleAccounts
+import org.structured_barebone.data.implementation.SampleAuthRepository
 import org.structured_barebone.data.implementation.TemplateRepositoryImpl
 import org.structured_barebone.feature.AllFeaturesVisible
 import org.structured_barebone.feature.FeatureModule
@@ -62,18 +65,20 @@ fun initKoin(
 }
 
 fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> = emptyList()) = module {
+    val hasServerSessions = config.hasBackend && config.authEnabled
     includes(platformModule)
     single { config }
     single { UpdateGate() }
     single { AppMessages() }
     single { FeatureRegistry(features, getOrNull<FeatureVisibilityPolicy>() ?: AllFeaturesVisible) }
-    single<TokenProvider> { TokenStorage(get(), get()) }
+    // Only a real session is stored; sample accounts and an app without accounts never touch a stored one.
+    single<TokenProvider> { if (hasServerSessions) TokenStorage(get(), get()) else InMemoryTokenProvider() }
     single<SessionMethod> { AccountSessionMethod(config) }
     single<HttpClient> {
         createHttpClient(
             HttpClientOptions(
                 tokenProvider = get(),
-                apiBaseUrl = config.apiBaseUrl.takeIf { config.authEnabled },
+                apiBaseUrl = config.apiBaseUrl.takeIf { hasServerSessions },
                 sessionMethod = get(),
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
@@ -81,13 +86,16 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         )
     }
     // Koin replaces a definition of the same type and name, so every step needs its own name.
-    factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
+    if (hasServerSessions) factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
     single { SessionCleaner(get(), getAll<SignOutStep>()) }
     single {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), scope)
     } onClose { it?.close() }
-    single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
+    single { SampleAccounts() }
+    single<AuthRepository> {
+        if (config.usesSampleAccounts) SampleAuthRepository(get(), get()) else AuthRepositoryImpl(get(), get(), get())
+    }
     single<UserRepository> { get<AuthRepository>() }
     single<TemplateRepository> { TemplateRepositoryImpl() }
     single<LanguageRepository> { LanguageRepositoryImpl(get()) }
@@ -95,7 +103,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     factory { TemplateViewModel(get()) }
     factory { LanguageViewModel(get()) }
     factory { AppearanceViewModel(get()) }
-    factory { LoginViewModel(get()) }
+    factory { LoginViewModel(get(), if (config.usesSampleAccounts) get<SampleAccounts>().all else emptyList()) }
     factory { ProfileViewModel(get(), get()) }
     factory { SessionViewModel(get()) }
 }

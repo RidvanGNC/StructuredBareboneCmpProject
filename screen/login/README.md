@@ -8,7 +8,8 @@ for the code `auth.invalid_credentials`; any other 401 says that the server did 
 The shell shows `SignInScreen`: this screen, or the `SignInContent` a product registers in Koin for another way to
 sign in; see "Another way to sign in" in `data/README.md`.
 
-Without a configured backend (`AppConfig.apiBaseUrl` empty) the shell skips sign-in entirely.
+Without accounts (`AppConfig.accounts`) the shell skips sign-in entirely. With accounts but without a backend, in debug
+builds only, the screen lists the sample accounts with their passwords; a tap fills the form.
 
 To build an app without sign-in, remove `:screen:login` and `:screen:profile`'s sign-out row, the
 `SessionViewModel` gate in `composeApp/App.kt` and the identity calls in `:data`. Social sign-in,

@@ -33,10 +33,33 @@ sent only to the configured API root. Details and platform status: `data/README.
 
 The shell (`composeApp/App.kt`) decides what the user sees: the update screen when the server answered 426,
 a loading state while a stored session is checked, the sign-in screen while signed out, otherwise the
-navigation. Sign-in is email and password (`contracts/backend/v1.json`); without a configured API root
-(`AppConfig`) there is no sign-in and the screens show fixture data. A session that ends by itself returns the
+navigation. Sign-in is email and password (`contracts/backend/v1.json`); whether there is one is described below.
+A session that ends by itself returns the
 user to sign-in with a message; a sign-out chosen by the user does not show one. The back stack and the state of
 the screens belong to the session and are gone for the next user.
+
+### Data source and accounts
+
+Two separate build settings, the same on Android, desktop and iOS, end up in `AppConfig`:
+
+- `apiBaseUrl` (or `APP_API_BASE_URL`): the backend. Empty means local fixture data.
+- `accountMode` (or `APP_ACCOUNT_MODE`): `none`, `optional` or `required`. Empty means `required` with a backend and
+  `none` without one.
+
+| | `none` | `optional` | `required` |
+| --- | --- | --- | --- |
+| Backend | no sign-in, no token is sent | the app opens without an account | only the sign-in screen until signed in |
+| Local | no sign-in | as above, with sample accounts | as above, with sample accounts |
+
+Sample accounts (`SampleAccounts`) are made up, need no network and live in memory; the sign-in screen lists them with
+their passwords. They exist in debug builds only: a release build without a backend has no accounts, whatever the
+setting says. "Debug" is what the build itself reports: the debuggable flag on Android, a start from Gradle on
+desktop, Xcode's Debug configuration on iOS.
+
+`optional` is the base for guest access and not complete yet: a guest sees the app (`SessionState.GUEST`), but nothing
+offers a guest the sign-in screen, and no page can ask for an account.
+
+### Features
 
 Features are compiled-in `FeatureModule`s in the `:feature` registry. Which of them the user sees is a
 `FeatureVisibilityPolicy`: everything by default, the server's entitlements when `:packages:tenant` is added.

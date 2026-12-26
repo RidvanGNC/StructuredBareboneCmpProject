@@ -75,6 +75,7 @@ fun LoginScreen() {
                 Text(stringResource(Res.string.login_submit))
             }
         }
+        if (viewModel.sampleAccounts.isNotEmpty()) SampleAccountList(viewModel.sampleAccounts, viewModel::useSampleAccount)
     }
 }
 

@@ -10,8 +10,10 @@ integration works on desktop.
 
 The build writes what the app has to know into `desktop/app.properties` inside the jar (`AppProperties`):
 
-- Backend: `-PapiBaseUrl=...` or `APP_API_BASE_URL`; without it the app runs on fixture data and shows no
-  sign-in. For a backend on this computer: `./gradlew :desktopApp:run -PapiBaseUrl=http://localhost:5080`.
+- Backend: `-PapiBaseUrl=...` or `APP_API_BASE_URL`; without it the app runs on fixture data. For a backend on this computer: `./gradlew :desktopApp:run -PapiBaseUrl=http://localhost:5080`.
+- Accounts: `-PaccountMode=none|optional|required` or `APP_ACCOUNT_MODE`; see "Data source and accounts" in
+  `docs/architecture-decisions.md`. `./gradlew :desktopApp:run -PaccountMode=required` without an address opens the app
+  with sample accounts. Only the Gradle run tasks allow them (`app.debugBuild`); a packaged app ignores them.
 - Window title and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`). `desktopIcon` (.ico) is the icon of
   the window and of the installer; `desktopPackageName` names the installer package.

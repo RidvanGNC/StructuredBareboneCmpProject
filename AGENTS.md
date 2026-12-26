@@ -72,4 +72,4 @@ Dependency and vulnerability updates are prepared once a week on the maintainer'
 
 ## Sign-in (removable)
 
-Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). It switches itself off when `AppConfig.apiBaseUrl` is empty. Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.
+Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). `AppConfig.accountMode` (build setting `accountMode`) switches it: by default it is required with a backend and off without one. Without a backend it uses `SampleAccounts`, in debug builds only; never put a real password there and never let a release build set `debugBuild`. Another sign-in method replaces `SessionMethod`, `UserRepository` and `SignInContent` from its own package (`data/README.md`). Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.

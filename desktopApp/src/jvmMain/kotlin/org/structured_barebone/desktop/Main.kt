@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.collectLatest
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
-import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppInfo
 import org.structured_barebone.di.initKoin
 import java.awt.Dimension
@@ -22,7 +21,7 @@ import java.awt.Toolkit
 fun main() {
     val app = AppProperties.load()
     AppInfo.version = app.version
-    initKoin(config = AppConfig(app.apiBaseUrl)) {
+    initKoin(config = app.config()) {
         modules(module { single { app.identity } })
     }
     val windowMemory = WindowMemory(KoinPlatform.getKoin().get())
