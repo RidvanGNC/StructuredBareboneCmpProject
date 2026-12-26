@@ -1,0 +1,35 @@
+package org.structured_barebone.desktop
+
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import org.jetbrains.skia.Image
+import org.structured_barebone.data.implementation.DesktopIdentity
+import java.awt.Dimension
+import java.util.Properties
+
+/** Identity and settings of this build, written into the jar by `desktopApp/build.gradle.kts`. */
+class AppProperties(values: Properties) {
+    val identity = DesktopIdentity(
+        applicationId = values.getProperty("applicationId"),
+        adoptsLegacyData = values.getProperty("adoptsLegacyData").toBoolean(),
+    )
+    val name: String = values.getProperty("name")
+    val version: String = values.getProperty("version")
+    val apiBaseUrl: String? = values.getProperty("apiBaseUrl").ifBlank { null }
+    val windowSize: Dimension = parseSize(values.getProperty("windowSize"))
+    val windowMinSize: Dimension = parseSize(values.getProperty("windowMinSize"))
+
+    companion object {
+        fun load() = AppProperties(
+            Properties().apply { resource("app.properties")!!.reader().use(::load) },
+        )
+    }
+}
+
+/** The brand icon (`desktopIcon`), or null when the build has none. */
+fun loadWindowIcon(): Painter? = resource("window-icon.ico")?.use { decodeIcon(it.readBytes()) }
+
+fun decodeIcon(bytes: ByteArray): Painter = BitmapPainter(Image.makeFromEncoded(bytes).toComposeImageBitmap())
+
+private fun resource(name: String) = AppProperties::class.java.getResourceAsStream("/desktop/$name")

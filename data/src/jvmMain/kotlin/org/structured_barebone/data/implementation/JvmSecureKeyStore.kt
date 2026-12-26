@@ -13,15 +13,13 @@ import java.nio.file.attribute.PosixFilePermissions
  * outside the same user account. On other operating systems the file is only restricted to its owner (0600),
  * which is weaker and meant for development and secondary platforms.
  *
- * Entries live in `%APPDATA%\[appDirectoryName]` on Windows and `~/.[appDirectoryName]` elsewhere. Rename
- * [appDirectoryName] together with the application id when the template becomes a product.
+ * Entries live in the folder given by [appDataDirectory]. The name has no default on purpose: two apps with the
+ * same name read each other's secrets (see [DesktopStorage]).
  */
 class JvmSecureKeyStore(
-    private val appDirectoryName: String = DEFAULT_DIRECTORY_NAME,
+    private val appDirectoryName: String,
     private val baseDirectory: File? = null,
 ) : SecureKeyStore {
-    private val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
-
     override suspend fun load(key: String): ByteArray? = withContext(Dispatchers.IO) {
         val file = fileFor(key)
         if (!file.exists()) return@withContext null
@@ -53,16 +51,15 @@ class JvmSecureKeyStore(
     private fun fileFor(key: String): File {
         val safeName = key.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
         require(safeName.isNotEmpty()) { "The key has no usable characters." }
-        return File(directory(), "$safeName.bin")
+        return File(appDataDirectory(appDirectoryName, baseDirectory), "$safeName.bin")
     }
+}
 
-    private fun directory(): File {
-        baseDirectory?.let { return File(it, appDirectoryName) }
-        val home = System.getProperty("user.home")
-        return if (isWindows) File(System.getenv("APPDATA") ?: home, appDirectoryName) else File(home, ".$appDirectoryName")
-    }
+private val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 
-    companion object {
-        const val DEFAULT_DIRECTORY_NAME = "StructuredBarebone"
-    }
+/** `%APPDATA%\[name]` on Windows and `~/.[name]` elsewhere, or [name] inside [baseDirectory] when that is given. */
+internal fun appDataDirectory(name: String, baseDirectory: File? = null): File {
+    baseDirectory?.let { return File(it, name) }
+    val home = System.getProperty("user.home")
+    return if (isWindows) File(System.getenv("APPDATA") ?: home, name) else File(home, ".$name")
 }

@@ -1,17 +1,13 @@
 package org.structured_barebone.di
 
-import com.russhwolf.settings.PreferencesSettings
 import com.russhwolf.settings.Settings
 import org.koin.dsl.module
 import org.structured_barebone.data.domain.SecureKeyStore
-import org.structured_barebone.data.implementation.JvmSecureKeyStore
-import java.util.prefs.Preferences
+import org.structured_barebone.data.implementation.DesktopStorage
 
+/** The host must register its `DesktopIdentity`: without one there is no name under which data could be kept. */
 actual val platformModule = module {
-    single<Settings> { PreferencesSettings(Preferences.userRoot().node(PREFERENCES_NODE)) }
-    single<SecureKeyStore> { JvmSecureKeyStore(SECURE_DIRECTORY_NAME) }
+    single { DesktopStorage(identity = get()) }
+    single<Settings> { get<DesktopStorage>().settings }
+    single<SecureKeyStore> { get<DesktopStorage>().secureKeyStore }
 }
-
-/** Rename together with the application id when the template is turned into a product. */
-private const val PREFERENCES_NODE = "org/structured_barebone/app"
-private const val SECURE_DIRECTORY_NAME = "StructuredBarebone"

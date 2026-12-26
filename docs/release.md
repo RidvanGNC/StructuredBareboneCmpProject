@@ -46,7 +46,7 @@ debuggable app.
 ## Brand file
 
 Pass the path of a properties file as `brand_file` (relative to the repository root); without it the
-defaults in the application modules are used. Keys are listed in `gradle/brand.gradle.kts` and
+defaults in `gradle.properties` are used. Keys are listed in `gradle/brand.gradle.kts` and
 `gradle/brand.properties.example`. The MSI needs `upgradeUuid`: generate one UUID per product and never
 change it, or Windows treats later releases as a different product. The application id and the Android
 signing key also belong together for the life of the app.

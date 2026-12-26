@@ -19,6 +19,30 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val adoptsLegacyData = brand["applicationId"] == null || brand["adoptLegacyDesktopData"].toBoolean()
+
+// What the app has to know about its build. A file in the jar rather than system properties, so it is there
+// for every way to start the app (Gradle, IDE, installer).
+val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
+    destinationFile.set(layout.buildDirectory.file("app-properties/app.properties"))
+    encoding = "UTF-8"
+    property("applicationId", brand["applicationId"] ?: providers.gradleProperty("app.id").get())
+    property("adoptsLegacyData", adoptsLegacyData.toString())
+    property("name", brand["productName"] ?: providers.gradleProperty("app.name").get())
+    // The server reads the app version from the X-Client-Version header (see AppInfo).
+    property("version", desktopVersionName)
+    property("apiBaseUrl", apiBaseUrl)
+    property("windowSize", providers.gradleProperty("desktop.window.size"))
+    property("windowMinSize", providers.gradleProperty("desktop.window.minSize"))
+}
+val appResources = tasks.register<Sync>("collectAppResources") {
+    into(layout.buildDirectory.dir("app-resources"))
+    into("desktop") {
+        from(appProperties)
+        brand["desktopIcon"]?.let { icon -> from(icon) { rename { "window-icon.ico" } } }
+    }
+}
+
 kotlin {
     jvm {
         compilerOptions {
@@ -27,6 +51,9 @@ kotlin {
     }
 
     sourceSets {
+        jvmMain {
+            resources.srcDir(appResources)
+        }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
             // Provides Dispatchers.Main on the JVM (viewModelScope); without it the desktop app crashes on start.
@@ -34,6 +61,12 @@ kotlin {
             implementation(project(":composeApp"))
             implementation(project(":di"))
             implementation(project(":data"))
+            implementation(libs.koin.core)
+            implementation(libs.multiplatform.settings)
+        }
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.multiplatform.settings.test)
         }
     }
 }
@@ -41,9 +74,6 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "org.structured_barebone.desktop.MainKt"
-        // The server reads the app version from the X-Client-Version header (see AppInfo).
-        jvmArgs += "-Dapp.version=${desktopVersionName.get()}"
-        jvmArgs += "-Dapp.apiBaseUrl=${apiBaseUrl.get()}"
 
         // ProGuard stays off in the release build: it removed the Ktor service providers.
         buildTypes.release.proguard {
