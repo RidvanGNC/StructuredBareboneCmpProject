@@ -49,7 +49,8 @@ target.
 - Never add secrets to client code, fixtures, or documentation.
 - Write all identifiers (variables, functions, classes, files) in English.
 - Use stable releases only (no alpha, beta or RC); verify new dependency sets by building and running every target available locally.
-- Android application code lives in `:androidApp`; Kotlin Multiplatform modules use `com.android.kotlin.multiplatform.library` (see `androidApp/README.md`).
+- Android application code lives in `:androidApp`; Kotlin Multiplatform modules apply `id("kmp-library")` (`build-logic`), which holds the targets, the Java and Android SDK levels and the Android host tests for all of them. A module build file adds only its namespace and dependencies.
+- Tests of a new module run in CI without a change to `ci.yml`: test tasks are named there without a module (`BuildRulesTest`).
 - Run the tasks listed in `.github/workflows/ci.yml` before committing; the rule tests in `composeApp` check route, ViewModel and repository registration.
 - Never hard-code user-visible text: use Compose Resources; see the localization section of `docs/architecture-decisions.md` to add a language.
 - Sizes, colors and type styles come from `:theme` tokens only; raw `dp`/`sp`, `Color(0x...)`, `fontSize`, `FontWeight` and `RoundedCornerShape` are allowed in `:theme` alone (`StyleRulesTest`, no exception list).

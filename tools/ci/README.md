@@ -67,7 +67,8 @@ because `gradlew run` turns every exit code into 1. Elsewhere: `./gradlew :tools
 ### What a run does
 
 1. Opens a temporary git worktree of `origin/main`. Your folder and uncommitted work are not touched.
-2. Resolves every Gradle configuration (`gradle/resolved-modules.init.gradle.kts`, no build file changes); asks [osv.dev](https://osv.dev) for known vulnerabilities. Only public package names and versions are sent.
+2. Resolves every Gradle configuration of the root build (`gradle/resolved-modules.init.gradle.kts`, no build file changes);
+   asks [osv.dev](https://osv.dev) for known vulnerabilities. Only public package names and versions are sent.
 3. Compares the version catalog, the Gradle wrapper and the pinned GitHub Actions with their registries
    and writes the updates the policy allows. Refreshes the wrapper files.
    Nothing to do: the run ends here as "up to date".
@@ -116,6 +117,5 @@ The `BAKIM_DIZIN` environment variable moves the folder for a trial.
 
 - Weekly maintenance only: delete `scripts/maintenance.cmd`, `.claude/skills/cmp-maintenance/`, the "Weekly maintenance" section
   of `AGENTS.md` and, in this module, everything except `Main.kt`, `LocalCi.kt`, `Processes.kt` and `runner/`.
-- The whole module: also delete `tools/ci/`, the `include(":tools:ci")` line in `settings.gradle.kts`, `:tools:ci:test` in
-  `.github/workflows/ci.yml`, the `kotlinJvm` plugin line in `gradle/libs.versions.toml` and its `apply false` line in the
-  root `build.gradle.kts`.
+- The whole module: also delete `tools/ci/`, the `include(":tools:ci")` line in `settings.gradle.kts`, the
+  `kotlinJvm` plugin line in `gradle/libs.versions.toml` and its `apply false` line in the root `build.gradle.kts`.

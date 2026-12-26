@@ -21,6 +21,15 @@ dependencies {
     testImplementation(libs.kotlin.testJunit)
 }
 
+// BuildRulesTest reads these files; as inputs, a change to one of them runs the tests again.
+tasks.test {
+    inputs.files(
+        rootProject.file(".github/workflows/ci.yml"),
+        rootProject.file("settings.gradle.kts"),
+        rootProject.subprojects.map { it.file("build.gradle.kts") },
+    ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("repositoryBuildFiles")
+}
+
 application {
     mainClass.set("org.structured_barebone.tools.ci.MainKt")
 }
