@@ -8,6 +8,6 @@
     <string name="profile_section_account">Account</string>
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_sign_out_title">Sign out?</string>
-    <string name="profile_sign_out_message">You will need to sign in again to use the app.</string>
+    <string name="profile_sign_out_message">You will need to sign in again to use your account.</string>
     <string name="profile_unnamed">Account</string>
 </resources>

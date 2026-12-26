@@ -7,10 +7,12 @@
     <string name="action_hide_password">Gizle</string>
     <string name="action_clear">Temizle</string>
     <string name="action_refresh">Yenile</string>
+    <string name="action_sign_in">Giriş yap</string>
     <string name="action_load_current">Güncel hâlini yükle</string>
     <string name="list_loading">Yükleniyor…</string>
     <string name="list_loading_more">Devamı yükleniyor…</string>
     <string name="list_end">Listenin sonu</string>
+    <string name="list_sign_in_for_more">Daha fazlasını görmek için giriş yapın.</string>
     <string name="message_reference">Referans: %1$s</string>
     <string name="language_title">Dil</string>
     <string name="language_system">Sistem varsayılanı</string>
@@ -22,7 +24,9 @@
     <string name="theme_dark">Koyu</string>
     <string name="error_network_unreachable">Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin.</string>
     <string name="error_timeout">Sunucu yanıt vermedi. Lütfen tekrar deneyin.</string>
-    <string name="error_unauthorized">Oturum süreniz doldu. Lütfen yeniden giriş yapın.</string>
+    <string name="error_unauthorized">Devam etmek için lütfen giriş yapın.</string>
+    <string name="error_session_expired">Oturum süreniz doldu. Lütfen yeniden giriş yapın.</string>
+    <string name="error_guest_limit">Bunu görmek için giriş yapın.</string>
     <string name="error_forbidden">Bu işlem için yetkiniz yok.</string>
     <string name="error_not_found">İstenen kayıt bulunamadı.</string>
     <string name="error_conflict">İşlem tamamlanamadı, kayıt değişmiş olabilir. Yenileyip tekrar deneyin.</string>

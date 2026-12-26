@@ -32,8 +32,8 @@ sent only to the configured API root. Details and platform status: `data/README.
 ## App shell and features
 
 The shell (`composeApp/App.kt`) decides what the user sees: the update screen when the server answered 426,
-a loading state while a stored session is checked, the sign-in screen while signed out, otherwise the
-navigation. Sign-in is email and password (`contracts/backend/v1.json`); whether there is one is described below.
+a loading state while a stored session is checked, the sign-in screen while signed out and not let in as a guest,
+otherwise the navigation. A guest opens the sign-in screen over the navigation (see "Guest access"). Sign-in is email and password (`contracts/backend/v1.json`); whether there is one is described below.
 A session that ends by itself returns the user to sign-in with a message; a sign-out chosen by the user does not show
 one. The back stack and the state of the screens belong to the session and are gone for the next user.
 
@@ -55,16 +55,35 @@ Two separate build settings, the same on Android, desktop and iOS, end up in `Ap
 
 | | `none` | `optional` | `required` |
 | --- | --- | --- | --- |
-| Backend | no sign-in, no token is sent | the app opens without an account | only the sign-in screen until signed in |
-| Local | no sign-in | as above, with sample accounts | as above, with sample accounts |
+| Backend | no sign-in, no token is sent | guests see what the server opens to them; `required` while it opens nothing | only the sign-in screen until signed in |
+| Local | no sign-in | a sample guest setting and sample accounts | as above, with sample accounts |
 
 Sample accounts (`SampleAccounts`) are made up, need no network and live in memory; the sign-in screen lists them with
 their passwords. They exist in debug builds only: a release build without a backend has no accounts, whatever the
 setting says. "Debug" is what the build itself reports: the debuggable flag on Android, a start from Gradle on
 desktop, Xcode's Debug configuration on iOS.
 
-`optional` is the base for guest access and not complete yet: a guest sees the app (`SessionState.GUEST`), but nothing
-offers a guest the sign-in screen, and no page can ask for an account.
+### Guest access
+
+Off by default. It takes `accountMode=optional` and a server that answers `GET {apiPrefix}/guest-access` with
+`enabled: true` (`contracts/common.openapi.yaml`). The server decides what is open and enforces it; the app only follows.
+**Waiting for the backend (BE-01):** no released backend has this endpoint yet, so `optional` shows the sign-in screen.
+
+- **Setting.** It lists contents with a key, a level (`preview` or `full`) and optional limits. Content that is not
+  listed, or has an unknown level, is closed. The app loads it when it starts and after every session that ends,
+  and waits `AppConfig.sessionCheckWaitMillis` at most. A late, failed or unreadable answer means closed; it is
+  not repeated until the next of these moments. While closed, a signed-out user sees the sign-in screen as with `required`.
+- **Who sees what.** Pages, menu entries and slots name their content key (`guestContent`). A part without a key needs an
+  account; home and profile are declared `OPEN_TO_GUESTS`. Open content is also shown to a signed-in user without the
+  permission, because signing in must not take anything away. A guest who opens a closed page is asked to sign in.
+- **Signing in.** The sign-in screen opens over the page and can be cancelled. Afterwards the same page is open with its
+  back stack, and what was loaded for the guest is loaded again. The start page of the guest stays until the next start.
+  A sign-out drops everything and returns to the guest state.
+- **Limits are no errors.** A list that ends at the server's record limit says "sign in to see more".
+- **With `:packages:tenant`** the entitlements apply to guests too. Nobody's entitlements are empty, so features controlled
+  by them stay closed until the backend defines guests per tenant.
+
+In code: `GuestAccess` in `data/README.md`, "Guests" in `navigation/README.md`.
 
 ### Features
 

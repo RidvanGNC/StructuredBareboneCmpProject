@@ -121,6 +121,26 @@ the server cannot be reached, it is repeated in the background with growing paus
 `ConnectivityMonitor` (Koin, only with a backend) tells whether the server is reachable: `online` is null until the first
 probe has an answer. It probes only while something calls `run()`; in the base that is the optional offline notice.
 
+### Guests
+
+`GuestAccess` (Koin) holds what the server opens to users without an account; the rules are in "Guest access" in
+`docs/architecture-decisions.md`. `SessionManager` loads it before it lets a guest in (`SessionState.GUEST`). A guest has
+the `scopeId` of the session that signing in would open, so the open pages stay on a sign-in and go on a sign-out.
+
+A view model reads the limits of its content and loads again once the guest has signed in, because its page stays open:
+
+```kotlin
+val preview = guests.previewFlow("catalog.items").stateIn(viewModelScope, SharingStarted.Eagerly, null)
+init { guests.signedIn.onEach { items.refresh() }.launchIn(viewModelScope) }
+```
+
+`preview` is null for a signed-in user; `preview?.maxRecords != null` means that the list ends early. The server refuses a
+record beyond the limit with 401 `auth.guest_limit`. Without a backend, in debug builds only, `SampleGuestAccess` opens the
+fixture records; register another `GuestAccessRepository` in Koin to try the content of a feature. Example:
+`TemplateViewModel.records`.
+
+### Hooks and sign-out steps
+
 A failing hook is logged and stops neither the others nor the app. The hooks of a moment run one after the other,
 so a hook has to return: work that goes on belongs in a scope of the feature. The next user gets in only after the clean-up.
 

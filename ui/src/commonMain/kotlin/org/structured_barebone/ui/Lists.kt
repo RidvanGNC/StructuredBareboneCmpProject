@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import org.structured_barebone.shared.model.AppError
+import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.PagedListState
 import org.structured_barebone.shared.model.PagedPhase
 import org.structured_barebone.theme.AppLayout
@@ -49,9 +51,11 @@ import org.structured_barebone.theme.IconSize
 import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.resources.Res
 import org.structured_barebone.ui.resources.action_retry
+import org.structured_barebone.ui.resources.action_sign_in
 import org.structured_barebone.ui.resources.list_end
 import org.structured_barebone.ui.resources.list_loading
 import org.structured_barebone.ui.resources.list_loading_more
+import org.structured_barebone.ui.resources.list_sign_in_for_more
 import org.structured_barebone.ui.resources.message_reference
 
 /**
@@ -67,6 +71,7 @@ fun <T> PagedLazyList(
     modifier: Modifier = Modifier,
     scrollState: LazyGridState = rememberLazyGridState(),
     header: (@Composable () -> Unit)? = null,
+    onSignIn: (() -> Unit)? = null,
     skeleton: @Composable () -> Unit = { ListRowSkeleton() },
     row: @Composable (T) -> Unit,
 ) {
@@ -84,6 +89,7 @@ fun <T> PagedLazyList(
         spacing = Spacing.none,
         scrollState = scrollState,
         header = header?.let { { Box(Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)) { it() } } },
+        onSignIn = onSignIn,
         skeleton = {
             Column {
                 skeleton()
@@ -107,6 +113,8 @@ fun <T> PagedLazyList(
  * Do not put it into a `ScreenBody`, which scrolls too; content above the items goes into [header] and scrolls along.
  *
  * @param key identity of an item, the same as in the `PagedList`; a string or number, because Android saves it.
+ * @param onSignIn pass it while a guest sees only a part of the list. The list then ends with "sign in to see more", also
+ * when the server refuses the next page, instead of an end or an error.
  * @param skeleton one placeholder cell with the size of a real [cell].
  */
 @Composable
@@ -123,6 +131,7 @@ fun <T> PagedLazyGrid(
     spacing: Dp = Spacing.md,
     scrollState: LazyGridState = rememberLazyGridState(),
     header: (@Composable () -> Unit)? = null,
+    onSignIn: (() -> Unit)? = null,
     skeleton: @Composable () -> Unit = { ListRowSkeleton() },
     cell: @Composable (T) -> Unit,
 ) {
@@ -133,7 +142,7 @@ fun <T> PagedLazyGrid(
         val phase = state.phase
         // Outside the scrolling content: the user may be far down when a refresh fails.
         if (phase is PagedPhase.RefreshFailed) {
-            ListErrorRow(phase.error, onRetry, Modifier.widthIn(max = maxWidth))
+            ListErrorRow(phase.error, onRetry, onSignIn, Modifier.widthIn(max = maxWidth))
         }
         Box(modifier = Modifier.weight(1f).widthIn(max = maxWidth).fillMaxWidth()) {
             LazyVerticalGrid(
@@ -150,17 +159,29 @@ fun <T> PagedLazyGrid(
                 }
                 items(state.items, key = key) { cell(it) }
                 when (phase) {
-                    PagedPhase.Empty -> fullWidthItem(MESSAGE_KEY) { StateMessage(emptyTitle) }
+                    PagedPhase.Empty -> fullWidthItem(MESSAGE_KEY) {
+                        StateMessage(
+                            title = emptyTitle,
+                            message = onSignIn?.let { stringResource(Res.string.list_sign_in_for_more) },
+                            actionLabel = stringResource(Res.string.action_sign_in),
+                            onAction = onSignIn,
+                        )
+                    }
                     is PagedPhase.FirstPageFailed -> fullWidthItem(MESSAGE_KEY) {
+                        val signIn = onSignIn.takeIf { phase.error.asksForAccount }
                         StateMessage(
                             title = errorText(phase.error),
                             message = phase.error.traceId?.let { stringResource(Res.string.message_reference, it) },
-                            onAction = onRetry,
+                            actionLabel = stringResource(if (signIn != null) Res.string.action_sign_in else Res.string.action_retry),
+                            onAction = signIn ?: onRetry,
                         )
                     }
                     PagedPhase.LoadingMore -> fullWidthItem(FOOTER_KEY) { LoadingMoreRow() }
-                    is PagedPhase.NextPageFailed -> fullWidthItem(FOOTER_KEY) { ListErrorRow(phase.error, onRetry) }
-                    PagedPhase.End -> fullWidthItem(FOOTER_KEY) { EndRow() }
+                    is PagedPhase.NextPageFailed -> fullWidthItem(FOOTER_KEY) {
+                        if (onSignIn != null && phase.error.asksForAccount) SignInRow(onSignIn)
+                        else ListErrorRow(phase.error, onRetry, onSignIn)
+                    }
+                    PagedPhase.End -> fullWidthItem(FOOTER_KEY) { if (onSignIn != null) SignInRow(onSignIn) else EndRow() }
                     else -> Unit
                 }
             }
@@ -220,7 +241,7 @@ private fun LoadingMoreRow() {
 }
 
 @Composable
-private fun ListErrorRow(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+private fun ListErrorRow(error: AppError, onRetry: () -> Unit, onSignIn: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -235,7 +256,32 @@ private fun ListErrorRow(error: AppError, onRetry: () -> Unit, modifier: Modifie
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
+        if (onSignIn != null && error.asksForAccount) {
+            TextButton(onClick = onSignIn) { Text(stringResource(Res.string.action_sign_in)) }
+        } else {
+            TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
+        }
+    }
+}
+
+/** Repeating the request does not help a guest here; signing in does. */
+private val AppError.asksForAccount: Boolean get() = kind == ErrorKind.UNAUTHORIZED
+
+/** The end of what a guest may see. */
+@Composable
+private fun SignInRow(onSignIn: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            stringResource(Res.string.list_sign_in_for_more),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Button(onClick = onSignIn) { Text(stringResource(Res.string.action_sign_in)) }
     }
 }
 

@@ -38,6 +38,7 @@ class TokenStorage(
     private val mutableSessionId = MutableStateFlow(lastSessionId.takeIf { hasStoredSession })
 
     override val sessionId: StateFlow<Long?> = mutableSessionId.asStateFlow()
+    override val nextSessionId: Long get() = lastSessionId + 1
 
     override suspend fun tokens(): SessionTokens? = mutex.withLock {
         val id = mutableSessionId.value ?: return@withLock null
@@ -55,10 +56,11 @@ class TokenStorage(
             val id = lastSessionId + 1
             settings.putLong(SESSION_ID_KEY, id)
             settings.putBoolean(HAS_SESSION_KEY, true)
-            lastSessionId = id
             cached = SessionTokens(id, accessToken, refreshToken)
             loaded = true
             mutableSessionId.value = id
+            // Last: while nobody is signed in, nextSessionId must stay the number this session gets.
+            lastSessionId = id
         }
     }
 
@@ -81,6 +83,8 @@ class TokenStorage(
     }
 
     private fun forget() {
+        // A session stored by a version without this number has none yet.
+        settings.putLong(SESSION_ID_KEY, lastSessionId)
         settings.remove(HAS_SESSION_KEY)
         cached = null
         loaded = true

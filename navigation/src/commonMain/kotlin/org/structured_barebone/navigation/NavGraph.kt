@@ -12,11 +12,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -29,47 +36,72 @@ import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.navigation.resources.Res
 import org.structured_barebone.navigation.resources.page_unavailable_message
 import org.structured_barebone.navigation.resources.page_unavailable_title
+import org.structured_barebone.navigation.resources.sign_in_required_message
+import org.structured_barebone.navigation.resources.sign_in_required_title
 import org.structured_barebone.theme.LayoutSize
 import org.structured_barebone.theme.LocalLayoutSize
+import org.structured_barebone.ui.LoadingIndicator
 import org.structured_barebone.ui.LocalHeaderActions
 import org.structured_barebone.ui.ScreenHeader
 import org.structured_barebone.ui.StateMessage
+import org.structured_barebone.ui.resources.Res as UiRes
+import org.structured_barebone.ui.resources.action_sign_in
 
 /**
- * The signed-in app: a bottom bar on phones, a side rail on wider windows, and the pages of [features], as far as
- * [access] lets the user see them.
+ * The open app: a bottom bar on phones, a side rail on wider windows, and the pages of [features], as far as
+ * [access] lets the user or guest see them.
+ *
+ * @param signIn the sign-in screen, which a guest can open over any page; see [AppNavigator.signIn].
  */
 @Composable
 fun SetupNavGraph(
     features: AppFeatures,
     access: FeatureAccess,
     navController: NavHostController = rememberNavController(),
+    signIn: @Composable () -> Unit = {},
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     var accessRevision by remember { mutableIntStateOf(0) }
     LaunchedEffect(access) { access.changes.collect { accessRevision++ } }
     val visible = remember(features, access, accessRevision) { VisibleFeatures(features, access) }
+    // Another start page resets the navigation, so the one a guest began with stays when the guest signs in.
+    val guestStartPage = rememberSaveable { if (access.isGuest) features.routeName(features.visibleStartPage(access)) else "" }
+    val startPage = remember(visible) { features.visibleStartPage(access, preferred = guestStartPage) }
 
-    val navigator = remember(navController, features) { AppNavigator(navController, features) }
-    val graph: NavGraphBuilder.() -> Unit = remember(navController, features) {
-        { features.pages.forEach { addPage(it, navController, features) } }
+    val navigator = remember(navController, features, access) { AppNavigator(navController, features, access) }
+    val currentSignIn by rememberUpdatedState(signIn)
+    val graph: NavGraphBuilder.() -> Unit = remember(navController, features, access) {
+        {
+            features.pages.forEach { page -> addPage(page) { AppNavigator(navController, features, access, it) } }
+            composable<SignInPage> { entry ->
+                val signInNavigator = remember(entry) { AppNavigator(navController, features, access, entry) }
+                SignInOverlay(onCancel = signInNavigator::back) { currentSignIn() }
+            }
+        }
     }
+    LaunchedEffect(navigator, visible.isGuest) { if (!visible.isGuest) navigator.finishSignIn() }
     val selected = features.menuRouteOf(backStackEntry?.destination)
     val menu = if (features.showMenu) visible.menu else emptyList()
+    // Behind the sign-in the menu is gone for everybody but keeps its place: a page that is resized while it leaves would
+    // lose its scroll position.
+    val signInOpen = backStackEntry?.destination?.hasRoute(SignInPage::class) == true
+    val menuModifier = if (signInOpen) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
 
     CompositionLocalProvider(
         LocalVisibleFeatures provides visible,
+        LocalAppNavigator provides navigator,
         LocalHeaderActions provides { FeatureSlot(AppSlot.TOP_BAR, navigator) },
     ) {
         val compact = LocalLayoutSize.current == LayoutSize.Compact
         // One place for the pages in both layouts: they would lose their saved state if it changed with the window width.
         Row(modifier = Modifier.fillMaxSize()) {
             if (!compact && menu.isNotEmpty()) {
-                NavigationRail {
+                NavigationRail(modifier = menuModifier) {
                     menu.forEach { entry ->
                         NavigationRailItem(
                             selected = entry.route::class == selected,
                             onClick = { navigator.openTopLevel(entry.route) },
+                            enabled = !signInOpen,
                             icon = { Icon(painterResource(entry.icon), contentDescription = null) },
                             label = { Text(stringResource(entry.label)) },
                         )
@@ -77,13 +109,14 @@ fun SetupNavGraph(
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                AppNavHost(navController, visible.startPage, Modifier.weight(1f), graph)
+                AppNavHost(navController, startPage, Modifier.weight(1f), graph)
                 if (compact && menu.isNotEmpty()) {
-                    NavigationBar {
+                    NavigationBar(modifier = menuModifier) {
                         menu.forEach { entry ->
                             NavigationBarItem(
                                 selected = entry.route::class == selected,
                                 onClick = { navigator.openTopLevel(entry.route) },
+                                enabled = !signInOpen,
                                 icon = { Icon(painterResource(entry.icon), contentDescription = null) },
                                 label = { Text(stringResource(entry.label)) },
                             )
@@ -96,21 +129,44 @@ fun SetupNavGraph(
 }
 
 /** Every page is in the graph, visible or not, so a restored back stack always fits; the check is made when it is shown. */
-private fun <T : Any> NavGraphBuilder.addPage(page: FeaturePage<T>, navController: NavHostController, features: AppFeatures) {
+private fun <T : Any> NavGraphBuilder.addPage(page: FeaturePage<T>, navigatorOf: (NavBackStackEntry) -> AppNavigator) {
     composable(route = page.route) { entry ->
-        val navigator = remember(entry) { AppNavigator(navController, features, entry) }
-        if (LocalVisibleFeatures.current.allows(page)) {
-            page.content(remember(entry) { entry.toRoute<T>(page.route) }, navigator)
-        } else {
-            PageUnavailable(onBack = navigator::back.takeIf { navigator.canGoBack })
+        val navigator = remember(entry) { navigatorOf(entry) }
+        val visible = LocalVisibleFeatures.current
+        CompositionLocalProvider(LocalAppNavigator provides navigator) {
+            when {
+                visible.allows(page) -> page.content(remember(entry) { entry.toRoute<T>(page.route) }, navigator)
+                visible.isGuest -> SignInRequired(navigator)
+                else -> PageUnavailable(visible, navigator)
+            }
         }
     }
 }
 
 @Composable
-private fun PageUnavailable(onBack: (() -> Unit)?) {
+private fun SignInRequired(navigator: AppNavigator) {
     Column {
-        ScreenHeader(stringResource(Res.string.page_unavailable_title), onBack = onBack)
-        StateMessage(stringResource(Res.string.page_unavailable_message), actionLabel = null)
+        ScreenHeader(stringResource(Res.string.sign_in_required_title), onBack = navigator.backOrNull())
+        StateMessage(
+            stringResource(Res.string.sign_in_required_message),
+            actionLabel = stringResource(UiRes.string.action_sign_in),
+            onAction = { navigator.signIn() },
+        )
     }
 }
+
+/** Right after signing in the permissions are still on their way; the page must not be refused before they are known. */
+@Composable
+private fun PageUnavailable(visible: VisibleFeatures, navigator: AppNavigator) {
+    val loading by visible.loading.collectAsState(initial = null)
+    when (loading) {
+        null -> Unit
+        true -> LoadingIndicator()
+        false -> Column {
+            ScreenHeader(stringResource(Res.string.page_unavailable_title), onBack = navigator.backOrNull())
+            StateMessage(stringResource(Res.string.page_unavailable_message), actionLabel = null)
+        }
+    }
+}
+
+private fun AppNavigator.backOrNull(): (() -> Unit)? = ::back.takeIf { canGoBack }

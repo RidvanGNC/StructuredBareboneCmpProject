@@ -8,6 +8,12 @@ object ErrorCodes {
     /** The session is valid but its account no longer exists. */
     const val USER_NOT_FOUND = "identity.user.not_found"
 
+    /** The record lies outside what a guest may see, or does not exist; the server does not say which. */
+    const val GUEST_LIMIT = "auth.guest_limit"
+
+    /** Set by the app, not by the server: somebody was signed in and the session ended by itself. */
+    const val SESSION_EXPIRED = "session.expired"
+
     /** A 409 with the meaning of a 412: someone changed the record while the server was saving this change. */
     const val CONCURRENCY_CONFLICT = "persistence.concurrency_conflict"
 

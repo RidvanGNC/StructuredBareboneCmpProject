@@ -1,11 +1,11 @@
 # CMP navigation
 
-Pages, menu and the way between them for the signed-in app. The web base has its own routing.
+Pages, menu and the way between them for the open app, signed in or as a guest. The web base has its own routing.
 
 `SetupNavGraph` draws a bottom bar on phones and a side rail on wider windows (`LayoutSize` from `:theme`) around the
 pages of `AppFeatures`. The module knows no screen: the pages of the template are declared in
-`composeApp/.../BaseFeature.kt` in the same way as those of a feature. The sign-in screen is not a page: the app shell
-shows it while signed out (see `composeApp`).
+`composeApp/.../BaseFeature.kt` in the same way as those of a feature. The sign-in screen is not a page of a feature: the
+app shell shows it while signed out (see `composeApp`), and a guest opens it over a page (see "Guests").
 
 ## Adding a feature
 
@@ -57,6 +57,26 @@ see is not composed: whoever navigates to its route gets a "not available" page 
 
 This shapes the interface only. The backend must still authorize every protected operation.
 
+### Guests
+
+With guest access (see `docs/architecture-decisions.md`) a part also names the content it belongs to:
+
+```kotlin
+page<NotesPage>(permissions = setOf("notes.view"), guestContent = "notes.list") { … }
+page<AboutPage>(guestContent = FeatureAccess.OPEN_TO_GUESTS) { … }   // shows nothing the server protects
+SlotContent(AppSlot.HOME, guestContent = "notes.list") { … }
+```
+
+- A guest sees a part while the server has its content open. **Without `guestContent` a part is closed for guests**, so a
+  forgotten key hides a page and never shows one. A menu entry without a key goes with its page.
+- A guest who gets to a closed page sees "Sign in to continue" with a button; after signing in the page opens.
+- `navigator.signIn()` opens the sign-in over the current page. Cancel, back and Escape return to it, and the next form
+  starts empty. After signing in the page is still open. `navigator.signIn(continueAt = NotePage("7"))` opens that page
+  on top; for a signed-in user it opens it at once. A second call replaces an open sign-in. Both survive a restarted process.
+- `SignInButton()` does the same from anywhere on a page and is not there for a signed-in user.
+- A list that a guest sees in part passes `onSignIn` to `PagedLazyList` or `PagedLazyGrid` (`:ui`). How a view model
+  learns the limit and loads again is in `data/README.md`, "Guests".
+
 ## Changing the base
 
 In `installedFeatures`, not in `BaseFeature.kt`:
@@ -64,7 +84,7 @@ In `installedFeatures`, not in `BaseFeature.kt`:
 | Wish | How |
 |---|---|
 | Hide a menu entry | `base = baseFeature.withoutMenuEntry(Screen.Profile::class)` |
-| Own page behind the same route and entry | `baseFeature.withoutPage(Screen.Profile::class)` and `page<Screen.Profile> { … }` in a feature |
+| Own page behind the same route and entry | `baseFeature.withoutPage(Screen.Profile::class)` and `page<Screen.Profile> { … }` in a feature; with guest access also `guestContent` |
 | Remove a page | both of the above; pages that open it have to go or change too |
 | No bottom bar or side rail | `AppFeatures(…, showMenu = false)` |
 

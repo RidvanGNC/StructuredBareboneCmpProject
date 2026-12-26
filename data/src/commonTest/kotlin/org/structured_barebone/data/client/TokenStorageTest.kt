@@ -134,8 +134,11 @@ class TokenStorageTest {
         repeat(2) {
             val storage = TokenStorage(settings, keys)
             storage.clear()
+            val announced = storage.nextSessionId
+            assertEquals(announced, TokenStorage(settings, keys).nextSessionId, "a guest keeps it after a restart")
             storage.save("a", "r")
             ids += assertNotNull(storage.sessionId.value)
+            assertEquals(announced, ids.last())
         }
 
         assertEquals(ids.distinct(), ids)

@@ -1,7 +1,7 @@
 # View models
 
 - `SessionViewModel`: gives the app shell the session of `SessionManager` (`:data`): the state `CHECKING`,
-  `SIGNED_OUT`, `GUEST` (accounts are optional) or `SIGNED_IN` and the scope that owns the open screens. Without
+  `SIGNED_OUT`, `GUEST` (accounts are optional and the server lets guests in) or `SIGNED_IN` and the scope that owns the open screens. Without
   accounts it is always signed in.
 - `ProfileViewModel`: shows the shared `CurrentUser` (`:data`) and refreshes it on request; it does not load a profile of
   its own.

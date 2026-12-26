@@ -54,12 +54,14 @@ private object DemoFixture {
 /**
  * A visual SaaS fixture, not an active tenant integration.
  *
+ * @param onSignIn called when a guest wants to see all records.
  * @param sections more content at the end of the overview; the app fills it with the home sections of the features.
  */
 @Composable
-fun TemplateScreen(onOpenRecord: (id: Int) -> Unit, sections: @Composable () -> Unit = {}) {
+fun TemplateScreen(onOpenRecord: (id: Int) -> Unit, onSignIn: () -> Unit, sections: @Composable () -> Unit = {}) {
     val viewModel: TemplateViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val preview by viewModel.recordsPreview.collectAsStateWithLifecycle()
 
     Column {
         ScreenHeader(stringResource(Res.string.app_title))
@@ -75,7 +77,9 @@ fun TemplateScreen(onOpenRecord: (id: Int) -> Unit, sections: @Composable () -> 
             )
             is TemplateViewModel.UiState.Success -> SampleSections(
                 overview = { WorkspaceDashboard(status = current.value, sections) },
-                records = { SampleRecordList(viewModel.records, onOpenRecord) },
+                records = {
+                    SampleRecordList(viewModel.records, onOpenRecord, onSignIn.takeIf { preview?.maxRecords != null })
+                },
             )
         }
     }

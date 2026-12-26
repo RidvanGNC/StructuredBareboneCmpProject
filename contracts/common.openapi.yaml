@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: >-
     Definitions shared by the contracts written in this repository: the error document, the client
-    version gate and the health probe. Sign-in, refresh, sign-out and the profile are defined by the
+    version gate, the health probe and the guest setting. Sign-in, refresh, sign-out and the profile are defined by the
     backend itself; see backend/v1.json. The server is authoritative for authentication and
     authorization.
 servers:
@@ -22,6 +22,25 @@ paths:
       responses:
         '200':
           description: The server is reachable.
+  /api/v1/guest-access:
+    get:
+      operationId: getGuestAccess
+      summary: What users without an account may see.
+      description: >-
+        Not available in the backend yet (its gap BE-01). Any answer the client cannot read, an unknown
+        level and content that is not listed count as closed. The endpoints of open content answer
+        requests without a token; a record beyond `maxRecords` and one that does not exist are both
+        refused with 401 `auth.guest_limit`.
+      security: []
+      responses:
+        '200':
+          description: The setting; without guest access `enabled` is false and `content` is empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestAccess'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
     ClientVersion:
@@ -67,6 +86,33 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    GuestAccess:
+      type: object
+      required: [enabled, content]
+      properties:
+        enabled:
+          type: boolean
+        content:
+          type: array
+          items:
+            type: object
+            required: [key, level]
+            properties:
+              key:
+                type: string
+                description: Name of the content, for example `catalog.items`.
+              level:
+                type: string
+                description: >-
+                  `preview` (fewer fields, a limited number of records, or both) or `full`. Clients treat
+                  any other value as closed.
+              fields:
+                type: string
+                description: Name of the smaller set of fields, for example `reduced`.
+              maxRecords:
+                type: integer
+                minimum: 1
+                description: Guests see only the first records of the list, whatever they search or sort by.
     Problem:
       type: object
       description: >-

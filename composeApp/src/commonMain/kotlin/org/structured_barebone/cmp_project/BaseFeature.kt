@@ -4,6 +4,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.structured_barebone.cmp_project.resources.Res
 import org.structured_barebone.cmp_project.resources.nav_home
 import org.structured_barebone.cmp_project.resources.nav_profile
+import org.structured_barebone.data.implementation.SampleGuestAccess.Companion.SAMPLE_RECORDS
+import org.structured_barebone.feature.FeatureAccess.Companion.OPEN_TO_GUESTS
 import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppSlot
@@ -28,19 +30,21 @@ val baseFeature = AppFeature(
         MenuEntry(Screen.Profile, Res.string.nav_profile, UiRes.drawable.ic_profile, order = 200),
     ),
     pages = listOf(
-        page<Screen.Template> { _, navigator ->
+        page<Screen.Template>(guestContent = OPEN_TO_GUESTS) { _, navigator ->
             TemplateScreen(
                 onOpenRecord = { navigator.open(Screen.SampleRecord(it)) },
+                onSignIn = navigator::signIn,
                 sections = { FeatureSlot(AppSlot.HOME, navigator) },
             )
         },
-        page<Screen.SampleRecord>(parent = Screen.Template::class) { route, navigator ->
+        page<Screen.SampleRecord>(parent = Screen.Template::class, guestContent = SAMPLE_RECORDS) { route, navigator ->
             SampleRecordScreen(route.id, onBack = navigator::back)
         },
-        page<Screen.Profile> { _, navigator ->
+        page<Screen.Profile>(guestContent = OPEN_TO_GUESTS) { _, navigator ->
             val session: SessionViewModel = koinViewModel()
             ProfileScreen(
                 onSignOut = session::signOut,
+                onSignIn = navigator::signIn,
                 sections = { FeatureSlot(AppSlot.PROFILE, navigator) },
             )
         },

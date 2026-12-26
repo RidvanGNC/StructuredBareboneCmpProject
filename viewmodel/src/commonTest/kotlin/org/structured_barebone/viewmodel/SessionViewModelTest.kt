@@ -141,7 +141,7 @@ class SessionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SessionState.SIGNED_OUT, model.session.value.state)
-        assertEquals(AppError(ErrorKind.UNAUTHORIZED), assertNotNull(messages.current.value).content)
+        assertEquals(AppError(ErrorKind.UNAUTHORIZED, code = "session.expired"), assertNotNull(messages.current.value).content)
         messages.dismiss()
     }
 
