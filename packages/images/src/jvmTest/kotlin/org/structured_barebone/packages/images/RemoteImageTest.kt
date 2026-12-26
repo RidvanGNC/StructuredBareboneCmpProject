@@ -31,6 +31,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.DpRect
 import coil3.request.ErrorResult
 import coil3.request.SuccessResult
+import coil3.toBitmap
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.startKoin
@@ -41,6 +42,7 @@ import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.InMemoryTokenProvider
+import org.structured_barebone.data.client.SessionHeader
 import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.data.implementation.DesktopIdentity
 import org.structured_barebone.theme.AppTheme
@@ -79,8 +81,15 @@ class RemoteImageTest {
     private val storage = ImageServer { image(Color.BLUE) }
     private val tokens = InMemoryTokenProvider("access", "refresh")
     private val config = AppConfig(backend.url)
+
+    /** What `:packages:tenant` adds to the requests, and nothing without it. */
+    private val tenant = object : SessionHeader {
+        var id: String? = null
+        override val name = "X-Tenant-Id"
+        override fun valueFor(sessionId: Long) = id
+    }
     private val client = createHttpClient(
-        HttpClientOptions(tokens, config.apiBaseUrl, AccountSessionMethod(config), maxRetries = 0),
+        HttpClientOptions(tokens, config.apiBaseUrl, AccountSessionMethod(config), maxRetries = 0, sessionHeaders = listOf(tenant)),
     )
     private lateinit var images: RemoteImages
 
@@ -110,7 +119,7 @@ class RemoteImageTest {
     }
 
     private fun open(applicationId: String) =
-        RemoteImages(desktopPlatform(DesktopIdentity(applicationId), caches), client, config, tokens)
+        RemoteImages(desktopPlatform(DesktopIdentity(applicationId), caches), client, config, tokens, listOf(tenant))
 
     private fun load(address: ImageAddress, from: RemoteImages = images, size: Int = 40) = runBlocking {
         from.loader.execute(from.request(address, fade = false).newBuilder().size(size).build())
@@ -275,6 +284,19 @@ class RemoteImageTest {
         load(avatar)
 
         assertEquals(2, backend.requests.size)
+    }
+
+    @Test
+    fun another_tenant_with_the_same_ids_does_not_get_the_images_of_the_one_before() {
+        backend.answer = { image(if (it.header("X-Tenant-Id") == "a") Color.RED else Color.BLUE) }
+        val logo = ImageAddress(backend.url + "/files/1", key = "1")
+        fun center() = assertIs<SuccessResult>(load(logo)).image.let { Color(it.toBitmap().getColor(it.width / 2, it.height / 2)) }
+
+        assertEquals(
+            listOf(Color.RED, Color.BLUE, Color.RED),
+            listOf("a", "b", "a").map { tenant.id = it; center() },
+        )
+        assertEquals(listOf("a", "b"), backend.requests.map { it.header("X-Tenant-Id") }, "the image of a is still in the cache")
     }
 
     @Test

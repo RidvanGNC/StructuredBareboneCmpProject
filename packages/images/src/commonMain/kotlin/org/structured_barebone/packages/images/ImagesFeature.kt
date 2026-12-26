@@ -7,7 +7,7 @@ import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.navigation.AppFeature
 
 private val imagesModule = module {
-    single { RemoteImages(imagePlatform(), get(), get(), get()) } onClose { it?.close() }
+    single { RemoteImages(imagePlatform(), get(), get(), get(), getAll()) } onClose { it?.close() }
 }
 
 /** Add it to `installedFeatures`; [RemoteImage] works in every screen then. */

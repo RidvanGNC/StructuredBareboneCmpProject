@@ -10,24 +10,33 @@ import coil3.network.NetworkResponse
 import coil3.request.Options
 import io.ktor.http.HttpHeaders
 import okio.ByteString.Companion.encodeUtf8
+import org.structured_barebone.data.client.SessionHeader
 import org.structured_barebone.data.client.TokenProvider
 
 /**
  * The names under which images are cached. Each begins with the number of the session, which is never used twice, so
- * a user cannot get an image of the previous one even when the app was killed before it could delete them.
+ * a user cannot get an image of the previous one even when the app was killed before it could delete them. The [headers]
+ * of the session follow: they can change what the server answers under the same id, as the tenant of `:packages:tenant`
+ * does.
  */
-internal class CacheNames(private val tokens: TokenProvider) {
+internal class CacheNames(private val tokens: TokenProvider, private val headers: List<SessionHeader>) {
     class Name(val text: String, val mayBeStored: Boolean)
 
     fun of(address: ImageAddress): Name = when {
-        address.key != null -> Name("${session()}key:${address.key}", mayBeStored = true)
-        '?' !in address.url -> Name("${session()}url:${address.url}", mayBeStored = true)
+        address.key != null -> Name("${owner()}key:${address.key}", mayBeStored = true)
+        '?' !in address.url -> Name("${owner()}url:${address.url}", mayBeStored = true)
         // A signature must not be a cache key, not even in memory.
-        else -> Name("${session()}sha:${address.url.encodeUtf8().sha256().hex()}", mayBeStored = false)
+        else -> Name("${owner()}sha:${address.url.encodeUtf8().sha256().hex()}", mayBeStored = false)
     }
 
     /** False for an image whose download began in a session that is over. */
     fun belongsToCurrentSession(name: String): Boolean = name.startsWith(session())
+
+    private fun owner(): String {
+        val sessionId = tokens.sessionId.value ?: return session()
+        val values = headers.sortedBy { it.name }.mapNotNull { header -> header.valueFor(sessionId)?.let { "${header.name}=$it|" } }
+        return session() + values.joinToString("")
+    }
 
     private fun session() = "${tokens.sessionId.value ?: "guest"}|"
 }
