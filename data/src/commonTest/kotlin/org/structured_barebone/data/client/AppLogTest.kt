@@ -49,6 +49,7 @@ class AppLogTest {
             "GET https://api.test/users?email=a%40b.test&page=2" to "GET https://api.test/users?email=***&page=***",
             "https://files.test/a.png?X-Amz-Signature=0af&X-Amz-Expires=60 failed" to
                 "https://files.test/a.png?X-Amz-Signature=***&X-Amz-Expires=*** failed",
+            "opened https://app.test/confirm-email#userId=0af-17&token=xyz" to "opened https://app.test/confirm-email#userId=***&token=***",
             "https://user:pw@api.test/items" to "https://***@api.test/items",
             "stored eyJhbGciOi.eyJzdWIi.c2ln" to "stored ***",
             "no account for first.last+tag@mail.example.test" to "no account for ***",
