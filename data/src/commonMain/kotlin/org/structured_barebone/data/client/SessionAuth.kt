@@ -58,7 +58,7 @@ private fun HttpClientCall.asksForNewToken(): Boolean =
         response.headers.getAll(HttpHeaders.WWWAuthenticate).orEmpty().any { it.contains("Bearer", ignoreCase = true) }
 
 /** The only addresses that may see the session token: scheme, host, port and path of the configured API root. */
-internal class ApiRoot(baseUrl: String) {
+class ApiRoot(baseUrl: String) {
     private val root = Url(baseUrl)
     private val path = root.encodedPath.trimEnd('/')
 

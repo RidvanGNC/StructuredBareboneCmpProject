@@ -42,6 +42,7 @@ include(":feature")
 
 // Optional product capabilities. Apps opt in explicitly; the base template has no tenancy dependency.
 include(":packages:tenant")
+include(":packages:images")
 
 // Developer tooling (not shipped): local CI and the weekly maintenance (tools/ci/README.md).
 include(":tools:ci")
