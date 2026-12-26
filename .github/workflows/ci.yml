@@ -41,3 +41,33 @@ jobs:
 
       - name: Desktop compile
         run: ./gradlew :desktopApp:compileKotlinJvm
+
+  # iOS needs a Mac. macOS minutes cost more than Linux ones: set the repository variable IOS_CI to "false" to switch
+  # this job off. The local CI (tools/ci) skips it.
+  ios:
+    if: ${{ vars.IOS_CI != 'false' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Kotlin framework for the simulator
+        run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+
+      - name: App for the simulator
+        run: >
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+
+      # A booted simulator, because the secure store test needs the keychain service (build-logic, iosTestDevice).
+      - name: Tests on a simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json |
+            jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$udid" -b
+          ./gradlew iosSimulatorArm64Test -PiosTestDevice="$udid"

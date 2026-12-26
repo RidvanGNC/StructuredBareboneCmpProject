@@ -6,6 +6,11 @@ uygulamasıdır.
 **Web:** Bu depoda web istemcisi yoktur. Ayrı React base deposundan (`BaseReactFrontendProject`)
 başlayın; bu şablonla UI, navigasyon, DI veya data kodunu değil, yalnızca backend sözleşmelerini paylaşır.
 
+> **iOS doğrulanmadı.** iOS kodu derleniyor, ama uygulama simülatörde ya da cihazda hiç kurulup
+> çalıştırılmadı. Bunu `.github/workflows/ci.yml` içindeki `ios` işi bir Mac üzerinde yapar; bu iş bir kez
+> geçene kadar iOS'u denenmemiş sayın, geçince bu uyarıyı kaldırın. İşi kapatmak için (macOS dakikaları daha
+> pahalıdır) depo değişkeni `IOS_CI` değerini `false` yapın.
+
 ## Hızlı başlangıç
 
 ```bash

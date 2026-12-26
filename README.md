@@ -6,6 +6,9 @@ from a single-tenant application into a package-enabled SaaS platform.
 There is no web client here: start web work from the separate React base, `BaseReactFrontendProject`.
 It shares the API contract with this template, not code.
 
+**iOS is unverified:** the app has not been built or run yet, because that needs a Mac. Details are in the readme
+of your language below.
+
 ## Read in your language
 
 - [English](docs/readme/en.md)

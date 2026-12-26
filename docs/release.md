@@ -28,7 +28,8 @@ jobs:
 | Manual run or `workflow_call` | the `version` input (SemVer, no `v`) |
 
 The version code is the run number (`GITHUB_RUN_NUMBER`), as in `VERSIONING.md`. A version that is not
-SemVer stops the run before anything is built. The CI workflow (`ci.yml`) runs first and must pass.
+SemVer stops the run before anything is built. The CI workflow (`ci.yml`) runs first and must pass,
+its `ios` job included; a product without iOS sets the repository variable `IOS_CI` to `false`.
 
 ## Produced files
 
@@ -60,6 +61,7 @@ Set these in the product repository (never in the template, never in files):
 | `ANDROID_KEYSTORE_BASE64` | secret | the release keystore, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secret | its credentials |
 | `APP_API_BASE_URL` | variable | backend root URL; empty builds the app without sign-in on fixture data |
+| `IOS_CI` | variable | `false` switches the macOS job of `ci.yml` off |
 
 Without the keystore the APK and AAB are built unsigned (the run prints a warning); an unsigned APK cannot
 be installed. The MSI is not code-signed; Windows SmartScreen warns about unsigned installers until a

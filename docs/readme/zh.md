@@ -5,6 +5,10 @@
 **Web：** 本仓库不包含 Web 客户端。请从独立的 React 基础项目 `BaseReactFrontendProject` 开始；
 两者只共享 API 契约，不共享 UI 或 data 层代码。
 
+> **iOS 尚未验证。** iOS 代码可以编译，但应用从未在模拟器或设备上构建或运行过。`.github/workflows/ci.yml`
+> 中的 `ios` 任务会在 Mac 上完成这项工作；在该任务至少通过一次之前，请将 iOS 视为未经测试，通过后再删除此警告。
+> 如需关闭该任务（macOS 分钟数费用更高），请将仓库变量 `IOS_CI` 设为 `false`。
+
 ## 快速开始
 
 ```bash

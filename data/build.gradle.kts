@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
+
 plugins {
     id("kmp-library")
     alias(libs.plugins.kotlinx.serialization)
@@ -7,6 +9,11 @@ kotlin {
     android {
         namespace = "org.structured_barebone.data"
     }
+
+    // The keychain refuses a program without entitlements. A simulator reads them from this section of the test binary.
+    iosSimulatorArm64().binaries.getTest(NativeBuildType.DEBUG).linkerOpts(
+        "-sectcreate", "__TEXT", "__entitlements", file("src/iosTest/keychain-test.entitlements").path,
+    )
 
     sourceSets {
         androidMain.dependencies {

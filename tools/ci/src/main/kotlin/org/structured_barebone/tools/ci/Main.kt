@@ -8,7 +8,7 @@ Commands:
   local   Run .github/workflows/ci.yml locally with act (Docker) and optionally write the result as a commit status.
           --pr <number>       test the head commit of this pull request
           --ref <revision>    test this commit (default: HEAD; uncommitted changes are not included)
-          --job <id>          run only this ci.yml job (repeatable; default: every job)
+          --job <id>          run only this ci.yml job (repeatable; default: every job for ubuntu-latest)
           --status <context>  write a GitHub commit status with this context (for example ci-gate); needs a full run
           --keep              keep the checkout under build/ci-local after the run
   maintenance run       Weekly maintenance: updates and vulnerability fixes as one tested local commit; never pushes.

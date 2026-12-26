@@ -38,7 +38,8 @@ This repository has no web client and no web target. The web client is the separ
 
 Ask which targets are required and whether the feature needs native UI or shared Compose UI. Keep
 platform-specific implementations behind source-set boundaries and verify every locally available
-target.
+target. iOS sources can be type-checked without a Mac:
+`gradlew compileTestKotlinIosSimulatorArm64`; linking and running them needs one (the `ios` CI job).
 
 ## Working rules
 

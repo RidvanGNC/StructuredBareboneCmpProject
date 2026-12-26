@@ -28,13 +28,15 @@ How it works:
    licenses accepted on this machine (`$ANDROID_HOME/licenses`) are copied into it; the Android Gradle plugin then
    downloads the Linux packages it needs into the volume. The Gradle home is the `cmp-ci-gradle` volume, so later runs
    reuse downloads.
-4. Every selected job runs with `act push`. A job is green only when act exits 0 and its log says "Job succeeded"
+4. Every selected job for `ubuntu-latest` runs with `act push`. The `ios` job needs a Mac: it is not run, and the summary and
+   the commit status say so. A job is green only when act exits 0 and its log says "Job succeeded"
    without "Job failed". Logs and `summary.txt` stay in `build/ci-local/<sha8>/`.
 5. With `--status <context>` the tool writes `pending` at the start and `success`/`failure` at the end
    (`gh api repos/{owner}/{repo}/statuses/<sha>`; no Actions minutes). Interrupting the run writes `error`.
 
 Differences from GitHub:
 
+- The `ios` job never runs here; only GitHub (or a Mac) tests iOS.
 - A pull request is tested at its head commit (GitHub tests the merge with `main`).
 - act copies the checkout into the job container, and on Windows that copy has no executable bits. In the test
   checkout only, the tool adds one step after each `actions/checkout` step that runs `chmod +x` on the files git
@@ -51,8 +53,8 @@ To reset the caches: `docker volume rm cmp-ci-android-sdk cmp-ci-gradle`.
 
 ## `maintenance`: weekly dependency and security updates
 
-Runs on the maintainer's Windows computer. Result: one local commit with every update that fits the policy, tested by all
-`ci.yml` jobs. You read the report and send it. There are no update pull requests.
+Runs on the maintainer's Windows computer. Result: one local commit with every update that fits the policy, tested by the
+`ci.yml` jobs that run on Linux. You read the report and send it. There are no update pull requests.
 
 ```powershell
 scripts\maintenance.cmd scan       # update candidates and known vulnerabilities; changes nothing
@@ -72,7 +74,7 @@ because `gradlew run` turns every exit code into 1. Elsewhere: `./gradlew :tools
 3. Compares the version catalog, the Gradle wrapper and the pinned GitHub Actions with their registries
    and writes the updates the policy allows. Refreshes the wrapper files.
    Nothing to do: the run ends here as "up to date".
-4. Commits on `maintenance/<date>` and runs every `ci.yml` job with `local`.
+4. Commits on `maintenance/<date>` and runs the `ci.yml` jobs with `local` (not `ios`).
 5. Claude is called only when this does not work out by itself: the build no longer resolves, CI is red, or a vulnerability with
    a known fix remains in shipped dependencies. It gets at most two rounds, a narrow tool list and the
    `cmp-maintenance` skill, and may change the version catalog only; any other change makes the run red.

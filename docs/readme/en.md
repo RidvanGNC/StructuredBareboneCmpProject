@@ -7,6 +7,11 @@ and desktop.
 `BaseReactFrontendProject`; it shares the backend contracts with this template, not UI, navigation,
 dependency injection, or data code.
 
+> **iOS is unverified.** The iOS code compiles, but the app has never been built or run, on a simulator or a
+> device. The `ios` job in `.github/workflows/ci.yml` does that on a Mac runner; treat iOS as untested
+> until that job has passed once, then remove this warning. To switch the job off (macOS minutes cost more),
+> set the repository variable `IOS_CI` to `false`.
+
 ## Quick start
 
 ```bash

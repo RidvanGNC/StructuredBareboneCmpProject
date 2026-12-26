@@ -28,7 +28,7 @@ never an exception, and the user simply signs in again.
 | Android | AES-256-GCM, key generated in the Android Keystore; the encrypted file is excluded from backups | Verified on an emulator |
 | Windows desktop | DPAPI, user scope, one file per key in `%APPDATA%` | Verified by tests |
 | Other desktop | File restricted to its owner (0600); weaker, for development | Not exercised |
-| iOS | Keychain, this device only, while unlocked | Compiles only on a Mac; unverified |
+| iOS | Keychain, this device only, while unlocked | Unverified until the `ios` CI job has passed once (`IosSecureKeyStoreTest`) |
 
 Rename the storage names (`JvmSecureKeyStore` directory, `IosSecureKeyStore` service) together with
 the application id when the template becomes a product.

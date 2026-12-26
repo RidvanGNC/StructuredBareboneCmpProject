@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 /*
  * Settings of every shared module: targets (JVM, Android, iOS), Java level, Android SDK levels, and the common tests on
@@ -24,4 +25,13 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+}
+
+// -PiosTestDevice=<udid> runs the simulator tests on that booted simulator. The default is a stand-alone process without
+// the system services, and the keychain is one of them.
+providers.gradleProperty("iosTestDevice").orNull?.let { bootedDevice ->
+    tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+        device.set(bootedDevice)
+        standalone.set(false)
+    }
 }
