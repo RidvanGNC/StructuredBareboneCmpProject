@@ -41,8 +41,9 @@ the screens belong to the session and are gone for the next user.
 Features are compiled-in `FeatureModule`s in the `:feature` registry. Which of them the user sees is a
 `FeatureVisibilityPolicy`: everything by default, the server's entitlements when `:packages:tenant` is added.
 Visibility only shapes the experience; the backend authorizes every operation. The base has no permission
-keys. Theme and layout: sizes, colors and type styles come from `:theme` tokens, and the layout switches
-between a bottom bar (phones) and a side rail (wide windows).
+keys. Theme and layout: sizes, colors and type styles come from `:theme` tokens, a product sets its colors,
+corners and font in `AppBrand` only, and the layout switches between a bottom bar (phones) and a side rail
+(wide windows).
 
 ## Localization
 

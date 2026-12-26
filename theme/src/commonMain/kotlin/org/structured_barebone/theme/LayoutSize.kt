@@ -12,5 +12,8 @@ fun layoutSizeFor(width: Dp): LayoutSize = when {
     else -> LayoutSize.Compact
 }
 
+/** Whether a list and its detail fit side by side. */
+val LayoutSize.showsTwoPanes: Boolean get() = this == LayoutSize.Expanded
+
 /** The current [LayoutSize]; provided by [AppTheme]. */
 val LocalLayoutSize = staticCompositionLocalOf { LayoutSize.Compact }

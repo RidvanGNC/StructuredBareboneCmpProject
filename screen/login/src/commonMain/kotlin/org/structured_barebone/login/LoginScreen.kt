@@ -8,6 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
@@ -32,7 +36,11 @@ fun LoginScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     ScreenBody(maxWidth = AppLayout.formMaxWidth) {
-        Text(stringResource(Res.string.login_title), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            stringResource(Res.string.login_title),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(
             stringResource(Res.string.login_subtitle),
             style = MaterialTheme.typography.bodyMedium,
@@ -54,7 +62,11 @@ fun LoginScreen() {
             enabled = !state.submitting,
         )
         state.error?.let { error ->
-            Text(stringResource(error.messageResource()), color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(error.messageResource()),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
         }
         Button(onClick = viewModel::submit, enabled = !state.submitting) {
             if (state.submitting) {

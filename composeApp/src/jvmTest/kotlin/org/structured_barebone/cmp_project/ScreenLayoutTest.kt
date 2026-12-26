@@ -1,0 +1,167 @@
+package org.structured_barebone.cmp_project
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
+import androidx.compose.ui.platform.PlatformWindowInsetsProviderNode
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
+import org.structured_barebone.theme.AppLayout
+import org.structured_barebone.theme.AppTheme
+import org.structured_barebone.theme.LocalLayoutSize
+import org.structured_barebone.theme.showsTwoPanes
+import org.structured_barebone.ui.AppTextField
+import org.structured_barebone.ui.ListDetailLayout
+import org.structured_barebone.ui.ListRow
+import org.structured_barebone.ui.ScreenBody
+import org.structured_barebone.ui.ScreenHeader
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Layout of the shared screen parts: keyboard and system areas, and the three window widths. */
+@OptIn(ExperimentalTestApi::class)
+class ScreenLayoutTest {
+    @Test
+    fun the_lowest_field_stays_visible_above_the_keyboard() = runDesktopComposeUiTest(width = 400, height = 800) {
+        var keyboard by mutableIntStateOf(0)
+        setContent {
+            AppTheme {
+                Column(modifier = Modifier.fillMaxSize().keyboard(keyboard)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        ScreenHeader("Form")
+                        ScreenBody {
+                            repeat(12) { AppTextField(value = "", onValueChange = {}, label = "Field $it") }
+                            AppTextField(value = "", onValueChange = {}, label = "Last field")
+                        }
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(80.dp))
+                }
+            }
+        }
+        onNodeWithText("Last field").performScrollTo().performClick()
+
+        keyboard = KEYBOARD
+        waitForIdle()
+
+        val field = onNodeWithText("Last field").fetchSemanticsNode().boundsInRoot
+        assertTrue(field.height > 0 && field.bottom <= 800 - KEYBOARD, "The field ends at ${field.bottom}, the keyboard starts at ${800 - KEYBOARD}")
+    }
+
+    @Test
+    fun a_bar_below_the_body_is_not_added_to_the_keyboard() = runDesktopComposeUiTest(width = 400, height = 800) {
+        setContent {
+            AppTheme {
+                Column(modifier = Modifier.fillMaxSize().keyboard(KEYBOARD)) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        ScreenBody { Box(modifier = Modifier.fillMaxWidth().height(2000.dp).testTag("content")) }
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(80.dp))
+                }
+            }
+        }
+        waitForIdle()
+
+        // The content is cut off exactly where the keyboard starts, with no empty strip above it.
+        assertEquals(800f - KEYBOARD, onNodeWithTag("content").fetchSemanticsNode().boundsInRoot.bottom)
+    }
+
+    @Test
+    fun content_uses_the_width_its_kind_allows() {
+        // Window width to the expected width of normal and of wide content, both without the outer padding.
+        listOf(Triple(400, 400, 400), Triple(700, 700, 700), Triple(1400, 720, 1280)).forEach { (window, normal, wide) ->
+            runDesktopComposeUiTest(width = window, height = 800) {
+                var maxWidth by mutableStateOf(AppLayout.contentMaxWidth)
+                setContent {
+                    AppTheme { ScreenBody(maxWidth = maxWidth) { Box(modifier = Modifier.fillMaxWidth().height(10.dp).testTag("content")) } }
+                }
+                fun width() = onNodeWithTag("content").fetchSemanticsNode().boundsInRoot.width.toInt()
+                assertEquals(normal - 2 * PADDING, width(), "normal content in a window of $window")
+
+                maxWidth = AppLayout.wideContentMaxWidth
+                waitForIdle()
+                assertEquals(wide - 2 * PADDING, width(), "wide content in a window of $window")
+            }
+        }
+    }
+
+    @Test
+    fun list_and_detail_share_a_wide_window_and_take_turns_in_a_narrow_one() {
+        listOf(400 to false, 700 to false, 1000 to true).forEach { (window, twoPanes) ->
+            runDesktopComposeUiTest(width = window, height = 400) {
+                var open by mutableStateOf(false)
+                setContent {
+                    AppTheme {
+                        ListDetailLayout(
+                            showDetail = open,
+                            list = { ScreenBody { repeat(40) { ListRow("Entry $it", onClick = { open = true }) } } },
+                            detail = {
+                                Column {
+                                    ScreenHeader("Detail", onBack = { open = false }.takeUnless { LocalLayoutSize.current.showsTwoPanes })
+                                }
+                            },
+                        )
+                    }
+                }
+                onNodeWithText("Entry 30").performScrollTo()
+                val before = onNodeWithText("Entry 30").fetchSemanticsNode().boundsInRoot
+                onNodeWithText("Entry 30").performClick()
+
+                onNodeWithText("Detail").assertIsDisplayed()
+                if (twoPanes) {
+                    onNodeWithText("Entry 30").assertIsDisplayed()
+                    onNodeWithContentDescription("Back").assertDoesNotExist()
+                } else {
+                    onNodeWithText("Entry 30").assertDoesNotExist()
+                    onNodeWithContentDescription("Back").performClick()
+                    onNodeWithText("Detail").assertDoesNotExist()
+                }
+                assertEquals(before, onNodeWithText("Entry 30").fetchSemanticsNode().boundsInRoot, "The list keeps its position")
+            }
+        }
+    }
+
+    private companion object {
+        const val KEYBOARD = 300
+        const val PADDING = 16
+    }
+}
+
+/** Reports a software keyboard of [height] pixels to everything inside, as a phone does; the desktop has none. */
+private fun Modifier.keyboard(height: Int): Modifier = this then KeyboardElement(height)
+
+private data class KeyboardElement(val height: Int) : ModifierNodeElement<KeyboardNode>() {
+    override fun create() = KeyboardNode(height)
+    override fun update(node: KeyboardNode) = node.update(height)
+}
+
+@OptIn(InternalComposeUiApi::class)
+private class KeyboardNode(private var height: Int) : PlatformWindowInsetsProviderNode() {
+    fun update(height: Int) {
+        this.height = height
+        windowInsetsInvalidated()
+    }
+
+    override fun calculatePlatformInsets(ancestorWindowInsets: PlatformWindowInsets) = object : PlatformWindowInsets {
+        override val ime = PlatformInsets(bottom = height)
+    }
+}

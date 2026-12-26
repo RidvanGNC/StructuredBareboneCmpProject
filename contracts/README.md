@@ -9,6 +9,9 @@ authorization authoritative.
   written in this repository.
 - `tenant-api.openapi.yaml`: optional tenant context contract; read it with
   `docs/tenant-architecture.md`.
+- `design-tokens.json`: not an API but the design values shared with the web base, which keeps the same table.
+  Values that differ on purpose (breakpoints, narrower content) are listed per platform; the web ignores the
+  `compose` group. `DesignTokensTest` in `:theme` compares the table with the Compose code.
 
 ## Keeping the copy current
 

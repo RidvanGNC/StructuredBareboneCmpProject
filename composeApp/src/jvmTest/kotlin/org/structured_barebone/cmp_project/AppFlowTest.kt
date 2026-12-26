@@ -10,7 +10,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
@@ -52,6 +59,7 @@ import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Result
 import org.structured_barebone.viewmodel.LanguageViewModel
+import org.structured_barebone.shared.model.ThemeMode
 import java.io.File
 import java.util.Locale
 import javax.imageio.ImageIO
@@ -128,6 +136,9 @@ class AppFlowTest {
         phone.Content { App(destinations) }
     }
 
+    /** A screen reader speaks the node when it appears or changes, without the user moving to it. */
+    private val isAnnounced = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+
     private fun DesktopComposeUiTest.shot(name: String) {
         val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
         ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
@@ -162,6 +173,23 @@ class AppFlowTest {
     }
 
     @Test
+    fun every_window_width_has_its_own_layout() {
+        listOf(420 to "compact", 700 to "medium", 1300 to "expanded").forEach { (width, name) ->
+            runDesktopComposeUiTest(width = width, height = 800) {
+                start(AppConfig())
+                show()
+                waitForText("Operations Workspace")
+
+                val menuEntry = onNode(hasText("Profile") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+                if (width == 420) assertTrue(menuEntry.top > 700, "Phones have a bottom bar") else assertTrue(menuEntry.right < 100, "Wider windows have a side rail")
+                shot("home-$name")
+            }
+            tearDown()
+            setUp()
+        }
+    }
+
+    @Test
     fun sign_in_then_navigate_then_sign_out() = runDesktopComposeUiTest(width = 420, height = 800) {
         start(AppConfig("https://api.test"))
         show()
@@ -190,6 +218,7 @@ class AppFlowTest {
         signIn(password = "wrong")
 
         waitForText("The email or password is incorrect.")
+        onNodeWithText("The email or password is incorrect.").assert(isAnnounced)
         assertTrue(onAllNodesWithText("Email").fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -204,6 +233,7 @@ class AppFlowTest {
         runOnIdle { runBlocking { tokens.clear() } }
 
         waitForText("Your session has expired. Please sign in again.")
+        onNode(isAnnounced and hasText("Your session has expired. Please sign in again.")).assertExists()
         assertTrue(onAllNodesWithText("Email").fetchSemanticsNodes().isNotEmpty())
         shot("session-expired")
     }
@@ -339,6 +369,43 @@ class AppFlowTest {
     /** A feature screen that borrows the label and icon of the first base entry. */
     private fun destination(feature: FeatureModule, content: @Composable () -> Unit) = NavCatalog.base.first().let {
         FeatureDestination(feature.id, feature.featureIds.first(), feature.id, it.label, it.icon, content)
+    }
+
+    @Test
+    fun the_chosen_theme_and_language_are_announced_as_selected() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig())
+        show()
+        waitForText("Operations Workspace")
+        onNodeWithText("Profile").performClick()
+        waitForText("Appearance")
+
+        val choices = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        onAllNodes(choices).assertCountEquals(ThemeMode.entries.size + AppLanguage.entries.size)
+        onNode(choices and hasText("Dark")).assertIsNotSelected().performClick()
+        onNode(choices and hasText("Dark")).assertIsSelected()
+        onNode(choices and hasText("Light")).assertIsNotSelected()
+        onNode(choices and hasText("English")).assertIsNotSelected()
+        shot("profile-dark")
+
+        onNode(choices and hasText("Light")).performClick().assertIsSelected()
+        shot("profile-light")
+        onNode(hasText("Home") and hasClickAction()).performClick()
+        waitForText("Operations Workspace")
+        shot("home-light")
+    }
+
+    @Test
+    fun titles_are_headings() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        onAllNodes(isHeading()).assertCountEquals(1)
+        signIn()
+        waitForText("Operations Workspace")
+
+        onNodeWithText("Profile").performClick()
+        waitForText("Sample User")
+        listOf("Account", "Appearance", "Language").forEach { onNode(isHeading() and hasText(it)).assertExists() }
     }
 
     @Test

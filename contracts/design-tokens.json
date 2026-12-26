@@ -1,0 +1,29 @@
+{
+  "description": "Design values shared by the web and the Compose apps. Lengths are px at a 16px root font size, which equals dp. Where a platform needs its own value, it is listed under the name of the platform.",
+  "colors": {
+    "page": { "light": "#f4f7fb", "dark": "#10151d" },
+    "surface": { "light": "#ffffff", "dark": "#1a212c" },
+    "line": { "light": "#d9e1ee", "dark": "#313c4d" },
+    "text": { "light": "#172033", "dark": "#e8edf5" },
+    "muted": { "light": "#52617a", "dark": "#a5b2c7" },
+    "primary": { "light": "#315fa8", "dark": "#8db4f2" },
+    "primary-strong": { "light": "#214b8d", "dark": "#b3cdf8" },
+    "on-primary": { "light": "#ffffff", "dark": "#10203a" },
+    "soft": { "light": "#e7effd", "dark": "#22304a" },
+    "danger": { "light": "#b3261e", "dark": "#f2a6a0" },
+    "success": { "light": "#1d6b3a", "dark": "#8fd4a6" },
+    "warning": { "light": "#805000", "dark": "#f0c36d" },
+    "info": { "light": "#0b6470", "dark": "#83d0dc" }
+  },
+  "radius": { "sm": 8, "md": 12, "lg": 16, "pill": 999 },
+  "contentWidth": { "narrow": 512, "normal": 1024, "wide": 1280 },
+  "touch": { "web": 44, "compose": 48 },
+  "breakpoints": {
+    "web": { "sm": 640, "md": 768 },
+    "compose": { "medium": 600, "expanded": 840 }
+  },
+  "compose": {
+    "colors": { "star": { "light": "#b7791f", "dark": "#f5c451" } },
+    "contentWidth": { "narrow": 420, "normal": 720 }
+  }
+}
