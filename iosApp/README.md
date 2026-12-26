@@ -1,0 +1,34 @@
+# iOS entry point
+
+`iosApp` is the Xcode project around the shared `ComposeApp` framework. **Nothing here has been built or run:**
+the template is developed on Windows and iOS needs a Mac. Expect to fix details on the first build.
+
+## Name, id, version and backend address
+
+They come from the same settings as Android and desktop (`gradle.properties`, the optional brand file,
+`-PapiBaseUrl` or `APP_API_BASE_URL`, `APP_VERSION_NAME`). Xcode cannot read those, so a Gradle task writes them
+into `Configuration/Generated.xcconfig` (not committed). Run it before the first Xcode build and again after a
+change; without it the app uses the defaults in `Configuration/Config.xcconfig` and has no backend.
+
+```bash
+./gradlew generateIosConfig -PapiBaseUrl=http://localhost:5080                      # backend on this Mac
+./gradlew generateIosConfig -PbrandFile=branding/product.properties -PapiBaseUrl=https://api.example.com
+```
+
+| Setting | Read as |
+| --- | --- |
+| `APP_DISPLAY_NAME` | launcher label |
+| `PRODUCT_BUNDLE_IDENTIFIER` | the application id with `-` for `_`, which Apple does not allow |
+| `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` | bundle version; the app reports it to the server (`AppInfo`) |
+| `APP_API_BASE_URL` | `AppApiBaseUrl` in `Info.plist`; read by `startIosApp()` |
+
+`TEAM_ID` in `Config.xcconfig` is your Apple developer team. `NSAllowsLocalNetworking` in `Info.plist` lets the
+app reach a backend on the local network over plain http; addresses on the internet still need https. Unlike the
+Android setting it applies to release builds too.
+
+## Notes
+
+- Kotlin/Native exports functions whose name starts with `init` with a `do` prefix, so the start function is
+  called `startIosApp`. `IosHostRulesTest` in `:composeApp` checks the calls from Swift.
+- iOS reads the app language at launch. `languageChangeNeedsRestart` (`:shared`) is true here, and the profile
+  screen tells the user to open the app again.

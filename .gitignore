@@ -33,6 +33,7 @@ google-services.json
 # CocoaPods
 **/Pods/
 **/DerivedData/
+iosApp/Configuration/Generated.xcconfig
 
 ## Compose Multiplatform / Web
 .js_shell/

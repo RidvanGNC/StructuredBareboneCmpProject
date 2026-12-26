@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct iOSApp: App {
     init() {
-        MainViewControllerKt.initKoinForIos()
+        MainViewControllerKt.startIosApp()
     }
 
     var body: some Scene {

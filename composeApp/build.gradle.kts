@@ -69,6 +69,11 @@ kotlin {
     }
 }
 
+// IosHostRulesTest reads these files; without this a change in them alone would not run the tests again.
+tasks.named<Test>("jvmTest") {
+    inputs.files(rootProject.fileTree("iosApp") { include("**/*.swift", "**/Info.plist", "Configuration/Config.xcconfig") })
+}
+
 compose.resources {
     packageOfResClass = "org.structured_barebone.cmp_project.resources"
 }
