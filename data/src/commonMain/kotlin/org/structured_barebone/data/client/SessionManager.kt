@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.structured_barebone.data.domain.AuthRepository
+import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppMessage
 import org.structured_barebone.shared.model.AppMessages
@@ -40,7 +40,7 @@ data class Session(val state: SessionState, val scopeId: Long?)
 class SessionManager(
     private val config: AppConfig,
     private val tokens: TokenProvider,
-    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository,
     private val cleaner: SessionCleaner,
     private val hooks: SessionHooks,
     private val messages: AppMessages,
@@ -114,7 +114,7 @@ class SessionManager(
      * the session when the call returns; any other failure is temporary, except that the account is gone.
      */
     private suspend fun checkRestored(id: Long) {
-        val result = authRepository.profile()
+        val result = userRepository.profile()
         if (result is Result.Error && result.error.code == ErrorCodes.USER_NOT_FOUND) tokens.clear(id)
     }
 

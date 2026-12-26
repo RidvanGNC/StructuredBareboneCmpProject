@@ -7,6 +7,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.IdentityPaths
@@ -56,13 +57,13 @@ class BackendContractTest {
             respond(operation.sampleResponse(status), HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val tokens = InMemoryTokenProvider()
-        val options = HttpClientOptions(tokens, config.apiBaseUrl, config.identityUrl(IdentityPaths.REFRESH), maxRetries = 0)
+        val options = HttpClientOptions(tokens, config.apiBaseUrl, AccountSessionMethod(config), maxRetries = 0)
         val client = createHttpClient(engine, options)
         val repository = AuthRepositoryImpl(client, config, tokens)
 
         if (repository.login("user@example.test", "secret") is Result.Error) problems += "the sign-in answer is not readable"
         val profile = repository.profile()
-        RevokeSessionStep(client, config, tokens).run()
+        RevokeSessionStep(client, AccountSessionMethod(config), tokens).run()
         Recording(calls, problems, profile)
     }
 

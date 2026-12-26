@@ -17,7 +17,7 @@ single-flight refresh, and a validator that turns failed responses into
 - `SessionAuth` adds the token instead of Ktor's `Auth` plugin, which caches it beyond a sign-out and answers
   the challenge of any server with it. The token is read for every request and goes only below the API root;
   a request started by one user never carries the token of the next.
-- `TokenRefresher` runs the refresh outside the request that needed it, on a separate client without the token,
+- `TokenRefresher` runs the refresh of the `SessionMethod` outside the request that needed it, on a separate client without the token,
   so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
   session is written in `contracts/README.md`.
 - A 426 response opens the `UpdateGate`; the host decides how to present it.
@@ -63,6 +63,22 @@ definition of the same type, so register every step under its own name:
 ```kotlin
 factory<SignOutStep>(named("push-token")) { UnregisterPushStep(get()) }
 ```
+
+### Another way to sign in
+
+The base signs in with email and password (`AccountSessionMethod`, `:screen:login`). A package with another kind of
+sign-in, such as a device key, replaces these definitions in its Koin module and leaves the base unchanged:
+
+| Definition | What it does |
+| --- | --- |
+| `single<SessionMethod>` | gets a new access token, says which refusal ends the session, revokes at sign-out |
+| `single<UserRepository>` | says who is signed in (`profile()`); without an email address it returns an empty one |
+| `single { SignInContent { ... } }` (`:screen:login`) | the sign-in screen; it opens the session with `TokenProvider.save` |
+
+The "refresh token" is a secret only the method understands. The backend's `Devices` module (`--auth devices`) has no
+refresh token but a device key that `POST /devices/token` exchanges for an access token: such a method stores device id
+and key as the refresh token and returns it unchanged. `DeviceSignInTest` in `:composeApp` is a complete example with a
+fake server; the package itself is not part of the template.
 
 ## Errors
 

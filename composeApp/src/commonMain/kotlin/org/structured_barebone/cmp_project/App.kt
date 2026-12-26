@@ -28,7 +28,7 @@ import org.structured_barebone.cmp_project.resources.update_required_title
 import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.client.UpdateGate
 import org.structured_barebone.feature.FeatureRegistry
-import org.structured_barebone.login.LoginScreen
+import org.structured_barebone.login.SignInScreen
 import org.structured_barebone.navigation.FeatureDestination
 import org.structured_barebone.navigation.SetupNavGraph
 import org.structured_barebone.shared.model.AppMessages
@@ -102,7 +102,7 @@ private fun AppContent(
                     actionLabel = null,
                 )
                 session == SessionState.CHECKING -> LoadingIndicator()
-                session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
+                session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { SignInScreen() }
                 else -> SetupNavGraph(
                     navController = navController,
                     featureRegistry = registry,

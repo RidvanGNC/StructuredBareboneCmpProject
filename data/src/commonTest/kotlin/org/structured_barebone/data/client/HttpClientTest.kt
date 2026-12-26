@@ -62,7 +62,7 @@ class HttpClientTest {
     ) = HttpClientOptions(
         tokenProvider = provider,
         apiBaseUrl = baseUrl,
-        refreshUrl = refreshUrl,
+        sessionMethod = AccountSessionMethod(AppConfig(baseUrl)),
         updateGate = gate,
         maxRetries = maxRetries,
         retryBaseDelayMillis = 1,
@@ -329,7 +329,7 @@ class HttpClientTest {
             answer.await()
             json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
         }
-        val refresher = TokenRefresher(provider, refreshUrl, updateGate = null, scope = backgroundScope) {
+        val refresher = TokenRefresher(provider, AccountSessionMethod(AppConfig(baseUrl)), updateGate = null, scope = backgroundScope) {
             HttpClient(engine) { installBasePlugins(options()) }
         }
 

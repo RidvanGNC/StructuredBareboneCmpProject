@@ -10,9 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
-import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.createHttpClient
@@ -36,7 +36,7 @@ class AuthRepositoryTest {
     private fun options(tokens: InMemoryTokenProvider) = HttpClientOptions(
         tokenProvider = tokens,
         apiBaseUrl = config.apiBaseUrl,
-        refreshUrl = config.identityUrl(IdentityPaths.REFRESH),
+        sessionMethod = AccountSessionMethod(config),
         maxRetries = 0,
     )
 
@@ -97,12 +97,12 @@ class AuthRepositoryTest {
             respond("", HttpStatusCode.NoContent)
         }
         val tokens = InMemoryTokenProvider("a1", "r1")
-        RevokeSessionStep(createHttpClient(engine, options(tokens)), config, tokens).run()
+        RevokeSessionStep(createHttpClient(engine, options(tokens)), AccountSessionMethod(config), tokens).run()
         assertEquals(listOf("POST /api/v1/identity/logout {\"refreshToken\":\"r1\"}"), seen)
 
         seen.clear()
         val signedOut = InMemoryTokenProvider()
-        RevokeSessionStep(createHttpClient(engine, options(signedOut)), config, signedOut).run()
+        RevokeSessionStep(createHttpClient(engine, options(signedOut)), AccountSessionMethod(config), signedOut).run()
         assertTrue(seen.isEmpty())
     }
 

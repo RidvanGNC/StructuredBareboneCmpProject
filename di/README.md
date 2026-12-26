@@ -12,6 +12,6 @@ iOS Keychain); the iOS actuals are unverified. Preferences are plain text on eve
 tokens, keys or other secrets there. A JVM host must register a `DesktopIdentity`, which names both stores
 (see `desktopApp/README.md`).
 
-The common module registers `TokenProvider` (`TokenStorage`), `SessionManager` and `SessionCleaner`, which receives
+The common module registers `TokenProvider` (`TokenStorage`), `SessionMethod` (`AccountSessionMethod`), `SessionManager` and `SessionCleaner`, which receives
 every `SignOutStep` registered in Koin. Each step needs its own `named(...)` qualifier, otherwise Koin replaces
 one with the other (`ModuleRulesTest`); see `data/README.md`.

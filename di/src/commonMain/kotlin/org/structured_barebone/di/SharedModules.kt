@@ -9,14 +9,15 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
 import org.structured_barebone.data.client.HttpClientOptions
-import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.SessionCleaner
 import org.structured_barebone.data.client.SessionHooks
 import org.structured_barebone.data.client.SessionManager
+import org.structured_barebone.data.client.SessionMethod
 import org.structured_barebone.data.client.SignOutStep
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.TokenStorage
@@ -26,6 +27,7 @@ import org.structured_barebone.data.domain.AppearanceRepository
 import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.TemplateRepository
+import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.data.implementation.AppearanceRepositoryImpl
 import org.structured_barebone.data.implementation.AuthRepositoryImpl
 import org.structured_barebone.data.implementation.LanguageRepositoryImpl
@@ -66,12 +68,13 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single { AppMessages() }
     single { FeatureRegistry(features, getOrNull<FeatureVisibilityPolicy>() ?: AllFeaturesVisible) }
     single<TokenProvider> { TokenStorage(get(), get()) }
+    single<SessionMethod> { AccountSessionMethod(config) }
     single<HttpClient> {
         createHttpClient(
             HttpClientOptions(
                 tokenProvider = get(),
                 apiBaseUrl = config.apiBaseUrl.takeIf { config.authEnabled },
-                refreshUrl = if (config.authEnabled) config.identityUrl(IdentityPaths.REFRESH) else null,
+                sessionMethod = get(),
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
             ),
@@ -85,6 +88,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), scope)
     } onClose { it?.close() }
     single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
+    single<UserRepository> { get<AuthRepository>() }
     single<TemplateRepository> { TemplateRepositoryImpl() }
     single<LanguageRepository> { LanguageRepositoryImpl(get()) }
     single<AppearanceRepository> { AppearanceRepositoryImpl(get()) }

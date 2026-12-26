@@ -5,6 +5,9 @@ shell shows it while the session state is signed out and replaces it as soon as 
 there is no navigation route. The form starts empty after every sign-out. "Wrong email or password" is shown only
 for the code `auth.invalid_credentials`; any other 401 says that the server did not accept the request.
 
+The shell shows `SignInScreen`: this screen, or the `SignInContent` a product registers in Koin for another way to
+sign in; see "Another way to sign in" in `data/README.md`.
+
 Without a configured backend (`AppConfig.apiBaseUrl` empty) the shell skips sign-in entirely.
 
 To build an app without sign-in, remove `:screen:login` and `:screen:profile`'s sign-out row, the
