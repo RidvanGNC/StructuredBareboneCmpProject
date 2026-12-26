@@ -38,6 +38,7 @@ val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     property("version", desktopVersionName)
     property("apiBaseUrl", apiBaseUrl)
     property("accountMode", rootProject.extra["accountMode"].toString())
+    property("offlineNotice", rootProject.extra["offlineNotice"].toString())
     property("windowSize", providers.gradleProperty("desktop.window.size"))
     property("windowMinSize", providers.gradleProperty("desktop.window.minSize"))
 }

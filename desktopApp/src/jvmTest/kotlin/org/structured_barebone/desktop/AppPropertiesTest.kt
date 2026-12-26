@@ -13,7 +13,7 @@ class AppPropertiesTest {
             putAll(
                 mapOf(
                     "applicationId" to "org.example.app", "adoptsLegacyData" to "false", "name" to "App", "version" to "1.0.0",
-                    "apiBaseUrl" to "", "accountMode" to "", "windowSize" to "1280x800", "windowMinSize" to "360x480",
+                    "apiBaseUrl" to "", "accountMode" to "", "offlineNotice" to "false", "windowSize" to "1280x800", "windowMinSize" to "360x480",
                 ) + values,
             )
         },
@@ -21,10 +21,12 @@ class AppPropertiesTest {
 
     @Test
     fun the_build_decides_about_the_backend_and_the_accounts() {
-        val config = app("apiBaseUrl" to "https://api.test", "accountMode" to "none").config()
+        val config = app("apiBaseUrl" to "https://api.test", "accountMode" to "none", "offlineNotice" to "true").config()
 
         assertTrue(config.hasBackend)
         assertEquals(AccountMode.NONE, config.accounts)
+        assertTrue(config.showsOfflineNotice)
+        assertFalse(app("apiBaseUrl" to "https://api.test").config().showsOfflineNotice)
     }
 
     /** The packaged app is started without the property that Gradle's run tasks set. */

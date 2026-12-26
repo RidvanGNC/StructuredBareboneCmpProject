@@ -30,6 +30,10 @@ enum class AccountMode {
  * [AccountMode.NONE] without one. Read [accounts], the mode that applies.
  * @property debugBuild true only for a build that is never given to users. Accounts without a backend are sample
  * accounts with public passwords, so they exist in such a build only.
+ * @property sessionCheckWaitMillis how long the start waits for the server to confirm a stored session. After that the
+ * app opens and the check goes on; a session the server refuses then ends as any other.
+ * @property offlineNotice whether the app says so while the server cannot be reached. It costs a small request every
+ * 30 seconds while the app is on the screen.
  */
 data class AppConfig(
     val apiBaseUrl: String? = null,
@@ -37,6 +41,8 @@ data class AppConfig(
     val identityPath: String = "/identity",
     val accountMode: AccountMode? = null,
     val debugBuild: Boolean = false,
+    val sessionCheckWaitMillis: Long = 3_000,
+    val offlineNotice: Boolean = false,
 ) {
     init {
         // Without the slash the prefix would become part of the host name, which then receives the credentials.
@@ -61,14 +67,19 @@ data class AppConfig(
     /** True when the accounts are the made-up ones of `SampleAccounts`. */
     val usesSampleAccounts: Boolean get() = authEnabled && !hasBackend
 
+    val showsOfflineNotice: Boolean get() = offlineNotice && hasBackend
+
+    /** Address of the reachability probe; it lies outside [apiPrefix]. */
+    val healthUrl: String get() = root() + "/health/live"
+
     /** Absolute URL of an API [path] below [apiPrefix], such as `/catalog/items`. */
-    fun url(path: String): String {
-        val base = requireNotNull(apiBaseUrl?.takeIf { it.isNotBlank() }) { "The API base URL is not configured." }
-        return base.trimEnd('/') + apiPrefix + path
-    }
+    fun url(path: String): String = root() + apiPrefix + path
 
     /** Absolute URL of an endpoint of the identity module; see [IdentityPaths]. */
     fun identityUrl(path: String): String = url(identityPath + path)
+
+    private fun root(): String =
+        requireNotNull(apiBaseUrl?.takeIf { it.isNotBlank() }) { "The API base URL is not configured." }.trimEnd('/')
 }
 
 /**

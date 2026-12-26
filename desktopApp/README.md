@@ -14,6 +14,7 @@ The build writes what the app has to know into `desktop/app.properties` inside t
 - Accounts: `-PaccountMode=none|optional|required` or `APP_ACCOUNT_MODE`; see "Data source and accounts" in
   `docs/architecture-decisions.md`. `./gradlew :desktopApp:run -PaccountMode=required` without an address opens the app
   with sample accounts. Only the Gradle run tasks allow them (`app.debugBuild`); a packaged app ignores them.
+- Offline notice: `-PofflineNotice=true` or `APP_OFFLINE_NOTICE`; off by default.
 - Window title and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`). `desktopIcon` (.ico) is the icon of
   the window and of the installer; `desktopPackageName` names the installer package.

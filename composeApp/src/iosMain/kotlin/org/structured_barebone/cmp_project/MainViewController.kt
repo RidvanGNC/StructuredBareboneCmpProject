@@ -22,6 +22,7 @@ fun startIosApp() {
         accountMode = AccountMode.fromSetting(bundleText("AppAccountMode")),
         // Xcode's Release configuration links the release framework, where this is false.
         debugBuild = Platform.isDebugBinary,
+        offlineNotice = bundleText("AppOfflineNotice").toBoolean(),
     )
     initKoin(config)
 }

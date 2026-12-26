@@ -6,6 +6,8 @@
 	<string>$(APP_ACCOUNT_MODE)</string>
 	<key>AppApiBaseUrl</key>
 	<string>$(APP_API_BASE_URL)</string>
+	<key>AppOfflineNotice</key>
+	<string>$(APP_OFFLINE_NOTICE)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>

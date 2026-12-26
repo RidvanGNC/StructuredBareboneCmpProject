@@ -41,6 +41,7 @@ android {
         manifestPlaceholders["appLabel"] = brand["productName"] ?: providers.gradleProperty("app.name").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
         buildConfigField("String", "ACCOUNT_MODE", "\"${rootProject.extra["accountMode"]}\"")
+        buildConfigField("boolean", "OFFLINE_NOTICE", rootProject.extra["offlineNotice"].toString())
     }
     buildFeatures {
         buildConfig = true

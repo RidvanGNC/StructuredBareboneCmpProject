@@ -28,6 +28,7 @@ class StructuredBareboneApplication : Application() {
             apiBaseUrl = BuildConfig.API_BASE_URL.ifBlank { null },
             accountMode = AccountMode.fromSetting(BuildConfig.ACCOUNT_MODE),
             debugBuild = debuggable,
+            offlineNotice = BuildConfig.OFFLINE_NOTICE,
         )
         initKoin(config) {
             androidLogger(Level.INFO)

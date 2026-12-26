@@ -18,6 +18,7 @@ Build: `gradlew.bat :androidApp:assembleDebug`.
 - Accounts: `-PaccountMode=none|optional|required` or `APP_ACCOUNT_MODE`; see "Data source and accounts" in
   `docs/architecture-decisions.md`. `./gradlew :androidApp:installDebug -PaccountMode=required` without an address
   opens the app with sample accounts; a build that is not debuggable ignores them.
+- Offline notice: `-PofflineNotice=true` or `APP_OFFLINE_NOTICE`; off by default.
 - Launcher label and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`).
 - The encrypted token file (`secure_store`) is excluded from backups (`res/xml`), because its key never

@@ -20,6 +20,11 @@ extra["accountMode"] = providers.environmentVariable("APP_ACCOUNT_MODE")
     .orElse(providers.gradleProperty("accountMode")).getOrElse("")
     .also { require(it in setOf("", "none", "optional", "required")) { "accountMode must be none, optional or required: '$it'" } }
 
+// Whether the app shows a line while the server cannot be reached; passed on and checked in the same way.
+extra["offlineNotice"] = providers.environmentVariable("APP_OFFLINE_NOTICE")
+    .orElse(providers.gradleProperty("offlineNotice")).getOrElse("").ifEmpty { "false" }
+    .also { require(it in setOf("true", "false")) { "offlineNotice must be true or false: '$it'" } }
+
 apply(from = "gradle/ios-config.gradle.kts")
 
 subprojects {

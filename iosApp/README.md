@@ -6,7 +6,7 @@ the template is developed on Windows and iOS needs a Mac. Expect to fix details 
 ## Name, id, version and backend address
 
 They come from the same settings as Android and desktop (`gradle.properties`, the optional brand file,
-`-PapiBaseUrl` or `APP_API_BASE_URL`, `-PaccountMode` or `APP_ACCOUNT_MODE`, `APP_VERSION_NAME`). Xcode cannot read those, so a Gradle task writes them
+`-PapiBaseUrl` or `APP_API_BASE_URL`, `-PaccountMode` or `APP_ACCOUNT_MODE`, `-PofflineNotice` or `APP_OFFLINE_NOTICE`, `APP_VERSION_NAME`). Xcode cannot read those, so a Gradle task writes them
 into `Configuration/Generated.xcconfig` (not committed). Run it before the first Xcode build and again after a
 change; without it the app uses the defaults in `Configuration/Config.xcconfig` and has no backend.
 
@@ -22,6 +22,7 @@ change; without it the app uses the defaults in `Configuration/Config.xcconfig` 
 | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` | bundle version; the app reports it to the server (`AppInfo`) |
 | `APP_API_BASE_URL` | `AppApiBaseUrl` in `Info.plist`; read by `startIosApp()` |
 | `APP_ACCOUNT_MODE` | `AppAccountMode` in `Info.plist`; sample accounts exist in Xcode's Debug configuration only |
+| `APP_OFFLINE_NOTICE` | `AppOfflineNotice` in `Info.plist` |
 
 `TEAM_ID` in `Config.xcconfig` is your Apple developer team. `NSAllowsLocalNetworking` in `Info.plist` lets the
 app reach a backend on the local network over plain http; addresses on the internet still need https. Unlike the

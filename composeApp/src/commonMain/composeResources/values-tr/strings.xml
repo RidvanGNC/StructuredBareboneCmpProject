@@ -1,4 +1,5 @@
 <resources>
     <string name="update_required_title">Güncelleme gerekli</string>
     <string name="update_required_message">Bu sürüm artık desteklenmiyor. Devam etmek için lütfen uygulamayı güncelleyin.</string>
+    <string name="offline_notice">Sunucuya ulaşılamıyor.</string>
 </resources>

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppMessage
 import org.structured_barebone.shared.model.AppMessages
@@ -123,8 +124,9 @@ class SessionManager(
             user.follow(id)
             loadUser = scope.launch { user.load() }
             // Lets the server refuse a stored session before its screens are shown. A rejected refresh token or a deleted
-            // account has ended the session by then; any other failure is temporary.
-            if (id == restored) user.state.first { !it.loading }
+            // account has ended the session by then; any other failure is temporary. A server that does not answer keeps
+            // nobody out: the check goes on behind the open app.
+            if (id == restored) withTimeoutOrNull(config.sessionCheckWaitMillis) { user.state.first { !it.loading } }
             if (tokens.sessionId.value == id) {
                 openSession.value = id
                 signedIn = launchSignedIn(startup)

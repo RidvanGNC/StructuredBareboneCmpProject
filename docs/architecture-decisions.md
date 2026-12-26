@@ -34,9 +34,16 @@ sent only to the configured API root. Details and platform status: `data/README.
 The shell (`composeApp/App.kt`) decides what the user sees: the update screen when the server answered 426,
 a loading state while a stored session is checked, the sign-in screen while signed out, otherwise the
 navigation. Sign-in is email and password (`contracts/backend/v1.json`); whether there is one is described below.
-A session that ends by itself returns the
-user to sign-in with a message; a sign-out chosen by the user does not show one. The back stack and the state of
-the screens belong to the session and are gone for the next user.
+A session that ends by itself returns the user to sign-in with a message; a sign-out chosen by the user does not show
+one. The back stack and the state of the screens belong to the session and are gone for the next user.
+
+The start waits for the check of a stored session for `AppConfig.sessionCheckWaitMillis` (3 seconds) at most. After
+that the app opens and the check goes on; when the server then refuses the session, the user is signed out with the
+message. Until the server has answered, screens may be empty and permission-controlled parts stay hidden.
+
+A line that says the server cannot be reached is available and off by default: `offlineNotice=true` (or
+`APP_OFFLINE_NOTICE`). It probes the server every 30 seconds, less often while it is unreachable, and only while the app
+is on the screen.
 
 ### Data source and accounts
 

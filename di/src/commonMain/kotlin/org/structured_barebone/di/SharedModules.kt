@@ -12,6 +12,7 @@ import org.koin.dsl.onClose
 import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
+import org.structured_barebone.data.client.ConnectivityMonitor
 import org.structured_barebone.data.client.CurrentUser
 import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.InMemoryTokenProvider
@@ -88,6 +89,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
             ),
         )
     }
+    if (config.hasBackend) single { ConnectivityMonitor(get(), config.healthUrl) }
     // Koin replaces a definition of the same type and name, so every step needs its own name.
     if (hasServerSessions) factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
     single { SessionCleaner(get(), getAll<SignOutStep>()) }

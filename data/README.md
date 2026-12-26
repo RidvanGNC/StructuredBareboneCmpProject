@@ -42,7 +42,8 @@ over data from before this rule. Android and iOS separate apps themselves.
 ## Session life cycle
 
 `SessionManager` is the one process-wide owner of the session. The app shell starts it and shows its `session`
-(state and `scopeId`); it is independent of activities, screens and the language. It checks a stored session once,
+(state and `scopeId`); it is independent of activities, screens and the language. It checks a stored session once
+(for a limited time, `AppConfig.sessionCheckWaitMillis`; then the app opens and the check goes on),
 and announces three moments through `SessionHooks`, which reach the hooks of every `FeatureModule`:
 
 | Moment | How often | For |
@@ -55,7 +56,10 @@ and announces three moments through `SessionHooks`, which reach the hooks of eve
 observable `UserState`. `SessionManager` loads it once per session, together with the check of a stored one, and empties
 it before anybody else gets in; an answer about an earlier session is dropped. Screens observe it and never request the
 profile themselves. `refresh()` asks again; when that fails, the loaded profile stays. If the first load fails because
-the server cannot be reached, it is repeated in the background with growing pauses.
+the server cannot be reached, it is repeated in the background with growing pauses, for up to two hours.
+
+`ConnectivityMonitor` (Koin, only with a backend) tells whether the server is reachable: `online` is null until the first
+probe has an answer. It probes only while something calls `run()`; in the base that is the optional offline notice.
 
 A failing hook is logged and stops neither the others nor the app. The hooks of a moment run one after the other,
 so a hook has to return: work that goes on belongs in a scope of the feature. The next user gets in only after the clean-up.

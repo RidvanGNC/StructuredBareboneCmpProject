@@ -5,7 +5,8 @@ application, `desktopApp` owns the desktop window and `iosApp` owns the native i
 
 `App()` is the app shell: theme and language (changing the language rebuilds the UI but keeps the
 current screen and what was entered), the update gate (HTTP 426 blocks the app), the sign-in gate and the message strip, around
-the navigation. Pass `featureDestinations` for compiled-in feature screens. The tests in `src/jvmTest`
+the navigation. `OfflineNotice` can add a line while the server is unreachable (`AppConfig.offlineNotice`, off by default).
+Pass `featureDestinations` for compiled-in feature screens. The tests in `src/jvmTest`
 check the structure (`ModuleRulesTest`), the localization and style rules, and drive the shell with a
 fake backend (`AppFlowTest`, which also writes screenshots to `build/ui-shots`; `SessionLifecycleTest` for hooks and
 sign-out steps with the real Koin modules).
