@@ -4,6 +4,11 @@
     <string name="action_dismiss">Dismiss</string>
     <string name="action_show_password">Show</string>
     <string name="action_hide_password">Hide</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="list_loading">Loading…</string>
+    <string name="list_loading_more">Loading more…</string>
+    <string name="list_end">End of the list</string>
     <string name="message_reference">Reference: %1$s</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>

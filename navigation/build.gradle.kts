@@ -34,6 +34,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(project(":feature"))
             implementation(project(":theme"))
+            implementation(project(":ui"))
             implementation(project(":screen:template"))
             implementation(project(":screen:profile"))
         }

@@ -23,4 +23,13 @@
     <string name="activity_contract_updated">API contract updated</string>
     <string name="activity_contract_updated_time">Yesterday</string>
     <string name="footer_tenant_hint">To make this tenant-aware, opt into :packages:tenant and connect it to the documented backend contract.</string>
+    <string name="section_overview">Overview</string>
+    <string name="section_records">Sample records</string>
+    <string name="records_fixture_notice">Fixture data: 1,000 generated records, loaded page by page from memory.</string>
+    <string name="records_search">Search records</string>
+    <string name="records_open_only">Open only</string>
+    <string name="records_newest_first">Newest first</string>
+    <string name="records_empty">No matching records</string>
+    <string name="record_open">Open</string>
+    <string name="record_done">Done</string>
 </resources>

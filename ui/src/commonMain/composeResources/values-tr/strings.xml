@@ -4,6 +4,11 @@
     <string name="action_dismiss">Kapat</string>
     <string name="action_show_password">Göster</string>
     <string name="action_hide_password">Gizle</string>
+    <string name="action_clear">Temizle</string>
+    <string name="action_refresh">Yenile</string>
+    <string name="list_loading">Yükleniyor…</string>
+    <string name="list_loading_more">Devamı yükleniyor…</string>
+    <string name="list_end">Listenin sonu</string>
     <string name="message_reference">Referans: %1$s</string>
     <string name="language_title">Dil</string>
     <string name="language_system">Sistem varsayılanı</string>

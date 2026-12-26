@@ -1,7 +1,7 @@
 # Theme and design tokens
 
 `theme` owns the look of the app: the design tokens (`Spacing`, `Radius`, `IconSize`, `LineWidth`,
-`Elevation`, `AppLayout`, `Breakpoints`), the Material 3 theme (`AppTheme`, light/dark/system) and the
+`Elevation`, `AppLayout`, `ListLayout`, `Breakpoints`), the Material 3 theme (`AppTheme`, light/dark/system) and the
 window width class (`LayoutSize`, read through `LocalLayoutSize`).
 
 This is the only module where raw `dp` and `sp` numbers, `Color(0x…)`, `fontSize`, `FontWeight` and

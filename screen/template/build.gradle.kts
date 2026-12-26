@@ -31,6 +31,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.koin.compose.viewmodel)
             implementation(project(":viewmodel"))
+            implementation(project(":data"))
             implementation(project(":shared"))
             implementation(project(":theme"))
             implementation(project(":ui"))
