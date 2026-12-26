@@ -14,8 +14,8 @@ has no exception list.
 A product changes its look in one place, `AppBrand` in `Brand.kt`: the light and dark palette, the corners and
 the font. `ColorRoles.kt` derives every Material color role from it, so no Material default (purple) is left;
 `ThemeColorsTest` in `composeApp` checks that and `ContrastTest` checks that text stays readable (WCAG AA) with
-the new values. Roles that Material does not have come from `LocalExtendedColors.current`: `success`, `warning`
-(each with `on…` and `…Container`), `skeleton` and `star`.
+the new values. Roles that Material does not have come from `LocalExtendedColors.current`: `success`, `warning`,
+`info` (each with `on…` and `…Container`), `skeleton` and `star`.
 
 The values are shared with the web base through `contracts/design-tokens.json`; change them there too, or
 `DesignTokensTest` fails. A font from Compose Resources needs `libs.compose.components.resources` in this
@@ -32,7 +32,7 @@ still follows the theme of the device.
 | `Medium` | 600 to 839 | side rail, one pane |
 | `Expanded` | 840 and more | side rail, list and detail side by side (`LayoutSize.showsTwoPanes`) |
 
-The web base has one breakpoint, 640. The difference is deliberate: Compose follows the Material window classes.
+The web base changes at 640 and 768. The difference is deliberate: Compose follows the Material window classes.
 Content is limited to `AppLayout.contentMaxWidth` (text and settings), `formMaxWidth` or `wideContentMaxWidth`
 (grids and dashboards).
 

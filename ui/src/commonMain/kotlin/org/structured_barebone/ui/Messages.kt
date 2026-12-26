@@ -61,7 +61,10 @@ fun ThemeMode.labelResource(): StringResource = when (this) {
 @Composable
 fun MessageBanner(message: AppMessage, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val colors = when (message.severity) {
-        MessageSeverity.INFO -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        MessageSeverity.INFO -> CardDefaults.cardColors(
+            containerColor = LocalExtendedColors.current.infoContainer,
+            contentColor = LocalExtendedColors.current.onInfoContainer,
+        )
         MessageSeverity.WARNING -> CardDefaults.cardColors(
             containerColor = LocalExtendedColors.current.warningContainer,
             contentColor = LocalExtendedColors.current.onWarningContainer,

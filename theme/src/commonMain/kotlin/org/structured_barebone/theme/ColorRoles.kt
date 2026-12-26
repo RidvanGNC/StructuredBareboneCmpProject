@@ -18,6 +18,10 @@ data class ExtendedColors(
     val onWarning: Color,
     val warningContainer: Color,
     val onWarningContainer: Color,
+    val info: Color,
+    val onInfo: Color,
+    val infoContainer: Color,
+    val onInfoContainer: Color,
     /** Placeholder shapes while content loads. */
     val skeleton: Color,
     /** A filled rating star. */
@@ -96,6 +100,10 @@ internal fun BrandPalette.extendedColors() = ExtendedColors(
     onWarning = readableOn(warning),
     warningContainer = tint(warning),
     onWarningContainer = text,
+    info = info,
+    onInfo = readableOn(info),
+    infoContainer = tint(info),
+    onInfoContainer = text,
     skeleton = line,
     star = star,
 )

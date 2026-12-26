@@ -17,12 +17,14 @@ import kotlin.test.assertEquals
 class DesignTokensTest {
     private val table = Json.parseToJsonElement(File("../contracts/design-tokens.json").readText()).jsonObject
 
-    private fun colors(theme: String): Map<String, String> = table.getValue("colors").jsonObject
-        .mapValues { (_, value) -> value.jsonObject.getValue(theme).jsonPrimitive.content }
+    /** What only Compose has, or has with another value on purpose. */
+    private val composeOnly = table.getValue("compose").jsonObject
+
+    private fun colors(theme: String): Map<String, String> = listOf(table, composeOnly)
+        .flatMap { it.getValue("colors").jsonObject.entries }
+        .associate { (name, value) -> name to value.jsonObject.getValue(theme).jsonPrimitive.content }
 
     private fun JsonObject.sizes(): Map<String, Dp> = mapValues { (_, value) -> value.jsonPrimitive.float.dp }
-
-    private fun composeSizes(group: String) = table.getValue(group).jsonObject.getValue("compose").jsonObject.sizes()
 
     private fun Color.hex() = "#%06x".format(toArgb() and 0xFFFFFF)
 
@@ -39,6 +41,7 @@ class DesignTokensTest {
         "danger" to danger,
         "success" to success,
         "warning" to warning,
+        "info" to info,
         "star" to star,
     ).mapValues { it.value.hex() }
 
@@ -51,11 +54,16 @@ class DesignTokensTest {
     @Test
     fun the_sizes_match_the_table() {
         val corners = AppBrand.corners
-        assertEquals(table.getValue("corners").jsonObject.sizes(), mapOf("sm" to corners.small, "md" to corners.medium, "lg" to corners.large))
-        assertEquals(composeSizes("breakpoints"), mapOf("medium" to Breakpoints.medium, "expanded" to Breakpoints.expanded))
+        // A pill is `CircleShape` in Compose and needs no size.
+        val radius = table.getValue("radius").jsonObject.sizes() - "pill"
+        assertEquals(radius, mapOf("sm" to corners.small, "md" to corners.medium, "lg" to corners.large))
+        val breakpoints = table.getValue("breakpoints").jsonObject.getValue("compose").jsonObject.sizes()
+        assertEquals(breakpoints, mapOf("medium" to Breakpoints.medium, "expanded" to Breakpoints.expanded))
+        val contentWidth = table.getValue("contentWidth").jsonObject.sizes() + composeOnly.getValue("contentWidth").jsonObject.sizes()
         assertEquals(
-            composeSizes("content-width"),
-            mapOf("form" to AppLayout.formMaxWidth, "content" to AppLayout.contentMaxWidth, "wide" to AppLayout.wideContentMaxWidth),
+            contentWidth,
+            mapOf("narrow" to AppLayout.formMaxWidth, "normal" to AppLayout.contentMaxWidth, "wide" to AppLayout.wideContentMaxWidth),
         )
+        assertEquals(table.getValue("touch").jsonObject.sizes().getValue("compose"), AppLayout.minTouchTarget)
     }
 }

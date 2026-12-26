@@ -45,7 +45,7 @@ object AppLayout {
     val contentMaxWidth: Dp = 720.dp
     val formMaxWidth: Dp = 420.dp
     /** Grids, tables and dashboards, which use the room of a wide window. */
-    val wideContentMaxWidth: Dp = 1200.dp
+    val wideContentMaxWidth: Dp = 1280.dp
     /** The list beside its detail. */
     val listPaneWidth: Dp = 360.dp
     val minTouchTarget: Dp = 48.dp

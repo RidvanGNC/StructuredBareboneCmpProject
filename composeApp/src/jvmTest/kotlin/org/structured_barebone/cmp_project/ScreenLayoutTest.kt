@@ -88,7 +88,7 @@ class ScreenLayoutTest {
     @Test
     fun content_uses_the_width_its_kind_allows() {
         // Window width to the expected width of normal and of wide content, both without the outer padding.
-        listOf(Triple(400, 400, 400), Triple(700, 700, 700), Triple(1400, 720, 1200)).forEach { (window, normal, wide) ->
+        listOf(Triple(400, 400, 400), Triple(700, 700, 700), Triple(1400, 720, 1280)).forEach { (window, normal, wide) ->
             runDesktopComposeUiTest(width = window, height = 800) {
                 var maxWidth by mutableStateOf(AppLayout.contentMaxWidth)
                 setContent {

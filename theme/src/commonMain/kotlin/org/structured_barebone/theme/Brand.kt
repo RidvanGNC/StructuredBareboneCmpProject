@@ -28,6 +28,7 @@ data class BrandPalette(
     val danger: Color,
     val success: Color,
     val warning: Color,
+    val info: Color,
     /** A filled rating star. */
     val star: Color,
 )
@@ -61,8 +62,9 @@ val AppBrand = BrandTheme(
         onPrimary = Color(0xFFFFFFFF),
         soft = Color(0xFFE7EFFD),
         danger = Color(0xFFB3261E),
-        success = Color(0xFF1F7A4D),
-        warning = Color(0xFF8A5A00),
+        success = Color(0xFF1D6B3A),
+        warning = Color(0xFF805000),
+        info = Color(0xFF0B6470),
         star = Color(0xFFB7791F),
     ),
     dark = BrandPalette(
@@ -76,8 +78,9 @@ val AppBrand = BrandTheme(
         onPrimary = Color(0xFF10203A),
         soft = Color(0xFF22304A),
         danger = Color(0xFFF2A6A0),
-        success = Color(0xFF7FD1A5),
-        warning = Color(0xFFF0C674),
+        success = Color(0xFF8FD4A6),
+        warning = Color(0xFFF0C36D),
+        info = Color(0xFF83D0DC),
         star = Color(0xFFF5C451),
     ),
     corners = BrandCorners(small = 8.dp, medium = 12.dp, large = 16.dp),

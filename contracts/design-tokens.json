@@ -1,5 +1,5 @@
 {
-  "description": "Design values shared by the Compose and the React base. Change a value here and in both code bases.",
+  "description": "Design values shared by the web and the Compose apps. Lengths are px at a 16px root font size, which equals dp. Where a platform needs its own value, it is listed under the name of the platform.",
   "colors": {
     "page": { "light": "#f4f7fb", "dark": "#10151d" },
     "surface": { "light": "#ffffff", "dark": "#1a212c" },
@@ -11,19 +11,19 @@
     "on-primary": { "light": "#ffffff", "dark": "#10203a" },
     "soft": { "light": "#e7effd", "dark": "#22304a" },
     "danger": { "light": "#b3261e", "dark": "#f2a6a0" },
-    "success": { "light": "#1f7a4d", "dark": "#7fd1a5" },
-    "warning": { "light": "#8a5a00", "dark": "#f0c674" },
-    "star": { "light": "#b7791f", "dark": "#f5c451" }
+    "success": { "light": "#1d6b3a", "dark": "#8fd4a6" },
+    "warning": { "light": "#805000", "dark": "#f0c36d" },
+    "info": { "light": "#0b6470", "dark": "#83d0dc" }
   },
-  "corners": { "sm": 8, "md": 12, "lg": 16 },
+  "radius": { "sm": 8, "md": 12, "lg": 16, "pill": 999 },
+  "contentWidth": { "narrow": 512, "normal": 1024, "wide": 1280 },
+  "touch": { "web": 44, "compose": 48 },
   "breakpoints": {
-    "description": "Different on purpose: Compose uses the Material window classes, the web one Tailwind step.",
-    "compose": { "medium": 600, "expanded": 840 },
-    "web": { "sm": 640 }
+    "web": { "sm": 640, "md": 768 },
+    "compose": { "medium": 600, "expanded": 840 }
   },
-  "content-width": {
-    "description": "Different on purpose; the names match the use, not the size.",
-    "compose": { "form": 420, "content": 720, "wide": 1200 },
-    "web": { "form": 512, "content": 1024, "wide": 1280 }
+  "compose": {
+    "colors": { "star": { "light": "#b7791f", "dark": "#f5c451" } },
+    "contentWidth": { "narrow": 420, "normal": 720 }
   }
 }
