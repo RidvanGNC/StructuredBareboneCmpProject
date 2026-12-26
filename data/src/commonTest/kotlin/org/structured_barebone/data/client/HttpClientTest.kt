@@ -6,6 +6,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.HttpResponseData
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -601,6 +602,74 @@ class HttpClientTest {
 
         assertEquals(setOf("/shop/items", "/shop/moved"), seen.filterValues { it != null }.keys)
         assertTrue("/other/target" in seen)
+    }
+
+    /** Sends whatever [value] is at the moment and remembers the refused ones. */
+    private class ChangingHeader(var value: String?) : SessionHeader {
+        val refused = mutableListOf<String>()
+        override val name = "X-Workspace"
+        override fun valueFor(request: HttpRequestBuilder, sessionId: Long) = value
+        override fun onForbidden(value: String) {
+            refused += value
+        }
+    }
+
+    @Test
+    fun a_session_header_keeps_the_value_the_request_was_started_with() = realTime {
+        val header = ChangingHeader("a")
+        val seen = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            if (request.url.toString() == refreshUrl) return@MockEngine json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
+            seen += request.headers["X-Workspace"]
+            header.value = "b"
+            // A retry after a gateway error, then the repetition with a new token.
+            when (seen.size) {
+                1 -> respond("", HttpStatusCode.ServiceUnavailable)
+                2 -> respond("", HttpStatusCode.Unauthorized, unauthorized)
+                else -> json("{}")
+            }
+        }
+        val provider = InMemoryTokenProvider("access", "refresh")
+        val client = createHttpClient(engine, options(provider).copy(sessionHeaders = listOf(header)))
+        client.get("$baseUrl/items")
+        client.get("$baseUrl/items")
+        header.value = null
+        client.get("$baseUrl/items")
+
+        assertEquals(listOf("a", "a", "a", "b", null), seen)
+    }
+
+    @Test
+    fun a_session_header_goes_only_where_the_token_goes() = realTime {
+        val header = ChangingHeader("a")
+        val seen = mutableMapOf<String, String?>()
+        val engine = MockEngine { request ->
+            seen[request.url.toString()] = request.headers["X-Workspace"]
+            if (request.url.encodedPath == "/moved") respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://third-party.test/target"))
+            else json("{}")
+        }
+        val provider = InMemoryTokenProvider("access", "refresh")
+        val client = createHttpClient(engine, options(provider).copy(sessionHeaders = listOf(header)))
+        listOf("$baseUrl/items", "$baseUrl/moved", "https://third-party.test/data", "http://api.test/items").forEach { client.get(it) }
+        provider.clear()
+        client.get("$baseUrl/public")
+
+        assertEquals(setOf("$baseUrl/items", "$baseUrl/moved"), seen.filterValues { it != null }.keys)
+        assertEquals(6, seen.size)
+    }
+
+    @Test
+    fun a_session_header_hears_which_value_was_forbidden() = realTime {
+        val header = ChangingHeader("a")
+        val engine = MockEngine { request ->
+            header.value = "b"
+            respond("", if (request.url.encodedPath == "/items") HttpStatusCode.Forbidden else HttpStatusCode.NotFound)
+        }
+        val client = createHttpClient(engine, options(InMemoryTokenProvider("access", "refresh")).copy(sessionHeaders = listOf(header)))
+        assertFails { client.get("$baseUrl/items") }
+        assertFails { client.get("$baseUrl/missing") }
+
+        assertEquals(listOf("a"), header.refused)
     }
 
     private suspend fun eventually(condition: suspend () -> Boolean): Boolean =

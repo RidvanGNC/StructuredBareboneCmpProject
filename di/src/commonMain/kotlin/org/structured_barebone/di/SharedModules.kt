@@ -89,6 +89,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
                 sessionMethod = get(),
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
+                sessionHeaders = getAll(),
             ),
         )
     }

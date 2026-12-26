@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Reads the copy of the backend's OpenAPI document (`contracts/backend/v1.json`) and compares client calls with it. */
+/** Reads an OpenAPI document as JSON, such as the copy of the backend's (`contracts/backend/v1.json`), and compares client calls with it. */
 class BackendContract(text: String) {
     private val document = Json.parseToJsonElement(text).jsonObject
 
@@ -73,7 +73,8 @@ class BackendContract(text: String) {
 
     private fun resolve(schema: JsonObject): JsonObject {
         val reference = schema["\$ref"]?.jsonPrimitive?.content ?: return schema
-        return resolve(document.getValue("components").jsonObject.getValue("schemas").jsonObject.getValue(reference.substringAfterLast('/')).jsonObject)
+        val (kind, name) = reference.split('/').takeLast(2)
+        return resolve(document.getValue("components").jsonObject.getValue(kind).jsonObject.getValue(name).jsonObject)
     }
 
     private fun JsonObject.parts(): List<JsonObject> =
@@ -87,6 +88,7 @@ class BackendContract(text: String) {
 
     /** A value that fits [schema]; a text is its own field name, so a test can see where it arrived. */
     private fun sample(name: String, schema: JsonObject): JsonElement {
+        schema["enum"]?.let { return it.jsonArray.first() }
         val type = when (val type = schema["type"]) {
             is JsonArray -> type.first { it.jsonPrimitive.content != "null" }.jsonPrimitive.content
             else -> type?.jsonPrimitive?.contentOrNull
