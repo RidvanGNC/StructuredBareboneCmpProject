@@ -83,6 +83,8 @@ class TenantSessionStore(
 
     /** Asks for the memberships, the first time or again. Pages are not shown until the answer is there. */
     fun load() {
+        // The gate can be on the screen for a moment longer than the session.
+        if (tokens.sessionId.value == null) return
         show(TenantSessionState.Loading)
         ask()
     }

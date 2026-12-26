@@ -87,6 +87,20 @@ class TenantSessionStoreTest {
         }
     }
 
+    /** The gate is on the screen for a moment longer than the session; what it asked then met the next user as an error. */
+    @Test
+    fun nothing_is_asked_after_the_session() = runTest {
+        val server = Server("ada", emptyList())
+        store(server).run {
+            load()
+            tokens.clear()
+            clear()
+            server.offline = true
+            load()
+            assertEquals(TenantSessionState.Idle, state.value)
+        }
+    }
+
     @Test
     fun a_lost_tenant_is_replaced_only_when_a_single_one_is_left() = runTest {
         val server = Server("ada", listOf("a", "b", "c"), selected = "a")
