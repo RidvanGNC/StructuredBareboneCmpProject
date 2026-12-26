@@ -142,6 +142,9 @@ val preview = guests.previewFlow("catalog.items").stateIn(viewModelScope, Sharin
 init { guests.signedIn.onEach { items.refresh() }.launchIn(viewModelScope) }
 ```
 
+A feature that has to settle something between signing in and the pages registers a `SessionGate`. Until it names the
+session, `GuestAccess` answers as for a guest, so `signedIn` means that the pages may load. `:packages:tenant` does this.
+
 `preview` is null for a signed-in user; `preview?.maxRecords != null` means that the list ends early. The server refuses a
 record beyond the limit with 401 `auth.guest_limit`. Without a backend, in debug builds only, `SampleGuestAccess` opens the
 fixture records; register another `GuestAccessRepository` in Koin to try the content of a feature. Example:

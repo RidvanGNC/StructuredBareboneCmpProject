@@ -64,7 +64,12 @@ class TenantSessionStore(
     val activeTenantId: StateFlow<String?> = state.map { it.activeTenant?.id }.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** The tenant whose pages may be shown; see [open]. */
-    val openTenant: StateFlow<OpenTenant?> get() = header.open
+    val openTenantId: StateFlow<String?> = header.open.map { it?.tenantId }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    private val mutableOpenedSession = MutableStateFlow<Long?>(null)
+
+    /** The last session a tenant was opened in, for the [SessionGate][org.structured_barebone.data.client.SessionGate]. */
+    val openedSession: StateFlow<Long?> = mutableOpenedSession.asStateFlow()
 
     private val mutableSwitching = MutableStateFlow(false)
 
@@ -110,7 +115,10 @@ class TenantSessionStore(
     /** Lets requests name [tenantId]. To be called when nothing of the tenant before is left on the screen. */
     fun open(tenantId: String) {
         val sessionId = tokens.sessionId.value ?: return
-        if (tenantId == state.value.activeTenant?.id) header.open(OpenTenant(sessionId, tenantId))
+        if (tenantId != state.value.activeTenant?.id) return
+        header.open(OpenTenant(sessionId, tenantId))
+        // Only now, because a page that a guest has left open loads again as soon as it hears of it.
+        mutableOpenedSession.value = sessionId
     }
 
     /** Forgets everything about the user who is leaving. */

@@ -33,14 +33,12 @@ import org.structured_barebone.ui.SectionCard
 import org.structured_barebone.ui.StateMessage
 import org.structured_barebone.ui.errorText
 
-/** Shows [pages] once the tenant [scope] they are built for is open, and until then what is missing. */
+/** Opens the tenant [scope] the pages are built for; without one it shows what is missing. */
 @Composable
-internal fun TenantGate(store: TenantSessionStore, scope: String?, pages: @Composable () -> Unit) {
+internal fun TenantGate(store: TenantSessionStore, scope: String?) {
     val state by store.state.collectAsStateWithLifecycle()
-    val open by store.openTenant.collectAsStateWithLifecycle()
 
     if (scope != null) {
-        if (open?.tenantId == scope) return pages()
         LaunchedEffect(scope) { store.open(scope) }
         return LoadingIndicator()
     }

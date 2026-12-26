@@ -69,6 +69,9 @@ class FakeTenantBackend : AutoCloseable {
             return exchange.send(200, """{"accessToken":"$name","refreshToken":"refresh-$name","expiresAt":"2030-01-01T00:00:00Z"}""")
         }
         if (path == "/guest-access") return exchange.send(200, """{"enabled":true,"content":[{"key":"catalog.items","level":"full"}]}""")
+        // Open to guests, as the setting says: the part of the catalog that belongs to nobody.
+        if (user == null && path == "/catalog/more") return exchange.send(200, "{}")
+        if (user == null && path == "/catalog/items") return exchange.send(200, """{"items":[{"name":"Lamp of everybody"}],"nextCursor":null}""")
         if (user == null) {
             exchange.responseHeaders.add("WWW-Authenticate", "Bearer")
             return exchange.send(401, """{"status":401,"code":"auth.unauthenticated"}""")

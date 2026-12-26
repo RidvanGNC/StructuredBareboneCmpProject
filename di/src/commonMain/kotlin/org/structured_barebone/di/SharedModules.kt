@@ -104,7 +104,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single { CurrentUser(get(), get(), processScope()) } onClose { it?.close() }
     single<UserPermissions> { AccountPermissions(get(), get()) }
     single<GuestAccessRepository> { if (config.usesSampleAccounts) SampleGuestAccess() else GuestAccessRepositoryImpl(get(), get()) }
-    single { GuestAccess(get(), get(), get()) }
+    single { GuestAccess(get(), get(), get(), getOrNull()) }
     single {
         SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), processScope(), get())
     } onClose { it?.close() }
