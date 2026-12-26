@@ -104,7 +104,7 @@ page<NotePage>(parent = NotesPage::class, links = listOf("/notes/{id}")) { route
 ```
 
 - A placeholder names a property of the route: text, a whole number, a boolean or an enum (by its name). Every property
-  without a default value needs one. `/notes/new` wins over `/notes/{id}`. The query and the fragment are not read.
+  without a default value needs one. `/notes/new` wins over `/notes/{id}`, and so does a path of `signInLinks`. The query and the fragment are not read.
 - `AppFeatures` refuses a path that does not fit its route, and two pages with the same path, when the app starts and in the tests.
 - **Opening a page must not change anything on the server.** Anybody can write a link. Let the user press a button.
 
