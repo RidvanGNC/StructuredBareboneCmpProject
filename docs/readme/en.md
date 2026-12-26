@@ -41,8 +41,8 @@ Use JDK 17+ for Gradle.
 The app shows an **Operations Workspace** fixture: packages, workspace metrics, and activity.
 The labels are explanatory sample content, not a live tenancy implementation. All samples are in one
 module, [`packages/sample`](../../packages/sample/README.md), whose guide says how to remove it; the app and its
-tests work without it. See the decision guides before connecting a backend. The demo screens switch between English and Turkish; the
-choice is saved on the device (see the localization section of the architecture decisions).
+tests work without it. See the decision guides before connecting a backend. The demo screens switch
+between English and Turkish; the choice is saved on the device (see the localization section of the architecture decisions).
 
 ## Key decisions
 
