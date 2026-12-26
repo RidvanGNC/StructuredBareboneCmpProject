@@ -16,8 +16,8 @@ import androidx.compose.ui.text.font.FontFamily
 import org.structured_barebone.shared.model.ThemeMode
 
 /**
- * The app theme: Material 3 colors, typography and shapes derived from [brand], the [LocalExtendedColors] and the
- * [LocalLayoutSize] of the window. The icons of the system bars follow
+ * The app theme: Material 3 colors, typography and shapes derived from [brand], the [LocalExtendedColors], the
+ * [LocalLayoutSize] of the window and the user's [LocalReduceMotion] setting. The icons of the system bars follow
  * [mode] too, not the theme of the device.
  */
 @Composable
@@ -46,6 +46,7 @@ fun AppTheme(
                 CompositionLocalProvider(
                     LocalLayoutSize provides layoutSizeFor(maxWidth),
                     LocalExtendedColors provides extendedColors,
+                    LocalReduceMotion provides systemReducesMotion(),
                     content = content,
                 )
             }

@@ -35,3 +35,15 @@ still follows the theme of the device.
 The web base has one breakpoint, 640. The difference is deliberate: Compose follows the Material window classes.
 Content is limited to `AppLayout.contentMaxWidth` (text and settings), `formMaxWidth` or `wideContentMaxWidth`
 (grids and dashboards).
+
+## Reduced motion
+
+`LocalReduceMotion.current` is true when the user asked the system for less motion; decorative animations then
+stand still.
+
+| Platform | Source | Follows a change while the app runs |
+|---|---|---|
+| Android | "Remove animations" (animator duration scale 0) | yes |
+| iOS | "Reduce Motion" | yes |
+| Windows | "Animation effects" | no, read when the window opens |
+| macOS, Linux | not supported, always false | |

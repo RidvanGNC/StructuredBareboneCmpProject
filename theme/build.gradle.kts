@@ -32,6 +32,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
         }
+        jvmMain.dependencies {
+            implementation(libs.jna.platform)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

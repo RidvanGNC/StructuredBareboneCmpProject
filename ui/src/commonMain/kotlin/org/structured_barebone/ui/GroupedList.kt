@@ -11,28 +11,33 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.IconSize
 import org.structured_barebone.theme.Spacing
 
-/** Small caption above a [SectionCard]. */
+/** Small caption above a [SectionCard]; a heading for screen readers. */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        modifier = modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).semantics { heading() },
     )
 }
 
@@ -88,6 +93,26 @@ fun ListRow(
         }
         trailing?.invoke()
     }
+}
+
+/**
+ * One option of a single choice: the whole row is the radio button, so a screen reader reads one node with its
+ * selected state. Put `Modifier.selectableGroup()` on the [SectionCard] around the options.
+ */
+@Composable
+fun ChoiceRow(
+    title: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onSelect: () -> Unit,
+) {
+    ListRow(
+        title = title,
+        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
+        subtitle = subtitle,
+        trailing = { RadioButton(selected = selected, onClick = null) },
+    )
 }
 
 /** A rounded square that holds a small icon or glyph. */

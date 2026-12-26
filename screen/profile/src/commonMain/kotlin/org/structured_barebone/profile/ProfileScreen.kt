@@ -1,14 +1,15 @@
 package org.structured_barebone.profile
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -17,6 +18,7 @@ import org.structured_barebone.profile.resources.*
 import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.ThemeMode
 import org.structured_barebone.ui.AvatarCircle
+import org.structured_barebone.ui.ChoiceRow
 import org.structured_barebone.ui.ConfirmDialog
 import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.RowDivider
@@ -65,7 +67,7 @@ fun ProfileScreen(onSignOut: () -> Unit) {
 
             Column {
                 SectionHeader(stringResource(Res.string.profile_section_appearance))
-                SectionCard {
+                SectionCard(Modifier.selectableGroup()) {
                     ThemeMode.entries.forEachIndexed { index, mode ->
                         if (index > 0) RowDivider()
                         ChoiceRow(stringResource(mode.labelResource()), mode == themeMode) { appearanceViewModel.select(mode) }
@@ -75,7 +77,7 @@ fun ProfileScreen(onSignOut: () -> Unit) {
 
             Column {
                 SectionHeader(stringResource(Res.string.profile_section_language))
-                SectionCard {
+                SectionCard(Modifier.selectableGroup()) {
                     AppLanguage.entries.forEachIndexed { index, option ->
                         if (index > 0) RowDivider()
                         ChoiceRow(stringResource(option.labelResource()), option == language) { languageViewModel.select(option) }
@@ -118,11 +120,6 @@ private fun AccountSection(profile: UserProfile) {
             )
         }
     }
-}
-
-@Composable
-private fun ChoiceRow(title: String, selected: Boolean, onSelect: () -> Unit) {
-    ListRow(title = title, onClick = onSelect, trailing = { RadioButton(selected = selected, onClick = null) })
 }
 
 private const val INITIALS_LENGTH = 1
