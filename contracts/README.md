@@ -75,9 +75,9 @@ request fails with that reason instead of "unauthorized".
 The access token goes only to addresses with the scheme, host, port and path of the API root, whatever another
 server answers or a redirect points to.
 
-`me` doubles as the start-up session check, and `logout` revokes the refresh token on sign-out. The
-backend answers an unknown address with 401 when nobody is signed in, so only the code
-`auth.invalid_credentials` means a wrong password.
+`me` is requested once per session and doubles as the start-up session check; its roles and permissions shape the
+interface only. `logout` revokes the refresh token on sign-out. The backend answers an unknown address with 401 when
+nobody is signed in, so only the code `auth.invalid_credentials` means a wrong password.
 
 Before changing a contract, decide the API versioning, authentication mechanism, pagination and
 backwards-compatibility policy. Keep external `$ref` resources reviewed and trusted. Generate Kotlin

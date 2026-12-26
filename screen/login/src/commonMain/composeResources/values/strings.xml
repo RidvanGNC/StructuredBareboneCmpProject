@@ -6,4 +6,7 @@
     <string name="login_submit">Sign in</string>
     <string name="login_not_accepted">The server did not accept the sign-in request. The app may be set up for a different server.</string>
     <string name="login_invalid_credentials">The email or password is incorrect.</string>
+    <string name="login_sample_title">Sample accounts</string>
+    <string name="login_sample_password">Password: %1$s</string>
+    <string name="login_sample_note">Made-up accounts of this test build. There is no server behind them.</string>
 </resources>

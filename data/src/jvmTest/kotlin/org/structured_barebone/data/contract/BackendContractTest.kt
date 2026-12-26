@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headers
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.IdempotentCreation
@@ -80,13 +81,13 @@ class BackendContractTest {
             answer
         }
         val tokens = InMemoryTokenProvider()
-        val options = HttpClientOptions(tokens, config.apiBaseUrl, config.identityUrl(IdentityPaths.REFRESH), maxRetries = 0)
+        val options = HttpClientOptions(tokens, config.apiBaseUrl, AccountSessionMethod(config), maxRetries = 0)
         val client = createHttpClient(engine, options)
         val repository = AuthRepositoryImpl(client, config, tokens)
 
         if (repository.login("user@example.test", "secret") is Result.Error) server.problems += "the sign-in answer is not readable"
         val profile = repository.profile()
-        RevokeSessionStep(client, config, tokens).run()
+        RevokeSessionStep(client, AccountSessionMethod(config), tokens).run()
         Recording(server.calls, server.problems, profile)
     }
 
@@ -180,7 +181,7 @@ class BackendContractTest {
     fun a_renamed_field_or_address_is_noticed() {
         assertTrue(runClient(BackendContract(text.replace("\"password\"", "\"secret\""))).problems.isNotEmpty())
         assertTrue(runClient(BackendContract(text.replace("/identity/me\"", "/identity/profile\""))).problems.isNotEmpty())
-        for (field in listOf("accessToken", "refreshToken", "email", "code", "traceId")) {
+        for (field in listOf("accessToken", "refreshToken", "email", "emailConfirmed", "roles", "permissions", "code", "traceId")) {
             val problems = responseProblems(BackendContract(text.replace("\"$field\"", "\"renamed\"")))
             assertTrue(problems.any { "'$field'" in it }, "$field: $problems")
         }

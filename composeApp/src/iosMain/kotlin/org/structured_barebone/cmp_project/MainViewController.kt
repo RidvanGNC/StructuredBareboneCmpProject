@@ -1,9 +1,11 @@
 package org.structured_barebone.cmp_project
 
 import androidx.compose.ui.window.ComposeUIViewController
+import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppInfo
 import platform.Foundation.NSBundle
+import kotlin.experimental.ExperimentalNativeApi
 
 /**
  * Starts the shared code with the values of the app bundle (see `iosApp/README.md`). Swift calls it once at
@@ -11,9 +13,18 @@ import platform.Foundation.NSBundle
  *
  * Unverified: iOS targets cannot be built on the development machine used for this template.
  */
+@OptIn(ExperimentalNativeApi::class)
 fun startIosApp() {
     AppInfo.version = bundleText("CFBundleShortVersionString")
-    startApp(config = AppConfig(bundleText("AppApiBaseUrl").ifBlank { null }, updateUrl = bundleText("AppUpdateUrl").ifBlank { null }))
+    val config = AppConfig(
+        apiBaseUrl = bundleText("AppApiBaseUrl").ifBlank { null },
+        accountMode = AccountMode.fromSetting(bundleText("AppAccountMode")),
+        // Xcode's Release configuration links the release framework, where this is false.
+        debugBuild = Platform.isDebugBinary,
+        offlineNotice = bundleText("AppOfflineNotice").toBoolean(),
+        updateUrl = bundleText("AppUpdateUrl").ifBlank { null },
+    )
+    startApp(config)
 }
 
 fun MainViewController() = ComposeUIViewController {

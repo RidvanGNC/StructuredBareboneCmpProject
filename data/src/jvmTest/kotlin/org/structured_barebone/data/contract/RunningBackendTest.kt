@@ -2,9 +2,9 @@ package org.structured_barebone.data.contract
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
-import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.Versioned
@@ -40,7 +40,7 @@ class RunningBackendTest {
         assumeTrue("No running backend is configured", listOf(address, email, password).none { it.isBlank() })
         val config = AppConfig(address)
         val tokens = InMemoryTokenProvider()
-        val client = createHttpClient(HttpClientOptions(tokens, address, config.identityUrl(IdentityPaths.REFRESH)))
+        val client = createHttpClient(HttpClientOptions(tokens, address, AccountSessionMethod(config)))
         val items = CatalogItemRepository(client, config)
         AuthRepositoryImpl(client, config, tokens).login(email, password).orFail("sign-in")
 
@@ -62,7 +62,7 @@ class RunningBackendTest {
             assertEquals(ErrorKind.NOT_FOUND, items.load(created.value.id).error().kind)
         } finally {
             latest?.let { items.delete(it.value.id, it.version) }
-            RevokeSessionStep(client, config, tokens).run()
+            RevokeSessionStep(client, AccountSessionMethod(config), tokens).run()
             client.close()
         }
     }

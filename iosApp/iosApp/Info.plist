@@ -2,10 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AppAccountMode</key>
+	<string>$(APP_ACCOUNT_MODE)</string>
 	<key>AppApiBaseUrl</key>
 	<string>$(APP_API_BASE_URL)</string>
 	<key>AppUpdateUrl</key>
 	<string>$(APP_UPDATE_URL)</string>
+	<key>AppOfflineNotice</key>
+	<string>$(APP_OFFLINE_NOTICE)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>

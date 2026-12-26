@@ -17,7 +17,7 @@ single-flight refresh, and a validator that turns failed responses into
 - `SessionAuth` adds the token instead of Ktor's `Auth` plugin, which caches it beyond a sign-out and answers
   the challenge of any server with it. The token is read for every request and goes only below the API root;
   a request started by one user never carries the token of the next.
-- `TokenRefresher` runs the refresh outside the request that needed it, on a separate client without the token,
+- `TokenRefresher` runs the refresh of the `SessionMethod` outside the request that needed it, on a separate client without the token,
   so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
   session is written in `contracts/README.md`.
 - A 426 response opens the `UpdateGate`; the app shell shows the update screen, whose button opens
@@ -70,7 +70,7 @@ lives in the view model only, and the server remembers it for 24 hours by defaul
 
 `AppLog` is the one log of the app. It is silent by default: `AppLog.debug` prints to the console (the Android host sets
 it for debuggable builds), and `AppLog.sink` receives every entry, in release builds too. To send errors to a report
-service, set the sink in the host before `initKoin`, or once for every platform as the first line of `initKoin` (`:di`):
+service, set the sink in the host before `startApp`, or once for every platform as the first line of `initKoin` (`:di`):
 
 ```kotlin
 AppLog.sink = LogSink { level, message, cause -> if (level != AppLog.Level.DEBUG) reports.send(message, cause) }
@@ -102,7 +102,8 @@ over data from before this rule. Android and iOS separate apps themselves.
 ## Session life cycle
 
 `SessionManager` is the one process-wide owner of the session. The app shell starts it and shows its `session`
-(state and `scopeId`); it is independent of activities, screens and the language. It checks a stored session once,
+(state and `scopeId`); it is independent of activities, screens and the language. It checks a stored session once
+(for a limited time, `AppConfig.sessionCheckWaitMillis`; then the app opens and the check goes on),
 and announces three moments through `SessionHooks`, which reach the hooks of every `FeatureModule`:
 
 | Moment | How often | For |
@@ -110,6 +111,15 @@ and announces three moments through `SessionHooks`, which reach the hooks of eve
 | `onStartup` | once per process | preparing the feature |
 | `onSignedIn` | once per session (and process), after `onStartup` | loading, registering; cancelled when the session ends |
 | `onSessionEnded` | once per session, however it ended | deleting what the feature keeps on the device; no server calls |
+
+`CurrentUser` holds who is signed in: id, email, display name, confirmed address, roles and permissions, as one
+observable `UserState`. `SessionManager` loads it once per session, together with the check of a stored one, and empties
+it before anybody else gets in; an answer about an earlier session is dropped. Screens observe it and never request the
+profile themselves. `refresh()` asks again; when that fails, the loaded profile stays. If the first load fails because
+the server cannot be reached, it is repeated in the background with growing pauses, for up to two hours.
+
+`ConnectivityMonitor` (Koin, only with a backend) tells whether the server is reachable: `online` is null until the first
+probe has an answer. It probes only while something calls `run()`; in the base that is the optional offline notice.
 
 A failing hook is logged and stops neither the others nor the app. The hooks of a moment run one after the other,
 so a hook has to return: work that goes on belongs in a scope of the feature. The next user gets in only after the clean-up.
@@ -124,6 +134,22 @@ definition of the same type, so register every step under its own name:
 factory<SignOutStep>(named("push-token")) { UnregisterPushStep(get()) }
 ```
 
+### Another way to sign in
+
+The base signs in with email and password (`AccountSessionMethod`, `:screen:login`). A package with another kind of
+sign-in, such as a device key, replaces these definitions in its Koin module and leaves the base unchanged:
+
+| Definition | What it does |
+| --- | --- |
+| `single<SessionMethod>` | gets a new access token, says which refusal ends the session, revokes at sign-out |
+| `single<UserRepository>` | says who is signed in (`profile()`); without an email address it returns an empty one |
+| `single { SignInContent { ... } }` (`:screen:login`) | the sign-in screen; it opens the session with `TokenProvider.save` |
+
+The "refresh token" is a secret only the method understands. The backend's `Devices` module (`--auth devices`) has no
+refresh token but a device key that `POST /devices/token` exchanges for an access token: such a method stores device id
+and key as the refresh token and returns it unchanged. `DeviceSignInTest` in `:composeApp` is a complete example with a
+fake server; the package itself is not part of the template.
+
 ## Errors
 
 Repositories extend `BaseRepository` and wrap calls in `safeCall`. Failures become
@@ -131,6 +157,9 @@ Repositories extend `BaseRepository` and wrap calls in `safeCall`. Failures beco
 for (`retryAfterSeconds`, from `Retry-After`), never text. An unknown host name counts as "server unreachable".
 The presentation layer maps them to localized text. `AppError.detail` is technical text for logs and a
 "copy details" action only. Cancellation is never an error.
+
+`SampleAuthRepository` stands in for the account endpoints when the app has accounts but no backend. Register another
+`SampleAccounts` in Koin to try the roles and permissions of a feature.
 
 Before replacing fixture repositories, decide the OpenAPI version, authentication integration,
 and whether the data is tenant-scoped. A tenant ID supplied by a client is only a selector; the backend

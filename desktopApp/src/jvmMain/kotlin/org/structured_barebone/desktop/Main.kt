@@ -12,7 +12,6 @@ import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
 import org.structured_barebone.cmp_project.startApp
-import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppInfo
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
@@ -22,7 +21,7 @@ import java.awt.Toolkit
 fun main() {
     val app = AppProperties.load()
     AppInfo.version = app.version
-    startApp(config = AppConfig(app.apiBaseUrl, updateUrl = app.updateUrl)) {
+    startApp(config = app.config()) {
         modules(module { single { app.identity } })
     }
     val windowMemory = WindowMemory(KoinPlatform.getKoin().get())

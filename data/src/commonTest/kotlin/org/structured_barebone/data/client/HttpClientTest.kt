@@ -68,7 +68,7 @@ class HttpClientTest {
     ) = HttpClientOptions(
         tokenProvider = provider,
         apiBaseUrl = baseUrl,
-        refreshUrl = refreshUrl,
+        sessionMethod = AccountSessionMethod(AppConfig(baseUrl)),
         updateGate = gate,
         maxRetries = maxRetries,
         retryBaseDelayMillis = 1,
@@ -188,6 +188,23 @@ class HttpClientTest {
         assertEquals(401, error.status)
         assertFalse(provider.isLoggedIn)
         assertNull(provider.refreshToken())
+    }
+
+    @Test
+    fun the_sign_in_method_decides_which_refusal_ends_the_session() = realTime {
+        for ((endsWith, expected) in listOf(403 to null, 401 to "refresh-1")) {
+            val provider = InMemoryTokenProvider("old-access", "refresh-1")
+            val method = object : SessionMethod by AccountSessionMethod(AppConfig(baseUrl)) {
+                override fun isRejection(error: ServerException) = error.status == endsWith
+            }
+            val engine = MockEngine { request ->
+                if (request.url.toString() == refreshUrl) respond("", HttpStatusCode.Forbidden)
+                else respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+            }
+            assertFails { createHttpClient(engine, options(provider).copy(sessionMethod = method)).get("$baseUrl/items") }
+
+            assertEquals(expected, provider.refreshToken(), "ends with $endsWith")
+        }
     }
 
     @Test
@@ -388,7 +405,7 @@ class HttpClientTest {
             answer.await()
             json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
         }
-        val refresher = TokenRefresher(provider, refreshUrl, updateGate = null, scope = backgroundScope) {
+        val refresher = TokenRefresher(provider, AccountSessionMethod(AppConfig(baseUrl)), updateGate = null, scope = backgroundScope) {
             HttpClient(engine) { installBasePlugins(options()) }
         }
 

@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.Image
+import org.structured_barebone.data.client.AccountMode
+import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.implementation.DesktopIdentity
 import java.awt.Dimension
 import java.util.Properties
@@ -18,8 +20,20 @@ class AppProperties(values: Properties) {
     val version: String = values.getProperty("version")
     val apiBaseUrl: String? = values.getProperty("apiBaseUrl").ifBlank { null }
     val updateUrl: String? = values.getProperty("updateUrl").ifBlank { null }
+    val accountMode: AccountMode? = AccountMode.fromSetting(values.getProperty("accountMode"))
+    val offlineNotice: Boolean = values.getProperty("offlineNotice").toBoolean()
     val windowSize: Dimension = parseSize(values.getProperty("windowSize"))
     val windowMinSize: Dimension = parseSize(values.getProperty("windowMinSize"))
+
+    /** @param debugBuild true when the app was started from Gradle; the build file sets it only there. */
+    fun config(debugBuild: Boolean = System.getProperty("app.debugBuild").toBoolean()) =
+        AppConfig(
+            apiBaseUrl = apiBaseUrl,
+            updateUrl = updateUrl,
+            accountMode = accountMode,
+            debugBuild = debugBuild,
+            offlineNotice = offlineNotice,
+        )
 
     companion object {
         fun load() = AppProperties(

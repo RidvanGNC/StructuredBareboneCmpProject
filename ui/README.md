@@ -19,6 +19,8 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 - Input: `AppTextField`, `PasswordTextField`, `NumberTextField`, `MultilineTextField`, `ChoiceField` (menu),
   `CheckboxField`, all with an error line; `Form` and `FormErrorLine` around them (see "Forms"). Dialogs:
   `ConfirmDialog`, `TypeToConfirmDialog`.
+- `hasPermissions("notes.note.delete")` shows or enables a part of a screen for users who hold the permission and follows
+  its changes. It reads `UserPermissions` from Koin, the only component here that needs more than its parameters.
 - Messages: `MessageBanner` renders an `AppMessage` (info, success, warning, error) with its localized text.
   `VersionConflictCard` explains `ErrorKind.VERSION_CONFLICT` and offers to load the current record.
 - Values: `rememberValueFormatter()` (numbers, percent, money, dates) and `relativeTime()`.

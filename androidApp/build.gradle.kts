@@ -12,7 +12,7 @@ val appVersionCode = providers.environmentVariable("APP_VERSION_CODE")
 @Suppress("UNCHECKED_CAST")
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
-// Backend root URL. Without it the app runs on fixture data and shows no sign-in.
+// Backend root URL. Without it the app runs on fixture data.
 val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL")
     .orElse(providers.gradleProperty("apiBaseUrl"))
     .orElse("")
@@ -46,6 +46,8 @@ android {
         manifestPlaceholders["appLabel"] = brand["productName"] ?: providers.gradleProperty("app.name").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
         buildConfigField("String", "UPDATE_URL", "\"${updateUrl.get()}\"")
+        buildConfigField("String", "ACCOUNT_MODE", "\"${rootProject.extra["accountMode"]}\"")
+        buildConfigField("boolean", "OFFLINE_NOTICE", rootProject.extra["offlineNotice"].toString())
     }
     buildFeatures {
         buildConfig = true

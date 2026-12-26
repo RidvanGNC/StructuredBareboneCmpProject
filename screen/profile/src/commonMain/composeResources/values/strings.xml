@@ -1,6 +1,7 @@
 <resources>
     <string name="profile_title">Profile</string>
-    <string name="profile_no_account">No backend is configured, so there is no account to show.</string>
+    <string name="profile_no_account">This app works without accounts, so there is no account to show.</string>
+    <string name="profile_guest">You are not signed in.</string>
     <string name="profile_section_appearance">Appearance</string>
     <string name="profile_section_language">Language</string>
     <string name="profile_language_restart">A new language is used after you close the app and open it again.</string>

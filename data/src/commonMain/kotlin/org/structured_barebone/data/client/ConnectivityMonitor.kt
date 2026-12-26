@@ -15,14 +15,16 @@ import org.structured_barebone.data.model.ServerException
 
 /**
  * Tracks whether the server is reachable by probing [healthUrl] (`GET /health/live`, see `contracts/common.openapi.yaml`).
- * Any answer other than a gateway error (502..504) counts as reachable. Starts as offline until the first probe.
+ * Any answer other than a gateway error (502..504) counts as reachable.
  */
 class ConnectivityMonitor(
     private val httpClient: HttpClient,
     private val healthUrl: String,
 ) {
-    private val mutableOnline = MutableStateFlow(false)
-    val online: StateFlow<Boolean> = mutableOnline.asStateFlow()
+    private val mutableOnline = MutableStateFlow<Boolean?>(null)
+
+    /** Null until the first probe has an answer. */
+    val online: StateFlow<Boolean?> = mutableOnline.asStateFlow()
 
     /** @param quick short timeouts and no retry, for a probe the user is waiting for. */
     suspend fun check(quick: Boolean = false): Boolean {

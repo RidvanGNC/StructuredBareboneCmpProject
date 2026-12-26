@@ -21,17 +21,17 @@ object HttpDefaults {
 /**
  * Configuration of the shared HTTP client.
  *
- * @property tokenProvider source of the session token; used together with [apiBaseUrl] and [refreshUrl].
+ * @property tokenProvider source of the session token; used together with [apiBaseUrl] and [sessionMethod].
  * @property apiBaseUrl root of the API. The token is sent only to addresses with the same scheme, host and port below
  * this path, whatever another server or a redirect asks for.
- * @property refreshUrl absolute URL that exchanges a refresh token for a new token pair.
+ * @property sessionMethod exchanges a refresh token for a new token pair.
  * @property updateGate receives the "client version no longer supported" signal (HTTP 426).
  * @property enableNetworkLogging logs request lines through [AppLog]; the Authorization header is masked.
  */
 data class HttpClientOptions(
     val tokenProvider: TokenProvider? = null,
     val apiBaseUrl: String? = null,
-    val refreshUrl: String? = null,
+    val sessionMethod: SessionMethod? = null,
     val updateGate: UpdateGate? = null,
     val enableNetworkLogging: Boolean = false,
     val connectTimeoutMillis: Long = HttpDefaults.CONNECT_TIMEOUT_MS,

@@ -8,7 +8,7 @@ val desktopVersionName = providers.environmentVariable("APP_VERSION_NAME")
 @Suppress("UNCHECKED_CAST")
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
-// Backend root URL. Without it the app runs on fixture data and shows no sign-in.
+// Backend root URL. Without it the app runs on fixture data.
 val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL")
     .orElse(providers.gradleProperty("apiBaseUrl"))
     .orElse("")
@@ -43,6 +43,8 @@ val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     property("version", desktopVersionName)
     property("apiBaseUrl", apiBaseUrl)
     property("updateUrl", updateUrl)
+    property("accountMode", rootProject.extra["accountMode"].toString())
+    property("offlineNotice", rootProject.extra["offlineNotice"].toString())
     property("windowSize", providers.gradleProperty("desktop.window.size"))
     property("windowMinSize", providers.gradleProperty("desktop.window.minSize"))
 }
@@ -110,6 +112,12 @@ compose.desktop {
             }
         }
     }
+}
+
+// Tells the app that it was started from Gradle for development (AppProperties.config). A packaged app is started by its
+// own launcher and never gets this, so it cannot have the sample accounts.
+tasks.withType<JavaExec>().configureEach {
+    if ("Release" !in name) systemProperty("app.debugBuild", "true")
 }
 
 // The upgrade code ties every release of a product together; an installer without a brand-specific one

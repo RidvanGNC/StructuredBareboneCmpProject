@@ -26,7 +26,7 @@ import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.client.UpdateGate
 import org.structured_barebone.feature.FeatureAccess
-import org.structured_barebone.login.LoginScreen
+import org.structured_barebone.login.SignInScreen
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.navigation.SetupNavGraph
 import org.structured_barebone.shared.model.AppMessages
@@ -64,7 +64,7 @@ fun App() {
             RebuildOnLanguageChange(language) {
                 AppTheme(mode = themeMode) {
                     ProvideMessageTexts {
-                        AppContent(session.state, navController)
+                        OfflineNotice { AppContent(session.state, navController) }
                     }
                 }
             }
@@ -94,7 +94,7 @@ private fun AppContent(session: SessionState, navController: NavHostController) 
             when {
                 updateRequired -> UpdateRequiredScreen(config.updateUrl)
                 session == SessionState.CHECKING -> LoadingIndicator()
-                session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
+                session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { SignInScreen() }
                 else -> SetupNavGraph(features, access, navController)
             }
         }

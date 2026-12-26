@@ -130,6 +130,7 @@ class ErrorMappingAndInfoTest {
         assertEquals("https://api.test/v2/items", config.url("/items"))
         assertEquals("https://api.test/v2/auth/login", config.identityUrl(IdentityPaths.LOGIN))
         assertEquals("https://api.test/items", AppConfig("https://api.test", apiPrefix = "").url("/items"))
+        assertEquals("https://api.test/health/live", AppConfig("https://api.test/").healthUrl)
     }
 
     @Test
@@ -152,15 +153,15 @@ class ErrorMappingAndInfoTest {
         val engine = MockEngine { respond("", status) }
         val monitor = ConnectivityMonitor(createHttpClient(engine, HttpClientOptions(maxRetries = 0)), "https://api.test/health")
 
-        assertFalse(monitor.online.value)
+        assertNull(monitor.online.value, "unknown before the first probe")
         assertTrue(monitor.check())
-        assertTrue(monitor.online.value)
+        assertEquals(true, monitor.online.value)
 
         status = HttpStatusCode.NotFound
         assertTrue(monitor.check())
 
         status = HttpStatusCode.BadGateway
         assertFalse(monitor.check())
-        assertFalse(monitor.online.value)
+        assertEquals(false, monitor.online.value)
     }
 }

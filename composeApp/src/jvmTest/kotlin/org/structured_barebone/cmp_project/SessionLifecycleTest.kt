@@ -21,9 +21,9 @@ import org.koin.core.context.stopKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
-import org.structured_barebone.data.client.IdentityPaths
 import org.structured_barebone.data.client.SessionManager
 import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.client.SignOutStep
@@ -82,7 +82,7 @@ class SessionLifecycleTest {
     }
 
     private fun httpOptions(tokens: TokenProvider) =
-        HttpClientOptions(tokens, config.apiBaseUrl, config.identityUrl(IdentityPaths.REFRESH), maxRetries = 0)
+        HttpClientOptions(tokens, config.apiBaseUrl, AccountSessionMethod(config), maxRetries = 0)
 
     private fun DesktopComposeUiTest.show() = setContent { phone.Content { App() } }
 

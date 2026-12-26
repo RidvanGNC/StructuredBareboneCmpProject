@@ -9,14 +9,18 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import org.structured_barebone.data.client.AccountSessionMethod
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.AppLog
+import org.structured_barebone.data.client.ConnectivityMonitor
+import org.structured_barebone.data.client.CurrentUser
 import org.structured_barebone.data.client.HttpClientOptions
-import org.structured_barebone.data.client.IdentityPaths
+import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.RevokeSessionStep
 import org.structured_barebone.data.client.SessionCleaner
 import org.structured_barebone.data.client.SessionHooks
 import org.structured_barebone.data.client.SessionManager
+import org.structured_barebone.data.client.SessionMethod
 import org.structured_barebone.data.client.SignOutStep
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.TokenStorage
@@ -26,15 +30,20 @@ import org.structured_barebone.data.domain.AppearanceRepository
 import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.TemplateRepository
+import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.data.implementation.AppearanceRepositoryImpl
 import org.structured_barebone.data.implementation.AuthRepositoryImpl
 import org.structured_barebone.data.implementation.LanguageRepositoryImpl
+import org.structured_barebone.data.implementation.SampleAccounts
+import org.structured_barebone.data.implementation.SampleAuthRepository
 import org.structured_barebone.data.implementation.TemplateRepositoryImpl
+import org.structured_barebone.feature.AccountPermissions
 import org.structured_barebone.feature.AllFeaturesVisible
 import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.feature.FeatureRegistry
 import org.structured_barebone.feature.FeatureVisibilityPolicy
+import org.structured_barebone.feature.UserPermissions
 import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
@@ -62,32 +71,41 @@ fun initKoin(
 }
 
 fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> = emptyList()) = module {
+    val hasServerSessions = config.hasBackend && config.authEnabled
     includes(platformModule)
     single { config }
     single { UpdateGate() }
     single { AppMessages() }
     single { FeatureRegistry(features, getOrNull<FeatureVisibilityPolicy>() ?: AllFeaturesVisible) }
     single { FeatureAccess(get(), getOrNull()) }
-    single<TokenProvider> { TokenStorage(get(), get()) }
+    // Only a real session is stored; sample accounts and an app without accounts never touch a stored one.
+    single<TokenProvider> { if (hasServerSessions) TokenStorage(get(), get()) else InMemoryTokenProvider() }
+    single<SessionMethod> { AccountSessionMethod(config) }
     single<HttpClient> {
         createHttpClient(
             HttpClientOptions(
                 tokenProvider = get(),
-                apiBaseUrl = config.apiBaseUrl.takeIf { config.authEnabled },
-                refreshUrl = if (config.authEnabled) config.identityUrl(IdentityPaths.REFRESH) else null,
+                apiBaseUrl = config.apiBaseUrl.takeIf { hasServerSessions },
+                sessionMethod = get(),
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
             ),
         )
     }
+    if (config.hasBackend) single { ConnectivityMonitor(get(), config.healthUrl) }
     // Koin replaces a definition of the same type and name, so every step needs its own name.
-    factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
+    if (hasServerSessions) factory<SignOutStep>(named("revoke-session")) { RevokeSessionStep(get(), get(), get()) }
     single { SessionCleaner(get(), getAll<SignOutStep>()) }
+    single { CurrentUser(get(), get(), processScope()) } onClose { it?.close() }
+    single<UserPermissions> { AccountPermissions(get(), get()) }
     single {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), scope)
+        SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), processScope())
     } onClose { it?.close() }
-    single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
+    single { SampleAccounts() }
+    single<AuthRepository> {
+        if (config.usesSampleAccounts) SampleAuthRepository(get(), get()) else AuthRepositoryImpl(get(), get(), get())
+    }
+    single<UserRepository> { get<AuthRepository>() }
     single<TemplateRepository> { TemplateRepositoryImpl() }
     single<LanguageRepository> { LanguageRepositoryImpl(get()) }
     single<AppearanceRepository> { AppearanceRepositoryImpl(get()) }
@@ -95,10 +113,12 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     factory { (id: Int) -> SampleRecordViewModel(id, get()) }
     factory { LanguageViewModel(get()) }
     factory { AppearanceViewModel(get()) }
-    factory { LoginViewModel(get()) }
-    factory { ProfileViewModel(get(), get()) }
+    factory { LoginViewModel(get(), if (config.usesSampleAccounts) get<SampleAccounts>().all else emptyList()) }
+    factory { ProfileViewModel(get(), get(), get()) }
     factory { SessionViewModel(get()) }
 }
+
+private fun processScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 private fun FeatureRegistry.asSessionHooks() = object : SessionHooks {
     override suspend fun startup() = start()

@@ -8,7 +8,11 @@ for the code `auth.invalid_credentials`; any other 401 says that the server did 
 Enter signs in from both fields. A field the server refuses (`email`, `password`) is marked; every other error is shown
 below the fields. The fields tell password managers what they are for; `ui/README.md` lists what works where.
 
-Without a configured backend (`AppConfig.apiBaseUrl` empty) the shell skips sign-in entirely.
+The shell shows `SignInScreen`: this screen, or the `SignInContent` a product registers in Koin for another way to
+sign in; see "Another way to sign in" in `data/README.md`.
+
+Without accounts (`AppConfig.accounts`) the shell skips sign-in entirely. With accounts but without a backend, in debug
+builds only, the screen lists the sample accounts with their passwords; a tap fills the form.
 
 To build an app without sign-in, remove `:screen:login` and `:screen:profile`'s sign-out row, the
 `SessionViewModel` gate in `composeApp/App.kt` and the identity calls in `:data`. Social sign-in,

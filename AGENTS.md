@@ -56,7 +56,7 @@ target. iOS sources can be type-checked without a Mac:
 - A feature is installed in one place, `installedFeatures` in `composeApp` (plus its Gradle dependency); hosts call `startApp`, never `initKoin` (`ModuleRulesTest`). See `navigation/README.md`.
 - Never hard-code user-visible text: use Compose Resources; see the localization section of `docs/architecture-decisions.md` to add a language.
 - Sizes, colors and type styles come from `:theme` tokens only; raw `dp`/`sp`, `Color(0x...)`, `fontSize`, `FontWeight` and `RoundedCornerShape` are allowed in `:theme` alone (`StyleRulesTest`, no exception list).
-- Feature modules are compiled-in `FeatureModule`s in the `:feature` registry; entitlement filtering belongs to `:packages:tenant`, never to the base. Never add permission keys to the single-tenant base.
+- Feature modules are compiled-in `FeatureModule`s in the `:feature` registry; entitlement filtering belongs to `:packages:tenant`, never to the base. The base defines no permission keys of its own; it only evaluates the ones a feature declares (`UserPermissions`, `hasPermissions`), and the server decides.
 
 ## Branding (removable)
 
@@ -73,4 +73,4 @@ Dependency and vulnerability updates are prepared once a week on the maintainer'
 
 ## Sign-in (removable)
 
-Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). It switches itself off when `AppConfig.apiBaseUrl` is empty. Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.
+Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). `AppConfig.accountMode` (build setting `accountMode`) switches it: by default it is required with a backend and off without one. Without a backend it uses `SampleAccounts`, in debug builds only; never put a real password there and never let a release build set `debugBuild`. Another sign-in method replaces `SessionMethod`, `UserRepository` and `SignInContent` from its own package (`data/README.md`). Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.

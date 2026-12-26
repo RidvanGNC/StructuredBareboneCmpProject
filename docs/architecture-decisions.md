@@ -33,15 +33,56 @@ sent only to the configured API root. Details and platform status: `data/README.
 
 The shell (`composeApp/App.kt`) decides what the user sees: the update screen when the server answered 426,
 a loading state while a stored session is checked, the sign-in screen while signed out, otherwise the
-navigation. Sign-in is email and password (`contracts/backend/v1.json`); without a configured API root
-(`AppConfig`) there is no sign-in and the screens show fixture data. A session that ends by itself returns the
-user to sign-in with a message; a sign-out chosen by the user does not show one. The back stack and the state of
-the screens belong to the session and are gone for the next user.
+navigation. Sign-in is email and password (`contracts/backend/v1.json`); whether there is one is described below.
+A session that ends by itself returns the user to sign-in with a message; a sign-out chosen by the user does not show
+one. The back stack and the state of the screens belong to the session and are gone for the next user.
+
+The start waits for the check of a stored session for `AppConfig.sessionCheckWaitMillis` (3 seconds) at most. After
+that the app opens and the check goes on; when the server then refuses the session, the user is signed out with the
+message. Until the server has answered, screens may be empty and permission-controlled parts stay hidden.
+
+A line that says the server cannot be reached is available and off by default: `offlineNotice=true` (or
+`APP_OFFLINE_NOTICE`). It probes the server every 30 seconds, less often while it is unreachable, and only while the app
+is on the screen.
+
+### Data source and accounts
+
+Two separate build settings, the same on Android, desktop and iOS, end up in `AppConfig`:
+
+- `apiBaseUrl` (or `APP_API_BASE_URL`): the backend. Empty means local fixture data.
+- `accountMode` (or `APP_ACCOUNT_MODE`): `none`, `optional` or `required`. Empty means `required` with a backend and
+  `none` without one.
+
+| | `none` | `optional` | `required` |
+| --- | --- | --- | --- |
+| Backend | no sign-in, no token is sent | the app opens without an account | only the sign-in screen until signed in |
+| Local | no sign-in | as above, with sample accounts | as above, with sample accounts |
+
+Sample accounts (`SampleAccounts`) are made up, need no network and live in memory; the sign-in screen lists them with
+their passwords. They exist in debug builds only: a release build without a backend has no accounts, whatever the
+setting says. "Debug" is what the build itself reports: the debuggable flag on Android, a start from Gradle on
+desktop, Xcode's Debug configuration on iOS.
+
+`optional` is the base for guest access and not complete yet: a guest sees the app (`SessionState.GUEST`), but nothing
+offers a guest the sign-in screen, and no page can ask for an account.
+
+### Features
 
 Features are compiled-in `FeatureModule`s in the `:feature` registry. Which of them the user sees is a
 `FeatureVisibilityPolicy`: everything by default, the server's entitlements when `:packages:tenant` is added.
-Visibility only shapes the experience; the backend authorizes every operation. The base has no permission
-keys. Theme and layout: sizes, colors and type styles come from `:theme` tokens, a product sets its colors,
+Visibility only shapes the experience; the backend authorizes every operation.
+
+What the signed-in user may do comes with the profile (`GET /identity/me`): roles and permission keys. The base defines
+no key of its own. A feature declares the keys it needs and the base evaluates them (`UserPermissions`), in addition to
+the visibility policy:
+
+- With accounts, a declared permission is held only when the server named it. Until the profile is loaded, and for a
+  guest, it is not held.
+- Without accounts nobody could hold or lack it, so it hides nothing.
+- The profile is loaded once per session. After a change on the server it follows when the user refreshes the profile
+  page, or when a feature calls `CurrentUser.refresh()`, for example after a 403. No request triggers it by itself.
+
+Theme and layout: sizes, colors and type styles come from `:theme` tokens, a product sets its colors,
 corners and font in `AppBrand` only, and the layout switches between a bottom bar (phones) and a side rail
 (wide windows).
 

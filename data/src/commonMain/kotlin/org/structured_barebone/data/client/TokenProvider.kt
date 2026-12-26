@@ -31,7 +31,7 @@ interface TokenProvider {
     suspend fun clear(sessionId: Long? = null)
 }
 
-/** Keeps tokens in memory only. For tests and short-lived tools; never use it for a real session. */
+/** Keeps tokens in memory only. For sample accounts, tests and short-lived tools; never use it for a real session. */
 class InMemoryTokenProvider(accessToken: String? = null, refreshToken: String? = null) : TokenProvider {
     private var lastSessionId = 0L
     private var current: SessionTokens? = null

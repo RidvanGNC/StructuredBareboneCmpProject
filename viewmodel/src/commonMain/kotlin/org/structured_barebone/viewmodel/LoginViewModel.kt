@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.structured_barebone.data.domain.AuthRepository
+import org.structured_barebone.data.implementation.SampleAccount
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.Result
 
@@ -24,7 +25,11 @@ data class LoginUiState(
     val error: AppError? = null,
 )
 
-class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
+/** @property sampleAccounts the accounts to offer; empty unless the app runs on sample accounts. */
+class LoginViewModel(
+    private val authRepository: AuthRepository,
+    val sampleAccounts: List<SampleAccount> = emptyList(),
+) : ViewModel() {
     private val mutableState = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = mutableState.asStateFlow()
 
@@ -32,6 +37,11 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     fun onPasswordChange(value: String) =
         mutableState.update { it.copy(password = value, passwordMissing = false, error = null) }
+
+    fun useSampleAccount(account: SampleAccount) {
+        onEmailChange(account.profile.email)
+        onPasswordChange(account.password)
+    }
 
     fun submit() {
         val current = mutableState.value
