@@ -21,6 +21,16 @@
 面向 macOS 或 Linux 用户的产品需要先提供自己的安装包和加密的令牌存储，参见
 [data 指南](../../data/README.md)和[桌面指南](../../desktopApp/README.md)。
 
+## 新建产品
+
+```bash
+scripts\setup.cmd new          # Windows：逐项提问，写入新文件夹
+scripts/setup.sh new           # Linux、macOS
+scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
+```
+
+需要 git 和 JDK 17+。同一工具还可安装、移除和新建模块，参见[指南](../../tools/setup/README.md)。
+
 ## 快速开始
 
 ```bash

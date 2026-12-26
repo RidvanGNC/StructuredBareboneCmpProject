@@ -12,6 +12,12 @@ It shares the API contract with this template, not code.
 **iOS is unverified:** the app has not been built or run yet, because that needs a Mac. Details are in the readme
 of your language below.
 
+## Start a product
+
+`scripts\setup.cmd new` (Windows) or `scripts/setup.sh new` asks for the name, id, platforms, backend address, language, account
+mode and modules, and writes the product into a new folder. No name of this template is left in it. See
+[the setup tool](tools/setup/README.md).
+
 ## Read in your language
 
 - [English](docs/readme/en.md)

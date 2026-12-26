@@ -84,8 +84,10 @@ Off by default. It takes `accountMode=optional` and a server that answers `GET {
   back stack, and what was loaded for the guest is loaded again. The start page of the guest stays until the next start.
   A sign-out drops everything and returns to the guest state.
 - **Limits are no errors.** A list that ends at the server's record limit says "sign in to see more".
+<!-- setup:if tenant -->
 - **With `:packages:tenant`** the entitlements apply to guests too. Nobody's entitlements are empty, so features controlled
   by them stay closed until the backend defines guests per tenant.
+<!-- setup:end -->
 
 In code: `GuestAccess` in `data/README.md`, "Guests" in `navigation/README.md`.
 

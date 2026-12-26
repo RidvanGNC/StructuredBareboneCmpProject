@@ -137,9 +137,13 @@ class SampleAccountsTest {
     @Test
     fun every_host_reads_from_its_build_whether_it_is_a_debug_build() {
         val hosts = mapOf(
+            // setup:if android
             "../androidApp/src/main/kotlin/org/structured_barebone/cmp_project/MainActivity.kt" to
                 listOf("val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0", "debugBuild = debuggable,"),
+            // setup:end
+            // setup:if desktop
             "../desktopApp/src/jvmMain/kotlin/org/structured_barebone/desktop/Main.kt" to listOf("config = app.config()"),
+            // setup:end
             "src/iosMain/kotlin/org/structured_barebone/cmp_project/MainViewController.kt" to listOf("debugBuild = Platform.isDebugBinary,"),
         )
         for ((file, expected) in hosts) {

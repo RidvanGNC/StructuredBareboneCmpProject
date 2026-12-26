@@ -30,8 +30,12 @@ dependencyResolutionManagement {
 }
 
 include(":composeApp")
+// setup:if android
 include(":androidApp")
+// setup:end
+// setup:if desktop
 include(":desktopApp")
+// setup:end
 include(":shared")
 include(":navigation")
 include(":viewmodel")
@@ -40,13 +44,14 @@ include(":theme")
 include(":ui")
 include(":feature")
 
-// Optional product capabilities. Apps opt in explicitly; the base template has no tenancy dependency.
+// Optional modules. The app installs them explicitly: scripts/setup.* module add <name>.
 include(":packages:tenant")
 include(":packages:account")
 include(":packages:images")
 
-// Developer tooling (not shipped): local CI and the weekly maintenance (tools/ci/README.md).
+// Developer tooling (not shipped): local CI and the weekly maintenance (tools/ci/README.md), scripts/setup.* (tools/setup/README.md).
 include(":tools:ci")
+include(":tools:setup")
 
 //Screens
 include(":data")
