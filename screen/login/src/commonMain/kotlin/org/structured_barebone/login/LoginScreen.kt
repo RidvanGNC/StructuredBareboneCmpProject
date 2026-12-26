@@ -55,13 +55,13 @@ fun LoginScreen() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // The fields stay enabled while the request runs: a disabled field loses the focus, and with it the keyboard.
         Form(onSubmit = viewModel::submit) {
             AppTextField(
                 value = state.email,
                 onValueChange = viewModel::onEmailChange,
                 label = stringResource(Res.string.login_email),
                 error = fieldErrorText(errors, EMAIL),
-                enabled = !state.submitting,
                 keyboardType = KeyboardType.Email,
                 contentType = ContentType.Username + ContentType.EmailAddress,
             )
@@ -70,7 +70,6 @@ fun LoginScreen() {
                 onValueChange = viewModel::onPasswordChange,
                 label = stringResource(Res.string.login_password),
                 error = fieldErrorText(errors, PASSWORD),
-                enabled = !state.submitting,
                 imeAction = ImeAction.Done,
             )
         }

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.DesktopComposeUiTest
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -40,6 +41,7 @@ import com.russhwolf.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.koin.compose.viewmodel.koinViewModel
@@ -98,8 +100,10 @@ class AppFlowTest {
 
     private inner class FakeAuth : AuthRepository {
         var accepted = "secret"
+        var answerDelay = 0L
         var rejection = AppError(ErrorKind.UNAUTHORIZED, code = "auth.invalid_credentials")
         override suspend fun login(email: String, password: String): Result<Unit> {
+            delay(answerDelay)
             if (password != accepted) return Result.Error(rejection)
             tokens.save("access:$email", "refresh:$email")
             return Result.Success(Unit)
@@ -389,6 +393,21 @@ class AppFlowTest {
         onNodeWithText("Password").performKeyInput { pressKey(Key.Enter) }
 
         waitForText("Operations Workspace")
+    }
+
+    @Test
+    fun after_a_refused_sign_in_the_user_types_on_in_the_same_field() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        auth.answerDelay = 200
+        onNodeWithText("Email").performTextInput("user@example.test")
+        onNodeWithText("Password").performTextInput("wrong")
+
+        onNodeWithText("Password").performKeyInput { pressKey(Key.Enter) }
+
+        waitForText("The email or password is incorrect.")
+        onNodeWithText("Password").assertIsFocused()
     }
 
     @Test

@@ -51,6 +51,8 @@ state.errors.general?.let { FormErrorLine(errorText(it)) }
   `ErrorMapping` in `:data` has to fill it once their JSON form is decided.
 - The hardware Enter key submits from every single-line field; in `MultilineTextField` it starts a new line. Tab always
   moves on. The action key of a software keyboard goes to the next field; the last field gets `ImeAction.Done`.
+- Keep the fields enabled while a request runs and ignore a second submit instead: a disabled field loses the focus, so
+  the user could not type on after a refused request.
 - `NumberTextField` keeps plain text with a point, whatever the language shows; `toDecimalOrNull()` gives the number to send.
 
 Password managers read the `contentType` of a field; `PasswordTextField` has it already (`ContentType.NewPassword`
@@ -74,8 +76,10 @@ single(named("notes")) { MessageTexts(mapOf("notes.archived" to Res.string.notes
 
 The same table serves messages: `messages.post(AppMessage.success("notes.archived", title))`, or
 `AppMessage.success()` for "Saved.". A message holds the code and the arguments, so its text changes with the language.
-Pass numbers, `Money` and `Instant` as they are; they are formatted when the text is drawn. An unknown code shows a
-general text.
+It disappears when the session ends, because it may name data of the user who leaves.
+Pass numbers, `Money` and `Instant` as they are; they are formatted when the text is drawn. A text with a count goes into
+the second map, `MessageTexts(texts, plurals = mapOf("notes.deleted" to Res.plurals.notes_deleted))`, and the count is the
+first argument. An unknown code shows a general text.
 
 ## Shared texts
 

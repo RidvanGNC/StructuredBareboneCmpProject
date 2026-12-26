@@ -6,7 +6,11 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
+import org.structured_barebone.shared.model.CodedText
 import org.structured_barebone.shared.model.ErrorKind
+import org.structured_barebone.shared.model.FormErrors
+import org.structured_barebone.shared.model.TextCodes
+import org.structured_barebone.shared.model.toFormErrors
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +58,18 @@ class ErrorMappingAndInfoTest {
         assertEquals("trace-9", error.traceId)
         assertEquals("Quantity is below the minimum", error.detail)
         assertEquals(listOf("min 1"), error.fieldErrors["quantity"])
+    }
+
+    @Test
+    fun a_refused_request_marks_the_fields_named_in_the_answer() {
+        val body = """{"title":"Validation","status":400,"code":"validation.failed","traceId":"t-1",
+            "errors":{"price":["Text of the server"],"address.postCode":["Text of the server"]}}"""
+
+        val errors = ServerException(400, apiJson.decodeFromString<ProblemDetails>(body)).toAppError()
+            .toFormErrors("name", "price", "address.postCode")
+
+        val invalid = CodedText(TextCodes.FIELD_INVALID)
+        assertEquals(FormErrors(mapOf("price" to invalid, "address.postCode" to invalid)), errors)
     }
 
     @Test

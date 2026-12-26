@@ -19,6 +19,7 @@ import org.structured_barebone.ui.errorText
 import org.structured_barebone.ui.fieldErrorText
 import org.structured_barebone.ui.relativeTime
 import org.structured_barebone.ui.resources.message_reference
+import org.structured_barebone.ui.resources.time_days_ago
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -84,6 +85,21 @@ class MessageTextsTest {
             }
             text
         }
+    }
+
+    @Test
+    fun a_text_with_a_count_uses_the_plural_form_of_its_first_argument() {
+        val feature = MessageTexts(emptyMap(), plurals = mapOf("notes.age" to UiRes.plurals.time_days_ago))
+        fun age(days: Int): @Composable () -> String = {
+            var text: String? = null
+            CompositionLocalProvider(LocalMessageTexts provides BaseMessageTexts + feature) {
+                text = fieldErrorText(FormErrors(mapOf("title" to CodedText("notes.age", days))), "title")
+            }
+            text.orEmpty()
+        }
+
+        assertTexts("1 day ago", "1 gün önce", age(1))
+        assertTexts("1,200 days ago", "1.200 gün önce", age(1200))
     }
 
     @Test

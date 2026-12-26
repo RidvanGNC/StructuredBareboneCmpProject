@@ -2,6 +2,7 @@ package org.structured_barebone.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -19,9 +20,14 @@ import kotlin.time.Instant
  * Localized texts by code: error codes of the backend ([AppError.code]), codes of refused fields and the codes of
  * [CodedText] messages. A feature adds a table for its own codes in its Koin module, under a name of its own:
  * `single(named("notes")) { MessageTexts(mapOf("notes.archived" to Res.string.notes_archived)) }`.
+ *
+ * @property plurals texts with a count, for a [CodedText] whose first argument is that whole number.
  */
-class MessageTexts(internal val byCode: Map<String, StringResource>) {
-    operator fun plus(other: MessageTexts) = MessageTexts(byCode + other.byCode)
+class MessageTexts(
+    internal val byCode: Map<String, StringResource>,
+    internal val plurals: Map<String, PluralStringResource> = emptyMap(),
+) {
+    operator fun plus(other: MessageTexts) = MessageTexts(byCode + other.byCode, plurals + other.plurals)
 }
 
 /** The texts of the base. The error codes here are those whose kind alone would mislead the user. */
@@ -62,9 +68,16 @@ fun fieldErrorText(errors: FormErrors, field: String): String? =
 /** The text for [text], or [fallback] when no table knows its code. */
 @Composable
 internal fun codedText(text: CodedText, fallback: StringResource): String {
-    val resource = LocalMessageTexts.current.byCode[text.code] ?: return stringResource(fallback)
+    val texts = LocalMessageTexts.current
     val formatter = rememberValueFormatter()
-    return stringResource(resource, *text.args.map { formatter.argument(it) }.toTypedArray())
+    val args = text.args.map { formatter.argument(it) }.toTypedArray()
+    val single = texts.byCode[text.code]
+    val plural = texts.plurals[text.code]
+    return when {
+        single != null -> stringResource(single, *args)
+        plural != null -> pluralStringResource(plural, (text.args.firstOrNull() as? Number)?.toInt() ?: 0, *args)
+        else -> stringResource(fallback)
+    }
 }
 
 private fun ValueFormatter.argument(value: Any): String = when (value) {

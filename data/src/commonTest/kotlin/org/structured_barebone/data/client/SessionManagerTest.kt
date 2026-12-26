@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.model.UserProfile
+import org.structured_barebone.shared.model.AppMessage
 import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.shared.model.Result
 import kotlin.test.AfterTest
@@ -93,6 +94,18 @@ class SessionManagerTest {
 
         assertEquals(listOf("ended"), events)
         assertNotNull(messages.current.value)
+    }
+
+    @Test
+    fun a_message_of_one_user_is_gone_when_the_session_ends() = runTest {
+        val tokens = InMemoryTokenProvider("access", "refresh")
+        val manager = manager(tokens)
+        manager.start()
+        messages.post(AppMessage.success("notes.archived", "Title only this user may see"))
+
+        manager.signOut()
+
+        assertNull(messages.current.value)
     }
 
     @Test

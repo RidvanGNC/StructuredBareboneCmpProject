@@ -126,7 +126,11 @@ fun NumberTextField(
         value,
         onValueChange = { typed -> decimalInput(typed, maxFractionDigits, allowNegative)?.let(onValueChange) },
         label, modifier, error, enabled,
-        keyboardType = if (maxFractionDigits > 0) KeyboardType.Decimal else KeyboardType.Number,
+        keyboardType = when {
+            allowNegative -> KeyboardType.Ascii // The number pads of iOS have no minus sign.
+            maxFractionDigits > 0 -> KeyboardType.Decimal
+            else -> KeyboardType.Number
+        },
         imeAction, contentType = null,
         visualTransformation = {
             TransformedText(AnnotatedString(it.text.replace('.', separator)), OffsetMapping.Identity)

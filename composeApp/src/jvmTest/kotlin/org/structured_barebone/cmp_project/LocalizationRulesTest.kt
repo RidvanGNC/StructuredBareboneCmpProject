@@ -4,6 +4,7 @@ import org.structured_barebone.shared.model.AppLanguage
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -125,6 +126,14 @@ class LocalizationRulesTest {
         assertTrue(unnamed.isEmpty(), "Register MessageTexts with its own named(...) qualifier: $unnamed")
     }
 
+    @Test
+    fun an_unnamed_message_text_table_is_noticed() {
+        listOf("single { MessageTexts(texts) }", "single<MessageTexts> { notesTexts }", "factory { MessageTexts(texts) }")
+            .forEach { assertTrue(UNNAMED_TEXT_TABLE.containsMatchIn(it), it) }
+        listOf("""single(named("notes")) { MessageTexts(texts) }""", """single<MessageTexts>(named("notes")) { notesTexts }""", "single { AppMessages() }")
+            .forEach { assertFalse(UNNAMED_TEXT_TABLE.containsMatchIn(it), it) }
+    }
+
     /** The resource files next to [default] by language, itself included. */
     private fun languagesOf(default: File): List<Pair<String, File>> =
         listOf(DEFAULT_LANGUAGE to default) + default.parentFile.parentFile.listFiles().orEmpty()
@@ -175,7 +184,7 @@ class LocalizationRulesTest {
     private companion object {
         const val DEFAULT_LANGUAGE = "en"
         val IGNORED_DIRECTORIES = setOf("build", ".gradle", ".git", ".kotlin")
-        val UNNAMED_TEXT_TABLE = Regex("""\b(?:single|factory)(?:\s*<\s*MessageTexts\s*>)?\s*\{\s*MessageTexts\(""")
+        val UNNAMED_TEXT_TABLE = Regex("""\b(?:single|factory)\s*(?:<\s*MessageTexts\s*>\s*\{|\{\s*MessageTexts\()""")
 
         /** The plural categories each language uses for whole numbers and decimals (CLDR "Language Plural Rules"). */
         val PLURAL_FORMS = mapOf("en" to setOf("one", "other"), "tr" to setOf("one", "other"))
