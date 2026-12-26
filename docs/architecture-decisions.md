@@ -35,7 +35,8 @@ The shell (`composeApp/App.kt`) decides what the user sees: the update screen wh
 a loading state while a stored session is checked, the sign-in screen while signed out, otherwise the
 navigation. Sign-in is email and password (`contracts/backend/v1.json`); without a configured API root
 (`AppConfig`) there is no sign-in and the screens show fixture data. A session that ends by itself returns the
-user to sign-in with a message; a sign-out chosen by the user does not show one.
+user to sign-in with a message; a sign-out chosen by the user does not show one. The back stack and the state of
+the screens belong to the session and are gone for the next user.
 
 Features are compiled-in `FeatureModule`s in the `:feature` registry. Which of them the user sees is a
 `FeatureVisibilityPolicy`: everything by default, the server's entitlements when `:packages:tenant` is added.

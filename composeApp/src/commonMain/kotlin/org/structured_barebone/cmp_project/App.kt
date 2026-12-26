@@ -9,11 +9,15 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -47,31 +51,40 @@ import org.structured_barebone.viewmodel.SessionViewModel
 fun App(featureDestinations: List<FeatureDestination> = emptyList()) {
     val languageViewModel: LanguageViewModel = koinViewModel()
     val appearanceViewModel: AppearanceViewModel = koinViewModel()
+    val sessionViewModel: SessionViewModel = koinViewModel()
     val language by languageViewModel.language.collectAsStateWithLifecycle()
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
-    // Kept outside the language key so the user stays on the same screen when the language changes.
-    val navController = rememberNavController()
+    val session by sessionViewModel.session.collectAsStateWithLifecycle()
 
-    // Resources read the process locale while a composition is built: set it first, then rebuild everything
-    // below when the language changes so no screen keeps text in the previous language.
+    // Resources read the process locale while a composition is built: set it before anything below is built.
     remember(language) { applyAppLocale(language) }
-    key(language) {
-        AppTheme(mode = themeMode) {
-            AppContent(navController, featureDestinations)
+
+    // Everything the user opened belongs to the session: the back stack, the view models and the saved state go when
+    // the scope changes. The signed-out state is a scope too, so the sign-in form starts empty after a sign-out.
+    key(session.scopeId) {
+        // Outside the language rebuild, so the user stays on the same screen when the language changes.
+        val screens = rememberViewModelStoreOwner()
+        val navController = rememberNavController()
+        CompositionLocalProvider(LocalViewModelStoreOwner provides screens) {
+            RebuildOnLanguageChange(language) {
+                AppTheme(mode = themeMode) {
+                    AppContent(session.state, navController, featureDestinations, onSignOut = sessionViewModel::signOut)
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun AppContent(
-    navController: androidx.navigation.NavHostController,
+    session: SessionState,
+    navController: NavHostController,
     featureDestinations: List<FeatureDestination>,
+    onSignOut: () -> Unit,
 ) {
-    val sessionViewModel: SessionViewModel = koinViewModel()
     val registry: FeatureRegistry = koinInject()
     val updateGate: UpdateGate = koinInject()
     val messages: AppMessages = koinInject()
-    val session by sessionViewModel.session.collectAsStateWithLifecycle()
     val updateRequired by updateGate.required.collectAsStateWithLifecycle()
     val message by messages.current.collectAsStateWithLifecycle()
 
@@ -88,13 +101,13 @@ private fun AppContent(
                     message = stringResource(Res.string.update_required_message),
                     actionLabel = null,
                 )
-                session.state == SessionState.CHECKING -> LoadingIndicator()
-                session.state == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
+                session == SessionState.CHECKING -> LoadingIndicator()
+                session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
                 else -> SetupNavGraph(
                     navController = navController,
                     featureRegistry = registry,
                     featureDestinations = featureDestinations,
-                    onSignOut = sessionViewModel::signOut,
+                    onSignOut = onSignOut,
                 )
             }
         }
