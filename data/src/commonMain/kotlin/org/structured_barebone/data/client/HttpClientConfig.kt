@@ -3,11 +3,8 @@ package org.structured_barebone.data.client
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.network.sockets.ConnectTimeoutException
-import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpRequestRetry
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -15,12 +12,12 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.header
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
@@ -36,6 +33,12 @@ internal val apiJson = Json {
 
 /** Only these methods are repeated after a transient failure; a repeated POST could duplicate its effect. */
 private val idempotentMethods = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Options, HttpMethod.Put, HttpMethod.Delete)
+
+/**
+ * A request that names a version ([ifMatch]) is not repeated either: when only the answer was lost, the repetition
+ * would report a conflict with the user's own change.
+ */
+private fun mayRepeat(method: HttpMethod, version: String?): Boolean = method in idempotentMethods && version == null
 
 /** JSON, timeouts and the client version header. Also used by the plain client that performs the token refresh. */
 fun HttpClientConfig<*>.installBasePlugins(options: HttpClientOptions) {
@@ -63,12 +66,11 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
 
     install(HttpRequestRetry) {
         maxRetries = options.maxRetries
-        retryIf { request, response -> request.method in idempotentMethods && response.status.value in 502..504 }
+        retryIf { request, response ->
+            mayRepeat(request.method, request.headers[HttpHeaders.IfMatch]) && response.status.value in 502..504
+        }
         retryOnExceptionIf { request, cause ->
-            request.method in idempotentMethods && (
-                cause is IOException || cause is SocketTimeoutException ||
-                    cause is ConnectTimeoutException || cause is HttpRequestTimeoutException
-                )
+            mayRepeat(request.method, request.headers[HttpHeaders.IfMatch]) && cause.isNetworkFailure()
         }
         exponentialDelay(base = 2.0, baseDelayMs = options.retryBaseDelayMillis, maxDelayMs = HttpDefaults.RETRY_MAX_DELAY_MS, randomizationMs = options.retryJitterMillis)
     }
@@ -77,7 +79,7 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
         validateResponse { response ->
             if (!response.status.isSuccess()) {
                 if (response.status.value == STATUS_UPGRADE_REQUIRED) options.updateGate?.markRequired()
-                throw ServerException(response.status.value, parseProblem(response.bodyAsText()))
+                throw response.toServerException()
             }
         }
         // Wrapped until here so that the retry above does not repeat the refresh.
@@ -105,6 +107,9 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
         }
     }
 }
+
+internal suspend fun HttpResponse.toServerException() =
+    ServerException(status.value, parseProblem(bodyAsText()), parseRetryAfter(headers[HttpHeaders.RetryAfter]))
 
 /** Returns the problem document, or null when the body is empty or is not a problem document. */
 internal fun parseProblem(body: String): ProblemDetails? {

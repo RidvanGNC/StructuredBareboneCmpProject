@@ -22,6 +22,47 @@ single-flight refresh, and a validator that turns failed responses into
   session is written in `contracts/README.md`.
 - A 426 response opens the `UpdateGate`; the host decides how to present it.
 
+## Records with a version
+
+The backend refuses a change of a versioned record that does not name the version the user has seen. The version is
+the `ETag` of the answer; it goes back unchanged, quotes included, as `If-Match`:
+
+```kotlin
+suspend fun load(id: String): Result<Versioned<Item>> = safeCall { httpClient.get(config.url("/catalog/items/$id")).versioned() }
+
+suspend fun update(id: String, change: ItemChange, seen: RecordVersion): Result<Versioned<Item>> = safeCall {
+    httpClient.put(config.url("/catalog/items/$id")) {
+        ifMatch(seen)
+        contentType(ContentType.Application.Json)
+        setBody(change)
+    }.versioned()
+}
+```
+
+- 412, and the 409 `persistence.concurrency_conflict`, become `ErrorKind.VERSION_CONFLICT`. Show
+  `VersionConflictCard` (`:ui`), whose button loads the record again. 428 means that the app forgot `ifMatch`; it is a
+  defect of the app and stays `UNEXPECTED`.
+- A request with `If-Match` is never repeated after a lost answer, because the repetition would report a conflict with
+  the user's own change. If the user saves again after a lost answer, that conflict can appear; loading the current
+  record then shows the change. After a 401 the request is repeated once with the new token: the server did not carry it out.
+- `CatalogItemRepository` in `src/jvmTest` is the complete example, checked against the contract copy.
+
+## Creating a record once
+
+`IdempotentCreation` lets the user press "create" again after a lost answer. A view model keeps one per form:
+
+```kotlin
+private val creation = IdempotentCreation()
+
+fun submit() = viewModelScope.launch { val result = creation.run(form) { key -> repository.create(form, key) } }
+```
+
+The repository sends the key with `idempotencyKey(key)`. The key stays the same until a definite answer (success or a
+refusal such as 400, 409 or 422), also after a timeout, a network failure, 401, 429 and 5xx; other content gets a new key.
+While the server still works on an earlier attempt (`request.idempotency_in_progress`) the call waits as `Retry-After`
+asks, 30 seconds in total. The first argument has to be everything the request sends, as a value with `equals`. The key
+lives in the view model only, and the server remembers it for 24 hours by default.
+
 ## Log
 
 `AppLog` is the one log of the app. It is silent by default: `AppLog.debug` prints to the console (the Android host sets
@@ -82,7 +123,8 @@ factory<SignOutStep>(named("push-token")) { UnregisterPushStep(get()) }
 ## Errors
 
 Repositories extend `BaseRepository` and wrap calls in `safeCall`. Failures become
-`Result.Error(AppError)`: a kind, the server `code`, the `traceId` and field errors, never text.
+`Result.Error(AppError)`: a kind, the server `code`, the `traceId`, field errors and the waiting time the server asks
+for (`retryAfterSeconds`, from `Retry-After`), never text. An unknown host name counts as "server unreachable".
 The presentation layer maps them to localized text. `AppError.detail` is technical text for logs and a
 "copy details" action only. Cancellation is never an error.
 

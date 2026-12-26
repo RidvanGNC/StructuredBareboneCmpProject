@@ -22,6 +22,17 @@ request fields (`request.malformed`), so requests carry exactly the fields of th
 for every endpoint a new repository calls. `displayName` is the one known gap: the client shows it when it
 arrives, the backend does not send it yet.
 
+## Trying a running backend
+
+`RunningBackendTest` creates, changes and deletes a catalog item on a real backend. It is skipped unless the
+environment names a server and a test account with the permissions `catalog.items.read` and `catalog.items.write`.
+Use a development or test system, and pass the password through the environment only:
+
+```bash
+export APP_TEST_API_BASE_URL=http://localhost:5080 APP_TEST_EMAIL=... APP_TEST_PASSWORD=...
+./gradlew :data:jvmTest --tests '*RunningBackendTest' --rerun
+```
+
 ## Error envelope
 
 Failed responses carry a problem document (`application/problem+json`, RFC 9457) with the extension
@@ -39,7 +50,12 @@ send `9999.0.0`.
 
 Clients repeat only idempotent requests (GET, HEAD, OPTIONS, PUT, DELETE) after a gateway error
 (502 to 504) or a network failure, at most twice with exponential back-off. POST is never repeated
-automatically; an operation that must be repeatable needs an idempotency key defined in its contract.
+automatically, and neither is a request with `If-Match`: when only the answer was lost, the repetition would be refused
+for the client's own change.
+
+PUT and DELETE of a versioned record need `If-Match` with the `ETag` of the last answer, one strong tag with its quotes
+(`"3"`); 412 means that the record has changed since. A POST that declares `Idempotency-Key` gets one key (a UUID) per
+creation the user wants, the same one until a definite answer. `data/README.md` describes the client side of both.
 
 ## Sessions
 

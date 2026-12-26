@@ -1,11 +1,6 @@
 package org.structured_barebone.data.implementation
 
-import io.ktor.client.network.sockets.ConnectTimeoutException
-import io.ktor.client.network.sockets.SocketTimeoutException
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
-import kotlinx.io.IOException
-import kotlinx.serialization.SerializationException
 import org.structured_barebone.data.client.AppLog
 import org.structured_barebone.data.client.toAppError
 import org.structured_barebone.data.model.ServerException
@@ -24,28 +19,18 @@ abstract class BaseRepository {
         } catch (e: CancellationException) {
             // Leaving a screen cancels the request; that is not an error and must keep propagating.
             throw e
-        } catch (e: ServerException) {
-            AppLog.d("Request failed: ${e.message}")
-            Result.Error(e.toAppError())
-        } catch (e: ConnectTimeoutException) {
-            AppLog.d("Request failed: ${e::class.simpleName}")
-            Result.Error(AppError(ErrorKind.NETWORK_UNREACHABLE))
-        } catch (e: SocketTimeoutException) {
-            AppLog.d("Request failed: ${e::class.simpleName}")
-            Result.Error(AppError(ErrorKind.TIMEOUT))
-        } catch (e: HttpRequestTimeoutException) {
-            AppLog.d("Request failed: ${e::class.simpleName}")
-            Result.Error(AppError(ErrorKind.TIMEOUT))
-        } catch (e: IOException) {
-            AppLog.d("Request failed: ${e::class.simpleName}")
-            Result.Error(AppError(ErrorKind.NETWORK_UNREACHABLE))
-        } catch (e: SerializationException) {
-            AppLog.d("Response could not be read: ${e::class.simpleName}")
-            Result.Error(AppError(ErrorKind.UNEXPECTED, detail = e::class.simpleName))
         } catch (e: Exception) {
-            // The exception text is technical and must not reach the user.
-            AppLog.d("Unexpected failure: ${e::class.simpleName}")
-            Result.Error(AppError(ErrorKind.UNEXPECTED, detail = e::class.simpleName))
+            Result.Error(e.toLoggedError())
         }
+    }
+}
+
+/** Expected failures are the user's business and only of interest while debugging; the others need a look. */
+@PublishedApi
+internal fun Exception.toLoggedError(): AppError = toAppError().also { error ->
+    when (error.kind) {
+        ErrorKind.UNEXPECTED -> AppLog.e("Request failed", this)
+        ErrorKind.SERVER -> AppLog.w("Request failed", this)
+        else -> AppLog.d("Request failed: ${if (this is ServerException) message else this::class.simpleName}")
     }
 }

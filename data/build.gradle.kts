@@ -43,6 +43,9 @@ kotlin {
             implementation(libs.ktor.client.mock)
             implementation(libs.multiplatform.settings.test)
         }
+        // Tests with real sockets: the same files run with the engine of the desktop and with the one of Android.
+        jvmTest { kotlin.srcDir("src/engineTest/kotlin") }
+        named("androidHostTest") { kotlin.srcDir("src/engineTest/kotlin") }
     }
 }
 

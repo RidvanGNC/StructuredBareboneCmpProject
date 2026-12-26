@@ -18,6 +18,7 @@ Reusable Compose components that use the `theme` tokens and contain no business 
   `org.structured_barebone.ui.resources.Res.drawable.ic_*`. Add icons here, not in a screen module.
 - Input: `AppTextField`, `PasswordTextField`; dialogs: `ConfirmDialog`, `TypeToConfirmDialog`.
 - Messages: `MessageBanner` renders an `AppMessage` (info, warning, error) with its localized text.
+  `VersionConflictCard` explains `ErrorKind.VERSION_CONFLICT` and offers to load the current record.
 
 `ScreenBody` keeps its content clear of the keyboard, the system bars and display cutouts. A screen with its own
 scrolling list wraps the list in `SafeArea` instead.
@@ -36,7 +37,7 @@ when it can be built and tested.
 |---|---|
 | `ScreenHeader`, `SectionHeader` | marked as headings |
 | `ChoiceRow` | one radio button with its selected state; the group needs `Modifier.selectableGroup()` |
-| `MessageBanner`, `StateMessage` | announced when they appear (live region); an error banner interrupts |
+| `MessageBanner`, `StateMessage`, `VersionConflictCard` | announced when they appear (live region); an error banner interrupts |
 
 Compose passes this to TalkBack on Android, VoiceOver on iOS, and through Java Accessibility to VoiceOver on
 macOS and to NVDA or JAWS on Windows (only with the Java Access Bridge). Linux screen readers are not supported

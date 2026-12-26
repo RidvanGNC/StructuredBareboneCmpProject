@@ -6,12 +6,18 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.request.HttpResponseData
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -252,6 +258,59 @@ class HttpClientTest {
         assertFailsWith<ServerException> { createHttpClient(engine, options()).post("$baseUrl/items") }
 
         assertEquals(1, calls)
+    }
+
+    @Test
+    fun a_host_name_that_cannot_be_resolved_is_tried_again_like_any_network_failure() = realTime {
+        var calls = 0
+        val engine = MockEngine {
+            calls++
+            if (calls < 3) throw UnresolvedAddressException() else json("{}")
+        }
+        createHttpClient(engine, options()).get("$baseUrl/items")
+
+        assertEquals(3, calls)
+    }
+
+    @Test
+    fun a_versioned_request_whose_answer_is_lost_goes_out_once() = realTime {
+        val losses = listOf<MockRequestHandleScope.() -> HttpResponseData>(
+            { throw IOException("connection reset") },
+            { throw HttpRequestTimeoutException("url", 1) },
+            { respond("", HttpStatusCode.GatewayTimeout) },
+        )
+        for (lose in losses) {
+            val calls = mutableListOf<HttpMethod>()
+            val engine = MockEngine { request ->
+                calls += request.method
+                lose()
+            }
+            val client = createHttpClient(engine, options())
+            assertFails { client.put("$baseUrl/items/1") { header(HttpHeaders.IfMatch, "\"3\"") } }
+            assertFails { client.delete("$baseUrl/items/1") { header(HttpHeaders.IfMatch, "\"3\"") } }
+
+            assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), calls)
+        }
+    }
+
+    @Test
+    fun a_versioned_request_refused_for_its_token_is_repeated_with_the_same_version() = realTime {
+        val provider = InMemoryTokenProvider("old-access", "refresh-1")
+        val versions = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            if (request.url.toString() == refreshUrl) {
+                json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
+            } else {
+                versions += request.headers[HttpHeaders.IfMatch]
+                // The second answer is lost: from then on the server may have done it.
+                if (request.headers[HttpHeaders.Authorization] == "Bearer new-access") throw IOException("connection reset")
+                respond("", HttpStatusCode.Unauthorized, unauthorized)
+            }
+        }
+        val client = createHttpClient(engine, options(provider))
+        assertFailsWith<IOException> { client.put("$baseUrl/items/1") { header(HttpHeaders.IfMatch, "\"3\"") } }
+
+        assertEquals(listOf<String?>("\"3\"", "\"3\""), versions)
     }
 
     @Test
