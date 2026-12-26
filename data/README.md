@@ -21,7 +21,22 @@ single-flight refresh, and a validator that turns failed responses into
   so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
   session is written in `contracts/README.md`.
 - A 426 response opens the `UpdateGate`; the host decides how to present it.
-- Logging is off unless `AppLog.debug` and `enableNetworkLogging` are on; `Authorization` is masked.
+
+## Log
+
+`AppLog` is the one log of the app. It is silent by default: `AppLog.debug` prints to the console (the Android host sets
+it for debuggable builds), and `AppLog.sink` receives every entry, in release builds too. To send errors to a report
+service, set the sink in the host before `initKoin`, or once for every platform as the first line of `initKoin` (`:di`):
+
+```kotlin
+AppLog.sink = LogSink { level, message, cause -> if (level != AppLog.Level.DEBUG) reports.send(message, cause) }
+```
+
+Failing hooks, sign-out steps, token refreshes and secure storage arrive as `WARNING`, unexpected failures of a
+request as `ERROR`. Before an entry leaves `AppLog`, credentials, tokens, cookies, e-mail addresses and all query values
+of a URL are masked, in the causes too; a cause with a secret arrives as `RedactedException` with the masked stack trace.
+The rules know shapes, not meanings: never log response bodies or personal data. Requests are logged only when
+`enableNetworkLogging` is on (`:di` ties it to `AppLog.debug`).
 
 ## Secure storage
 

@@ -27,6 +27,6 @@ suspend fun runIsolated(name: String, timeoutMillis: Long? = null, block: suspen
         withTimeout(timeoutMillis?.milliseconds ?: Duration.INFINITE) { block() }
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        AppLog.d("$name failed: ${e::class.simpleName}")
+        AppLog.w("$name failed", e)
     }
 }

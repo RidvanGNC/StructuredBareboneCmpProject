@@ -106,7 +106,7 @@ class TokenStorage(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AppLog.d("$what failed: ${e::class.simpleName}")
+            AppLog.w("$what failed", e)
         }
     }
 

@@ -41,8 +41,8 @@ its `ios` job included; a product without iOS sets the repository variable `IOS_
 | `SHA256SUMS.txt` | the three files above |
 | `mapping-<version>.txt` | R8 mapping, needed to read release crash reports |
 
-Network logging is off in release builds: it follows `AppLog.debug`, which Android sets only for a
-debuggable app.
+Release builds log nothing: `AppLog.debug` is on only in a debuggable Android app, and `AppLog.sink` is empty until a
+product adds one, for example for error reports (`data/README.md`).
 
 ## Brand file
 

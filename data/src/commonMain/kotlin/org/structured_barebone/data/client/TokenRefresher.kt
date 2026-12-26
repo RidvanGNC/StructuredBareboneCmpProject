@@ -85,7 +85,7 @@ internal class TokenRefresher(
         Result.success(block())
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        AppLog.d("Token refresh failed: ${e::class.simpleName}")
+        AppLog.w("Token refresh failed", e)
         Result.failure(e)
     }
 }
