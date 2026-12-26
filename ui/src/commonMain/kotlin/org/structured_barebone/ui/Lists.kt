@@ -46,7 +46,6 @@ import org.structured_barebone.shared.model.PagedListState
 import org.structured_barebone.shared.model.PagedPhase
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.IconSize
-import org.structured_barebone.theme.ListLayout
 import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.resources.Res
 import org.structured_barebone.ui.resources.action_retry
@@ -118,8 +117,8 @@ fun <T> PagedLazyGrid(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    columns: GridCells = GridCells.Adaptive(ListLayout.gridMinCellWidth),
-    maxWidth: Dp = ListLayout.gridMaxWidth,
+    columns: GridCells = GridCells.Adaptive(AppLayout.gridMinCellWidth),
+    maxWidth: Dp = AppLayout.wideContentMaxWidth,
     contentPadding: PaddingValues = PaddingValues(Spacing.lg),
     spacing: Dp = Spacing.md,
     scrollState: LazyGridState = rememberLazyGridState(),

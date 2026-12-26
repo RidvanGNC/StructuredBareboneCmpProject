@@ -47,7 +47,7 @@ class DesktopStorageTest {
         a.storage.settings["language"] = "tr"
 
         val b = Started(brandB)
-        assertFalse(b.tokens.isLoggedIn.value)
+        assertFalse(b.tokens.isLoggedIn)
         assertNull(b.tokens.accessToken())
         assertNull(b.storage.settings.getStringOrNull("language"))
 
@@ -55,7 +55,7 @@ class DesktopStorageTest {
         assertEquals("access-a", Started(brandA).tokens.accessToken())
         b.tokens.clear()
         assertEquals("access-a", Started(brandA).tokens.accessToken())
-        assertTrue(Started(brandA).tokens.isLoggedIn.value)
+        assertTrue(Started(brandA).tokens.isLoggedIn)
     }
 
     @Test
@@ -64,7 +64,7 @@ class DesktopStorageTest {
 
         repeat(2) {
             val started = Started(template)
-            assertTrue(started.tokens.isLoggedIn.value)
+            assertTrue(started.tokens.isLoggedIn)
             assertEquals("old-access", started.tokens.accessToken())
             assertEquals("tr", started.storage.settings.getStringOrNull("language"))
         }
@@ -75,7 +75,7 @@ class DesktopStorageTest {
         oldInstallation()
 
         val brand = Started(brandA)
-        assertFalse(brand.tokens.isLoggedIn.value)
+        assertFalse(brand.tokens.isLoggedIn)
         assertNull(brand.tokens.accessToken())
         assertNull(brand.storage.settings.getStringOrNull("language"))
 
@@ -89,7 +89,7 @@ class DesktopStorageTest {
 
         val second = Started(DesktopIdentity("org.example.other", adoptsLegacyData = true))
 
-        assertFalse(second.tokens.isLoggedIn.value)
+        assertFalse(second.tokens.isLoggedIn)
         assertNull(second.tokens.accessToken())
         assertFalse(File(root, "StructuredBarebone").exists())
         assertFalse(preferences.nodeExists("org/structured_barebone/app"))
@@ -102,7 +102,7 @@ class DesktopStorageTest {
 
         val restarted = Started(template)
 
-        assertFalse(restarted.tokens.isLoggedIn.value)
+        assertFalse(restarted.tokens.isLoggedIn)
         assertNull(restarted.tokens.accessToken())
     }
 
@@ -110,7 +110,7 @@ class DesktopStorageTest {
     fun the_app_starts_signed_out_when_the_old_preferences_cannot_be_read() {
         preferences.unreadable = true
 
-        assertFalse(Started(template).tokens.isLoggedIn.value)
+        assertFalse(Started(template).tokens.isLoggedIn)
     }
 
     @Test

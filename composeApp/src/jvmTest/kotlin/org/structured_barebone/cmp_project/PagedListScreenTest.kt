@@ -273,7 +273,10 @@ class PagedListScreenTest {
         runDesktopComposeUiTest(width = 100, height = 100) {
             mainClock.autoAdvance = false
             setContent {
-                CompositionLocalProvider(LocalReduceMotion provides reduceMotion) { AppTheme { SkeletonBlock(Modifier.testTag("s")) { Text("x") } } }
+                // Inside the theme, which provides the setting of the computer that runs the test.
+                AppTheme {
+                    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) { SkeletonBlock(Modifier.testTag("s")) { Text("x") } }
+                }
             }
             fun frame(): IntArray {
                 mainClock.advanceTimeBy(400)

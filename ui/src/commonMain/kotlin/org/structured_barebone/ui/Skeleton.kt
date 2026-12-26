@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import org.structured_barebone.theme.AppLayout
+import org.structured_barebone.theme.LocalExtendedColors
 import org.structured_barebone.theme.LocalReduceMotion
 import org.structured_barebone.theme.Spacing
 
@@ -40,7 +41,7 @@ fun SkeletonBlock(
     Box(
         modifier
             .graphicsLayer { this.alpha = alpha }
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = BLOCK_ALPHA), shape),
+            .background(LocalExtendedColors.current.skeleton, shape),
     ) { content() }
 }
 
@@ -88,7 +89,5 @@ private const val BLANK = " "
 private const val TITLE_WIDTH = 0.6f
 private const val SUBTITLE_WIDTH = 0.4f
 
-/** Translucent, so a block is visible on the page as well as on a card. */
-private const val BLOCK_ALPHA = 0.14f
 private const val PULSE_ALPHA = 0.4f
 private const val PULSE_MILLIS = 900
