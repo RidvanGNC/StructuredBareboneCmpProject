@@ -35,7 +35,7 @@ import org.structured_barebone.ui.SectionHeader
 import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.StateMessage
 import org.structured_barebone.ui.labelResource
-import org.structured_barebone.ui.messageResource
+import org.structured_barebone.ui.errorText
 import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.language_title
 import org.structured_barebone.ui.resources.message_reference
@@ -68,7 +68,7 @@ fun TemplateScreen(onOpenRecord: (id: Int) -> Unit, sections: @Composable () -> 
             is TemplateViewModel.UiState.Error -> StateMessage(
                 title = stringResource(Res.string.workspace_unavailable),
                 message = listOfNotNull(
-                    stringResource(current.error.kind.messageResource()),
+                    errorText(current.error),
                     current.error.traceId?.let { stringResource(UiRes.string.message_reference, it) },
                 ).joinToString("\n"),
                 onAction = viewModel::refresh,

@@ -3,6 +3,8 @@ package org.structured_barebone.cmp_project
 import org.structured_barebone.shared.model.AppLanguage
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -79,6 +81,95 @@ class LocalizationRulesTest {
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
+    @Test
+    fun plurals_have_every_form_their_language_needs() {
+        val defaults = stringFiles().filter { it.parentFile.name == "values" }
+        assertTrue(defaults.any { plurals(it.readText()).isNotEmpty() }, "No plurals found; the scan is broken")
+
+        val problems = defaults.flatMap { default ->
+            languagesOf(default).flatMap { (language, file) ->
+                pluralProblems(language, default.readText(), file.readText()).map { "${relative(file)}: $it" }
+            }
+        }
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
+    @Test
+    fun a_missing_plural_form_is_noticed() {
+        val reference = resource("days", "one" to $$"%1$d day", "other" to $$"%1$d days")
+        val complete = resource("days", "one" to $$"%1$d gün", "other" to $$"%1$d gün")
+
+        assertEquals(emptyList(), pluralProblems("tr", reference, complete))
+        assertEquals(
+            listOf("days needs the forms [one, other] but has [other]"),
+            pluralProblems("tr", reference, resource("days", "other" to $$"%1$d gün")),
+        )
+        assertEquals(listOf("lacks plurals: [days]"), pluralProblems("tr", reference, "<resources></resources>"))
+        assertEquals(listOf("unknown plurals: [days]"), pluralProblems("tr", "<resources></resources>", complete))
+        assertEquals(
+            listOf("days has other placeholders than the default"),
+            pluralProblems("tr", reference, resource("days", "one" to $$"%1$d gün", "other" to "gün")),
+        )
+        assertEquals(
+            listOf("the plural forms of \"xx\" are not listed in PLURAL_FORMS"),
+            pluralProblems("xx", reference, reference),
+        )
+    }
+
+    /** Koin silently replaces a definition of the same type and name, so an unnamed table would hide another one. */
+    @Test
+    fun every_message_text_table_of_a_feature_has_a_name() {
+        val unnamed = allFiles
+            .filter { it.extension == "kt" && Regex("""/src/[a-zA-Z]*Main/""").containsMatchIn(it.invariantSeparatorsPath) }
+            .filter { UNNAMED_TEXT_TABLE.containsMatchIn(it.code()) }
+            .map { relative(it) }
+        assertTrue(unnamed.isEmpty(), "Register MessageTexts with its own named(...) qualifier: $unnamed")
+    }
+
+    @Test
+    fun an_unnamed_message_text_table_is_noticed() {
+        listOf("single { MessageTexts(texts) }", "single<MessageTexts> { notesTexts }", "factory { MessageTexts(texts) }")
+            .forEach { assertTrue(UNNAMED_TEXT_TABLE.containsMatchIn(it), it) }
+        listOf("""single(named("notes")) { MessageTexts(texts) }""", """single<MessageTexts>(named("notes")) { notesTexts }""", "single { AppMessages() }")
+            .forEach { assertFalse(UNNAMED_TEXT_TABLE.containsMatchIn(it), it) }
+    }
+
+    /** The resource files next to [default] by language, itself included. */
+    private fun languagesOf(default: File): List<Pair<String, File>> =
+        listOf(DEFAULT_LANGUAGE to default) + default.parentFile.parentFile.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("values-") }
+            .map { it.name.removePrefix("values-") to File(it, "strings.xml") }
+            .filter { (_, file) -> file.isFile }
+
+    private fun pluralProblems(language: String, reference: String, translation: String): List<String> {
+        val needed = PLURAL_FORMS[language] ?: return listOf("the plural forms of \"$language\" are not listed in PLURAL_FORMS")
+        val expected = plurals(reference)
+        val actual = plurals(translation)
+        return buildList {
+            (expected.keys - actual.keys).let { if (it.isNotEmpty()) add("lacks plurals: $it") }
+            (actual.keys - expected.keys).let { if (it.isNotEmpty()) add("unknown plurals: $it") }
+            expected.keys.intersect(actual.keys).forEach { name ->
+                val forms = actual.getValue(name)
+                if (forms.keys != needed) add("$name needs the forms $needed but has ${forms.keys}")
+                val placeholders = expected.getValue(name)["other"]?.let(::placeholders)
+                if (forms["other"]?.let(::placeholders) != placeholders) add("$name has other placeholders than the default")
+            }
+        }
+    }
+
+    /** Plural name to its texts by quantity. */
+    private fun plurals(resources: String): Map<String, Map<String, String>> =
+        Regex("""<plurals name="([^"]+)">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL).findAll(resources).associate { plural ->
+            plural.groupValues[1] to Regex("""<item quantity="([^"]+)">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
+                .findAll(plural.groupValues[2]).associate { it.groupValues[1] to it.groupValues[2] }
+        }
+
+    private fun resource(name: String, vararg forms: Pair<String, String>) = forms.joinToString(
+        separator = "",
+        prefix = "<resources><plurals name=\"$name\">",
+        postfix = "</plurals></resources>",
+    ) { (quantity, text) -> "<item quantity=\"$quantity\">$text</item>" }
+
     private fun stringFiles(): List<File> = allFiles.filter {
         it.name == "strings.xml" && it.invariantSeparatorsPath.contains("/composeResources/")
     }
@@ -93,6 +184,10 @@ class LocalizationRulesTest {
     private companion object {
         const val DEFAULT_LANGUAGE = "en"
         val IGNORED_DIRECTORIES = setOf("build", ".gradle", ".git", ".kotlin")
+        val UNNAMED_TEXT_TABLE = Regex("""\b(?:single|factory)\s*(?:<\s*MessageTexts\s*>\s*\{|\{\s*MessageTexts\()""")
+
+        /** The plural categories each language uses for whole numbers and decimals (CLDR "Language Plural Rules"). */
+        val PLURAL_FORMS = mapOf("en" to setOf("one", "other"), "tr" to setOf("one", "other"))
 
         /** Text passed to composables or accessibility properties as a string literal. */
         val LITERAL_TEXT_PATTERNS = listOf(

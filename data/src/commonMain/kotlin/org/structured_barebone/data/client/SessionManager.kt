@@ -90,6 +90,8 @@ class SessionManager(
         var signedIn: Job? = null
         tokens.sessionId.collect { id ->
             current?.let { ended ->
+                // It may name data of the user who is leaving.
+                messages.dismiss()
                 openSession.value = null
                 if (id == null && ended != signedOutByUser) {
                     messages.post(AppMessage(MessageSeverity.INFO, AppError(ErrorKind.UNAUTHORIZED)))

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.PlatformWindowInsetsProviderNode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -138,6 +139,8 @@ class ScreenLayoutTest {
                     onNodeWithContentDescription("Back").assertDoesNotExist()
                 } else {
                     onNodeWithText("Entry 30").assertDoesNotExist()
+                    // The name of the button is a resource, which is loaded after the first frame.
+                    waitUntil { onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty() }
                     onNodeWithContentDescription("Back").performClick()
                     onNodeWithText("Detail").assertDoesNotExist()
                 }

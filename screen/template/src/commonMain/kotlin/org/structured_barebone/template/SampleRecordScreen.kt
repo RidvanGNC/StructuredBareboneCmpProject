@@ -17,7 +17,7 @@ import org.structured_barebone.ui.ScreenBody
 import org.structured_barebone.ui.ScreenHeader
 import org.structured_barebone.ui.SectionCard
 import org.structured_barebone.ui.StateMessage
-import org.structured_barebone.ui.messageResource
+import org.structured_barebone.ui.errorText
 import org.structured_barebone.viewmodel.SampleRecordViewModel
 
 /** The example of a sub page: it was opened from the list, takes a parameter and has a way back. */
@@ -31,7 +31,7 @@ fun SampleRecordScreen(id: Int, onBack: () -> Unit) {
         when (val current = state) {
             SampleRecordViewModel.UiState.Loading -> LoadingIndicator()
             is SampleRecordViewModel.UiState.Error -> StateMessage(
-                title = stringResource(current.error.kind.messageResource()),
+                title = errorText(current.error),
                 onAction = viewModel::refresh,
             )
             is SampleRecordViewModel.UiState.Success -> ScreenBody {

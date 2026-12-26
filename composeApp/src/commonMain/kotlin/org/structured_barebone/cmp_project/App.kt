@@ -63,7 +63,9 @@ fun App() {
         CompositionLocalProvider(LocalViewModelStoreOwner provides screens) {
             RebuildOnLanguageChange(language) {
                 AppTheme(mode = themeMode) {
-                    AppContent(session.state, navController)
+                    ProvideMessageTexts {
+                        AppContent(session.state, navController)
+                    }
                 }
             }
         }

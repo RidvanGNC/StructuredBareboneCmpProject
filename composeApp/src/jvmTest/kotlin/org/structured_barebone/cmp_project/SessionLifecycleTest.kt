@@ -90,9 +90,10 @@ class SessionLifecycleTest {
 
     private fun signIn() = runBlocking { tokens.save("access", "refresh") }
 
-    private fun DesktopComposeUiTest.signOut() {
+    /** Signs out and waits for the hooks of all [features] installed features. */
+    private fun DesktopComposeUiTest.signOut(features: Int = 1) {
         runOnIdle { KoinPlatform.getKoin().get<SessionManager>().signOut() }
-        waitUntil(timeoutMillis = 5_000) { events.any { it.endsWith("session-ended") } }
+        waitUntil(timeoutMillis = 5_000) { events.count { it.endsWith("session-ended") } == features }
         waitForIdle()
     }
 
@@ -147,7 +148,7 @@ class SessionLifecycleTest {
         waitForIdle()
         events.clear()
 
-        signOut()
+        signOut(features = 2)
 
         assertEquals(
             listOf("early-step", "late-step", "server:logout", "late:session-ended", "early:session-ended"),

@@ -26,7 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import org.koin.core.context.startKoin
+
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.structured_barebone.data.client.AppConfig
@@ -34,7 +34,7 @@ import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.createHttpClient
-import org.structured_barebone.di.commonModule
+import org.structured_barebone.navigation.AppFeatures
 import java.io.File
 import java.util.Locale
 import javax.imageio.ImageIO
@@ -67,8 +67,7 @@ class UpdateRequiredTest {
 
     /** Shows the app, whose server answers every request with 426, and signs in. */
     private fun DesktopComposeUiTest.useOldVersion(updateUrl: String?, open: (String) -> Unit = { opened += it }) {
-        startKoin {
-            modules(commonModule(AppConfig("https://api.test", updateUrl = updateUrl)))
+        startApp(AppConfig("https://api.test", updateUrl = updateUrl), AppFeatures(baseFeature)) {
             modules(
                 module {
                     single<Settings> { MapSettings() }

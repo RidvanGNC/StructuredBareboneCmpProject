@@ -22,6 +22,8 @@ single-flight refresh, and a validator that turns failed responses into
   session is written in `contracts/README.md`.
 - A 426 response opens the `UpdateGate`; the app shell shows the update screen, whose button opens
   `AppConfig.updateUrl`.
+- The backend sends amounts as JSON numbers. A DTO reads and writes them with `DecimalNumberSerializer`, which keeps every
+  digit, and a repository makes `Money` of them.
 
 ## Records with a version
 
@@ -79,6 +81,7 @@ request as `ERROR`. Before an entry leaves `AppLog`, credentials, tokens, cookie
 of a URL are masked, in the causes too; a cause with a secret arrives as `RedactedException` with the masked stack trace.
 The rules know shapes, not meanings: never log response bodies or personal data. Requests are logged only when
 `enableNetworkLogging` is on (`:di` ties it to `AppLog.debug`).
+
 
 ## Secure storage
 
