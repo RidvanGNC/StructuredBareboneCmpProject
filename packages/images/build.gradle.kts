@@ -20,6 +20,7 @@ kotlin {
             implementation(libs.coil.compose.core)
             implementation(libs.coil.network.core)
             implementation(libs.koin.compose)
+            implementation(libs.kotlinx.coroutines.core)
             implementation(libs.ktor.client.core)
             // Part of the type of imagesFeature.
             api(project(":navigation"))

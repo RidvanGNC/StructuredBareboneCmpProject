@@ -9,12 +9,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import javax.imageio.ImageIO
 
-/** @property missingBytes the answer promises that many bytes more than it sends, as when the connection breaks. */
+/**
+ * @property missingBytes the answer promises that many bytes more than it sends, as when the connection breaks.
+ * @property midway runs when the first half of the body has been sent.
+ */
 class Answer(
     val status: Int = 200,
     val body: ByteArray = ByteArray(0),
     val headers: Map<String, String> = emptyMap(),
     val missingBytes: Int = 0,
+    val midway: () -> Unit = {},
 )
 
 class ReceivedRequest(val path: String, val query: String?, val headers: Map<String, List<String>>) {
@@ -34,7 +38,15 @@ class ImageServer(var answer: (ReceivedRequest) -> Answer) : AutoCloseable {
             answer.headers.forEach { (name, value) -> exchange.responseHeaders[name] = value }
             exchange.sendResponseHeaders(answer.status, if (answer.body.isEmpty()) -1 else answer.body.size + answer.missingBytes.toLong())
             // Closing an answer that is too short makes the server drop the connection.
-            runCatching { exchange.responseBody.use { it.write(answer.body) } }
+            runCatching {
+                exchange.responseBody.use {
+                    val half = answer.body.size / 2
+                    it.write(answer.body, 0, half)
+                    it.flush()
+                    answer.midway()
+                    it.write(answer.body, half, answer.body.size - half)
+                }
+            }
         }
         start()
     }
@@ -54,3 +66,13 @@ fun png(color: Color, width: Int = 40, height: Int = 20): ByteArray {
 }
 
 fun image(color: Color, width: Int = 40, height: Int = 20) = Answer(body = png(color, width, height), headers = mapOf("Content-Type" to "image/png"))
+
+/** A photo whose EXIF data says that it has to be turned by 90 degrees, as phones write it. */
+fun turnedJpeg(width: Int, height: Int): ByteArray {
+    val jpeg = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", it) }.toByteArray()
+    val orientation = byteArrayOf(0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0)
+    val tiff = "MM".encodeToByteArray() + byteArrayOf(0, 42, 0, 0, 0, 8, 0, 1) + orientation + ByteArray(4)
+    val exif = "Exif".encodeToByteArray() + ByteArray(2) + tiff
+    val start = byteArrayOf(0xFF.toByte(), 0xD8.toByte())
+    return start + byteArrayOf(0xFF.toByte(), 0xE1.toByte(), 0, (exif.size + 2).toByte()) + exif + jpeg.drop(2)
+}

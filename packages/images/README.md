@@ -62,16 +62,19 @@ RemoteImage(
 The query of an address may be a signature, or it may say which image is meant (`?id=5`). The package cannot tell, so it
 neither stores such an address nor leaves the query out. Always give a `key` for signed addresses. The key has to change
 with the content (file id, plus a version if a file can be replaced) and must not be secret. An address with a secret in
-its path needs a key too.
+its path needs a key too. A tenant switch does not empty the cache: if ids repeat between tenants, put the tenant into
+the key.
 
 A cached image is shown without asking the server again. The `Cache-Control: no-store` of an answer keeps it off the
-device; other cache headers are not read.
+device; other cache headers are not read. A stored answer that turns out to be no image is deleted again, so the next
+try asks the server.
 
 A connection that breaks off during a download shows the error state; nothing is loaded again by itself.
 
 When the server refuses an address with 403, `renew` is asked for a new one, once per attempt. It runs on a background
 thread. If the new address is refused too, the error state appears. A list that was loaded again and brings a new
-address for the same key does not load a shown image again, but it gives a failed one another try.
+address for the same key does not load a shown image again, but it gives a failed one another try, also when the old
+address is refused only afterwards.
 
 ## Which server learns what
 

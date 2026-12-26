@@ -64,8 +64,9 @@ fun RemoteImage(
     val content = address?.let { it.key ?: it.url }
     var attempt by remember(content) { mutableIntStateOf(0) }
     var failed by remember(content, attempt) { mutableStateOf(false) }
-    // The data was loaded again and brought a new address for the image that could not be shown.
-    LaunchedEffect(address?.url) { if (failed) attempt++ }
+    // The data was loaded again and brought a new address, before or after the old one failed.
+    val tried = remember(content, attempt) { address?.url }
+    LaunchedEffect(address?.url, failed) { if (failed && address?.url != tried) attempt++ }
 
     val unavailable = address == null || failed
     val unavailableText = stringResource(Res.string.image_unavailable)

@@ -155,7 +155,7 @@ class RemoteImageTest {
             ScreenBody {
                 RemoteImage(ImageAddress(storage.url + "/good"), "Good", Modifier.fillMaxWidth(), aspectRatio = 2f)
                 Text("Between")
-                RemoteImage(ImageAddress(storage.url + "/bad"), "Bad", Modifier.size(IconSize.avatar))
+                RemoteImage(ImageAddress(storage.url + "/bad"), "Bad", Modifier.fillMaxWidth(), aspectRatio = 4f)
                 RemoteImage(null, "None", Modifier.size(IconSize.avatar))
                 Text("Below")
             }
@@ -222,7 +222,7 @@ class RemoteImageTest {
         answer = image(Color.BLUE)
         assertIs<SuccessResult>(load(address))
 
-        images.clear()
+        runBlocking { images.clear() }
         answer = Answer(body = png(Color.BLUE), missingBytes = 100)
         assertIs<ErrorResult>(load(address), "a download that broke off")
         answer = image(Color.BLUE)
@@ -235,6 +235,18 @@ class RemoteImageTest {
             assertIs<SuccessResult>(load(private))
         }
         assertEquals(2, storage.requests.count { it.path == "/private" })
+    }
+
+    @Test
+    fun an_answer_that_is_no_image_does_not_hide_the_image_for_good() {
+        var answer = Answer(body = "<html>Sign in to this network</html>".encodeToByteArray(), headers = mapOf("Content-Type" to "text/html"))
+        storage.answer = { answer }
+        val address = ImageAddress(storage.url + "/file", key = "file-1")
+
+        assertIs<ErrorResult>(load(address))
+        answer = image(Color.BLUE)
+
+        assertIs<SuccessResult>(load(address))
     }
 
     @Test
@@ -277,6 +289,24 @@ class RemoteImageTest {
     }
 
     @Test
+    fun a_download_that_is_running_when_the_session_ends_leaves_nothing_behind() {
+        fun stored(part: String) = caches.walkTopDown().any { it.isFile && part in it.name }
+        var wasBeingStored = false
+        val endSession = {
+            val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (!stored(".1.tmp") && System.nanoTime() < end) Thread.sleep(5)
+            wasBeingStored = stored(".1.tmp")
+            runBlocking { tokens.clear(); images.clear() }
+        }
+        // The loader asks once more when its file is taken away.
+        backend.answer = { Answer(body = png(Color.RED), midway = { if (tokens.isLoggedIn) endSession() }) }
+        load(ImageAddress(backend.url + "/late", key = "late"))
+
+        assertTrue(wasBeingStored)
+        assertFalse(stored(".1"), "an image was stored")
+    }
+
+    @Test
     fun two_products_and_two_windows_do_not_share_a_folder() {
         open("com.example.second").use { second ->
             load(ImageAddress(storage.url + "/file", key = "file-1"))
@@ -298,6 +328,27 @@ class RemoteImageTest {
         val result = assertIs<SuccessResult>(load(ImageAddress(storage.url + "/large"), size = 100))
 
         assertTrue(result.image.width <= 200 && result.image.height <= 100, "${result.image.width} x ${result.image.height}")
+    }
+
+    @Test
+    fun a_small_version_in_memory_does_not_stand_in_for_a_large_one() {
+        storage.answer = { image(Color.BLUE, width = 2_000, height = 2_000) }
+        val address = ImageAddress(storage.url + "/file?sig=1", key = "file-1")
+
+        load(address, size = 40)
+        val large = assertIs<SuccessResult>(load(address, size = 1_000))
+
+        assertEquals(1_000, large.image.width)
+        assertEquals(1, storage.requests.size)
+    }
+
+    @Test
+    fun a_photo_taken_with_a_turned_camera_is_upright() {
+        storage.answer = { Answer(body = turnedJpeg(width = 40, height = 20)) }
+
+        val result = assertIs<SuccessResult>(load(ImageAddress(storage.url + "/photo")))
+
+        assertEquals(20 to 40, result.image.width to result.image.height)
     }
 
     @Test
@@ -351,6 +402,27 @@ class RemoteImageTest {
 
         assertEquals(1, storage.requests.count { it.path == "/good" })
         assertEquals(2, storage.requests.count { it.path == "/bad" })
+    }
+
+    @Test
+    fun a_new_signature_that_arrives_while_the_old_one_is_being_refused_is_tried() = runDesktopComposeUiTest {
+        val release = CountDownLatch(1)
+        storage.answer = {
+            if (it.query == "sig=2") image(Color.BLUE)
+            else {
+                release.await(10, TimeUnit.SECONDS)
+                Answer(status = 403)
+            }
+        }
+        var signature by mutableStateOf(1)
+        show { RemoteImage(ImageAddress(storage.url + "/a?sig=$signature", "a"), "Photo", Modifier.size(IconSize.avatar)) }
+        waitUntil(timeoutMillis = 10_000) { storage.requests.size == 1 }
+
+        signature = 2
+        waitForIdle()
+        release.countDown()
+
+        waitForColor("Photo", Color.BLUE)
     }
 
     @Test

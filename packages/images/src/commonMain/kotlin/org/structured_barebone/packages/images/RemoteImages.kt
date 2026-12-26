@@ -3,15 +3,20 @@ package org.structured_barebone.packages.images
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
+import coil3.intercept.Interceptor
 import coil3.memory.MemoryCache
 import coil3.network.ConcurrentRequestStrategy
 import coil3.network.ConnectivityChecker
 import coil3.network.NetworkFetcher
 import coil3.request.CachePolicy
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.TokenProvider
 
@@ -42,6 +47,7 @@ internal class RemoteImages(
                 },
             )
             platformDecoders.forEach { add(it) }
+            add(Interceptor { chain -> chain.proceed().also { if (it is ErrorResult) forget(it.request) } })
         }
         .memoryCache(::memoryCache)
         .diskCache(diskCache)
@@ -59,9 +65,15 @@ internal class RemoteImages(
     }
 
     /** Deletes every image from memory and from the device. */
-    fun clear() {
+    suspend fun clear() {
         loader.memoryCache?.clear()
-        diskCache?.clear()
+        withContext(Dispatchers.IO) { diskCache?.clear() }
+    }
+
+    /** What was stored may be no image, for example the sign-in page of a hotel network; the next try asks the server. */
+    private suspend fun forget(request: ImageRequest) {
+        val name = request.diskCacheKey ?: return
+        withContext(Dispatchers.IO) { diskCache?.remove(name) }
     }
 
     override fun close() {
