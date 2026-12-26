@@ -1,6 +1,8 @@
 rootProject.name = "StructuredBareboneCmpProject"
 
 pluginManagement {
+    // Shared module settings (the kmp-library plugin).
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {

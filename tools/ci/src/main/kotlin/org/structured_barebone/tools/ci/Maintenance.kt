@@ -20,7 +20,7 @@ import java.util.concurrent.CompletionException
  *
  * Everything happens in a temporary git worktree of `origin/main`, so the user's folder and uncommitted work are never touched.
  * Claude is called only when something does not work out by itself: red CI, a build that no longer resolves, or a remaining
- * vulnerability in shipped or npm dependencies.
+ * vulnerability in shipped dependencies.
  */
 class Maintenance private constructor(private val options: Options) {
     private data class Options(
@@ -71,8 +71,8 @@ class Maintenance private constructor(private val options: Options) {
         private const val SKILL = "cmp-maintenance"
         private const val CLAUDE_ROUNDS = 2
 
-        /** Files Claude may edit; everything else in the commit must be exactly what the tool itself wrote. */
-        private val EDITABLE = setOf(CATALOG, PACKAGE_JSON, PACKAGE_LOCK)
+        /** The only file Claude may edit; everything else in the commit must be exactly what the tool itself wrote. */
+        private const val EDITABLE = CATALOG
 
         fun parse(args: List<String>): Maintenance? {
             var options = Options(args.firstOrNull() ?: "run")
@@ -153,7 +153,7 @@ class Maintenance private constructor(private val options: Options) {
 
     /** Checks the tools and opens the worktree; returns the problem, or null when ready. */
     private fun prepare(): String? {
-        val tools = listOf(listOf("git", "--version"), listOf("act", "--version"), listOf(npm, "--version")) +
+        val tools = listOf(listOf("git", "--version"), listOf("act", "--version")) +
             if (options.useClaude) listOf(listOf("claude", "auth", "status")) else emptyList()
         for (command in tools) {
             val result = capture(root, *command.toTypedArray())
@@ -204,7 +204,7 @@ class Maintenance private constructor(private val options: Options) {
                 val open = after.count { it.scope.actionable }
                 throw Stop(Outcome.RED, if (open == 0) "every update was reverted, nothing to send" else "$open known vulnerabilities need your decision")
             }
-            val foreign = changed.filter { it !in EDITABLE && written[it] != blob(it) }
+            val foreign = changed.filter { it != EDITABLE && written[it] != blob(it) }
             if (foreign.isNotEmpty()) throw Stop(Outcome.RED, "files outside the update were changed: ${foreign.joinToString()}")
             val sha = commit()
             step("CI jobs (act)")
@@ -216,21 +216,10 @@ class Maintenance private constructor(private val options: Options) {
         }
     }
 
-    /** Lock file, wrapper files and the vulnerability list after the version changes; returns what does not work, if anything. */
+    /** Wrapper files and the vulnerability list after the version changes; returns what does not work, if anything. */
     private fun refresh(): String? {
-        val changed = changedFiles()
-        val npmVulnerable = before.any { it.scope == Scope.NPM || it.scope == Scope.NPM_DEV }
-        if (changed.isEmpty() && !npmVulnerable) return null
-        step("Lock file and Gradle wrapper")
-        val webApp = File(worktree, "webApp")
-        val flags = listOf("--package-lock-only", "--ignore-scripts", "--no-fund")
-        if (PACKAGE_JSON in changed && stream(webApp, listOf(npm, "install", "--no-audit") + flags, File(inputs, "2-npm.log"), environment) != 0) {
-            return "npm cannot resolve the new versions (2-npm.log)"
-        }
-        if (PACKAGE_JSON in changed || npmVulnerable) {
-            // Compatible fixes for transitive packages only (no --force). It exits 1 when findings remain; the scan below reports those.
-            stream(webApp, listOf(npm, "audit", "fix") + flags, File(inputs, "2-npm-audit-fix.log"), environment)
-        }
+        if (changedFiles().isEmpty()) return null
+        step("Gradle wrapper and the resolved build")
         scan.candidates.firstOrNull { it.kind == Kind.WRAPPER && it.decision == Decision.APPLY }?.let {
             val command = listOf(gradlew(worktree), "wrapper", "--gradle-version", it.target!!, "--no-daemon", "--no-configuration-cache", "-q")
             if (stream(worktree, command, File(inputs, "2-wrapper.log"), environment) != 0) return "the build does not start with Gradle ${it.target} (2-wrapper.log)"
@@ -267,7 +256,7 @@ class Maintenance private constructor(private val options: Options) {
         val state = when {
             broken != null -> "The updates are written but the build does not resolve: $broken."
             ciRed -> "The CI jobs are RED for the current state. Summary: $INPUTS/ci/summary.txt, logs: $INPUTS/ci/act-<job>.log."
-            else -> "The updates are written; vulnerabilities with a known fix remain in shipped or npm dependencies."
+            else -> "The updates are written; vulnerabilities with a known fix remain in shipped dependencies."
         }
         val prompt = """
             Weekly maintenance ($date), round $round. The working directory is a temporary git worktree made for this job (base ${baseSha.take(8)}).
@@ -283,8 +272,7 @@ class Maintenance private constructor(private val options: Options) {
             "Read", "Grep", "Glob", "Skill($SKILL)", "WebFetch(domain:github.com)", "WebFetch(domain:developer.android.com)",
             "WebFetch(domain:kotlinlang.org)", "WebFetch(domain:docs.gradle.org)",
             "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git checkout -- *)", "Bash(git restore *)",
-            "Bash(./gradlew *)", "Bash(npm --prefix webApp ci --ignore-scripts*)", "Bash(npm --prefix webApp run build*)", "Bash(npm --prefix webApp audit*)",
-            "Bash(npm --prefix webApp ls*)", "Bash(npm --prefix webApp install --package-lock-only --ignore-scripts*)",
+            "Bash(./gradlew *)",
         )
         val deny = listOf(
             "Bash(git push*)", "Bash(git commit*)", "Bash(git config*)", "Bash(git remote*)", "Bash(gh *)", "Bash(curl *)", "Bash(wget *)",

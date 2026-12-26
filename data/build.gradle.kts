@@ -1,24 +1,19 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidKotlinMultiplatformLibrary)
+    id("kmp-library")
     alias(libs.plugins.kotlinx.serialization)
 }
 
 kotlin {
-    jvm {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-    }
-
     android {
         namespace = "org.structured_barebone.data"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        withHostTest { }
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    listOf(iosArm64(), iosSimulatorArm64())
+
+    // The keychain refuses a program without entitlements. A simulator reads them from this section of the test binary.
+    iosSimulatorArm64().binaries.getTest(NativeBuildType.DEBUG).linkerOpts(
+        "-sectcreate", "__TEXT", "__entitlements", file("src/iosTest/keychain-test.entitlements").path,
+    )
 
     sourceSets {
         androidMain.dependencies {

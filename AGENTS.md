@@ -24,35 +24,36 @@ authorization proof.
 Ask:
 
 1. Is the package installed for every release, entitlement-controlled, or experimental?
-2. Which KMP and React implementations are required?
+2. Which clients need it: this one, the separate web base, or both?
 3. What API contract, roles, audit events, and removal/migration path are required?
 
 Register only compiled local code. Do not introduce remote code loading.
 
 ### Web work
 
-Ask whether the user needs routing, server-state caching, forms, a UI system, or authentication
-before adding libraries. Check maintainers, licenses, transitive dependencies, advisories, lockfile,
-`npm audit`, and `npm audit --omit=dev` before accepting a dependency change.
+This repository has no web client and no web target. The web client is the separate React base
+(`BaseReactFrontendProject`); do that work there and share only the API contract.
 
 ### KMP work
 
 Ask which targets are required and whether the feature needs native UI or shared Compose UI. Keep
 platform-specific implementations behind source-set boundaries and verify every locally available
-target.
+target. iOS sources can be type-checked without a Mac:
+`gradlew compileTestKotlinIosSimulatorArm64`; linking and running them needs one (the `ios` CI job).
 
 ## Working rules
 
-- Prefer API contracts over shared KMP/React implementation code.
+- Prefer API contracts over implementation code shared with the web base.
 - Keep optional packages out of base-app dependencies until the host opts in.
 - Keep demo data visibly labelled as fixture data.
 - Update the nearest README/decision guide when a new choice or integration point is introduced.
-- Never add secrets to client code, `VITE_*` values, fixtures, or documentation.
+- Never add secrets to client code, fixtures, or documentation.
 - Write all identifiers (variables, functions, classes, files) in English.
 - Use stable releases only (no alpha, beta or RC); verify new dependency sets by building and running every target available locally.
-- Android application code lives in `:androidApp`; Kotlin Multiplatform modules use `com.android.kotlin.multiplatform.library` (see `androidApp/README.md`).
+- Android application code lives in `:androidApp`; Kotlin Multiplatform modules apply `id("kmp-library")` (`build-logic`), which holds the targets, the Java and Android SDK levels and the Android host tests for all of them. A module build file adds only its namespace and dependencies.
+- Tests of a new module run in CI without a change to `ci.yml`: test tasks are named there without a module (`BuildRulesTest`).
 - Run the tasks listed in `.github/workflows/ci.yml` before committing; the rule tests in `composeApp` check route, ViewModel and repository registration.
-- Never hard-code user-visible text: use Compose Resources on KMP and `webApp/src/i18n` on the web; see the localization section of `docs/architecture-decisions.md` to add a language.
+- Never hard-code user-visible text: use Compose Resources; see the localization section of `docs/architecture-decisions.md` to add a language.
 - Sizes, colors and type styles come from `:theme` tokens only; raw `dp`/`sp`, `Color(0x...)`, `fontSize`, `FontWeight` and `RoundedCornerShape` are allowed in `:theme` alone (`StyleRulesTest`, no exception list).
 - Feature modules are compiled-in `FeatureModule`s in the `:feature` registry; entitlement filtering belongs to `:packages:tenant`, never to the base. Never add permission keys to the single-tenant base.
 
@@ -67,7 +68,7 @@ Dependency and vulnerability updates are prepared once a week on the maintainer'
 - `scripts/maintenance.cmd send` pushes to `main`: **only the user runs it**, never an agent.
 - The policy lives in `UpdatePolicy.kt` (tested). Do not loosen it, a test or a rule to turn a red run green; the breaking update is reverted and reported.
 - It checks this repository, never a customer installation.
-- To remove it, follow the last section of `tools/ci/README.md`. A product that prefers pull requests on GitHub adds a `.github/dependabot.yml` for `gradle`, `github-actions` and `npm` (`/webApp`) instead.
+- To remove it, follow the last section of `tools/ci/README.md`. A product that prefers pull requests on GitHub adds a `.github/dependabot.yml` for `gradle` and `github-actions` instead.
 
 ## Sign-in (removable)
 

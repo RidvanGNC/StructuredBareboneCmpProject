@@ -45,8 +45,8 @@ class MaintenanceFilesTest {
 
     @Test
     fun theReportSeparatesAppliedRevertedAndClosed() {
-        fun candidate(name: String, decision: Decision) = Candidate(Kind.NPM, name, "1.0.0", "1.1.0", decision, "x|`y`", false)
-        fun finding(name: String) = Finding(Scope.NPM, PackageVersion("npm", name, "1.0.0"), "GHSA-$name", "HIGH", "1.1.0")
+        fun candidate(name: String, decision: Decision) = Candidate(Kind.GRADLE, name, "1.0.0", "1.1.0", decision, "x|`y`", false)
+        fun finding(name: String) = Finding(Scope.SHIPPED, PackageVersion("Maven", name, "1.0.0"), "GHSA-$name", "HIGH", "1.1.0")
         val applied = candidate("applied", Decision.APPLY)
         val text = MaintenanceReport.render(
             ReportData(
@@ -66,9 +66,9 @@ class MaintenanceFilesTest {
             """{"affected":[{"package":{"name":"a"},"ranges":[{"events":[{"introduced":"0"},{"fixed":"1.2.5"}]},{"events":[{"introduced":"2.0.0"},{"fixed":"2.0.3"}]}]},
                {"package":{"name":"b"},"ranges":[{"events":[{"fixed":"1.0.1"}]}]}]}""",
         ).jsonObject
-        assertEquals("1.2.5", Osv.fixedIn(detail, PackageVersion("npm", "a", "1.0.0")))
-        assertEquals("2.0.3", Osv.fixedIn(detail, PackageVersion("npm", "a", "2.0.1")))
-        assertNull(Osv.fixedIn(detail, PackageVersion("npm", "a", "3.0.0")))
+        assertEquals("1.2.5", Osv.fixedIn(detail, PackageVersion("Maven", "a", "1.0.0")))
+        assertEquals("2.0.3", Osv.fixedIn(detail, PackageVersion("Maven", "a", "2.0.1")))
+        assertNull(Osv.fixedIn(detail, PackageVersion("Maven", "a", "3.0.0")))
     }
 
     @Test

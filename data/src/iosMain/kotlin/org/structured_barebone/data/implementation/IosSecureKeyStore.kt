@@ -35,7 +35,7 @@ import platform.posix.memcpy
  * Keychain-backed store: a generic password item per key, readable only on this device while it is unlocked
  * and never moved to a backup or another device.
  *
- * Unverified: iOS targets cannot be built or run on the development machine used for this template.
+ * Unverified: it compiles, but its simulator test (the `ios` CI job) has not passed yet.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosSecureKeyStore(private val service: String = DEFAULT_SERVICE) : SecureKeyStore {

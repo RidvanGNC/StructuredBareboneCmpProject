@@ -4,7 +4,7 @@
 reused through `:composeApp`; desktop-specific behavior belongs in JVM source sets.
 
 Before enabling an optional feature package, confirm that it supports JVM and that its backend/auth
-integration works on desktop. Do not duplicate React implementation code here.
+integration works on desktop.
 
 Configuration: `-PapiBaseUrl=https://...` or `APP_API_BASE_URL` passes the API root to the app as the
 `app.apiBaseUrl` system property (also for `:desktopApp:run`); without it the app runs on fixture data and
@@ -12,6 +12,9 @@ shows no sign-in. The optional `desktopPackageName` brand value names the instal
 "Branding" in `AGENTS.md`).
 
 ## Release build (MSI)
+
+Windows is the only packaged desktop target. On macOS and Linux the app is meant for development only (from
+Gradle, not exercised), and its token file is not encrypted (`data/README.md`).
 
 `gradlew.bat :desktopApp:packageReleaseMsi` builds a per-user installer (no install directory page, Start
 menu and desktop shortcuts). It needs WiX 3 on the machine (present on GitHub's Windows runners) and

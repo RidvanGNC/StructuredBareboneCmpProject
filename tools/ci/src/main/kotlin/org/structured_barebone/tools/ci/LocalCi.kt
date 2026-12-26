@@ -4,6 +4,26 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 
+/** A job of the workflow. Only jobs for [LOCAL_RUNNER] can run here: act has no container for a Mac. */
+data class WorkflowJob(val id: String, val runsOn: String) {
+    val isLocal get() = runsOn == LOCAL_RUNNER
+
+    companion object {
+        const val LOCAL_RUNNER = "ubuntu-latest"
+
+        /** Top-level jobs of a workflow file (two-space keys under `jobs:`) with their `runs-on` label. */
+        fun read(workflow: String): List<WorkflowJob> {
+            val jobs = mutableListOf<WorkflowJob>()
+            for (line in workflow.lines().dropWhile { it.trimEnd() != "jobs:" }.drop(1)) {
+                if (line.isNotBlank() && !line.startsWith(" ") && !line.startsWith("#")) break
+                Regex("^ {2}([A-Za-z0-9_-]+):\\s*$").find(line)?.let { jobs += WorkflowJob(it.groupValues[1], "") }
+                Regex("^ {4}runs-on:\\s*(\\S+)").find(line)?.let { jobs[jobs.lastIndex] = jobs.last().copy(runsOn = it.groupValues[1]) }
+            }
+            return jobs
+        }
+    }
+}
+
 /**
  * Runs `.github/workflows/ci.yml` locally with act (Docker) instead of GitHub Actions and, with `--status`, writes the result
  * as one commit status (tools/ci/README.md).
@@ -11,6 +31,7 @@ import java.time.Instant
  * The commit is tested in a fresh checkout under `build/ci-local/<sha8>/src` (line endings exactly as stored, so `gradlew` keeps
  * LF on Windows). The Android SDK comes from a Docker volume: the licenses accepted on this machine are copied into it once and
  * the Android Gradle plugin downloads the Linux packages it needs into the same volume.
+ * Jobs for another runner than Linux (iOS) are not run; the summary and the commit status name them.
  * A job counts as green only when act exits 0 and its log says "Job succeeded" without any "Job failed".
  */
 class LocalCi private constructor(
@@ -67,7 +88,7 @@ class LocalCi private constructor(
                 i++
             }
             if (pr != null && ref != null) return usage("--pr and --ref cannot be combined")
-            if (status != null && jobs.isNotEmpty()) return usage("--status needs a full run (no --job): the gate is every ci.yml job")
+            if (status != null && jobs.isNotEmpty()) return usage("--status needs a full run (no --job): the gate is every ci.yml job that runs here")
             return LocalCi(pr, ref, jobs, status, keep)
         }
 
@@ -89,11 +110,13 @@ class LocalCi private constructor(
             if (result.code != 0) return fail("'${command.first()}' does not work (Docker running? act installed? gh signed in?): ${result.output.take(300)}")
         }
 
-        val allJobs = workflowJobs()
-        if (allJobs.isEmpty()) return fail("no job found in $WORKFLOW")
-        val unknown = jobs.filter { it !in allJobs }
-        if (unknown.isNotEmpty()) return fail("unknown job(s) $unknown; $WORKFLOW has $allJobs")
-        val selected = jobs.ifEmpty { allJobs }
+        val (local, elsewhere) = WorkflowJob.read(File(root, WORKFLOW).readText()).partition { it.isLocal }
+        if (local.isEmpty()) return fail("no job for ${WorkflowJob.LOCAL_RUNNER} found in $WORKFLOW")
+        val localIds = local.map { it.id }
+        val unknown = jobs.filter { it !in localIds }
+        if (unknown.isNotEmpty()) return fail("cannot run $unknown here; $WORKFLOW has $localIds for ${WorkflowJob.LOCAL_RUNNER}")
+        val selected = jobs.ifEmpty { localIds }
+        val notRun = if (jobs.isEmpty()) elsewhere else emptyList()
 
         val sha = resolveCommit() ?: return 2
         val out = reportDir(root, sha)
@@ -116,11 +139,12 @@ class LocalCi private constructor(
         val summary = buildString {
             appendLine("commit $sha · ${minutes} min · $verdict")
             results.forEach { (job, code) -> appendLine("$job: ${if (code == 0) "succeeded" else "failed"} (log: act-$job.log)") }
+            notRun.forEach { appendLine("${it.id}: not run here (needs ${it.runsOn})") }
         }
         File(out, "summary.txt").writeText(summary)
         print(summary)
 
-        val description = if (failed.isEmpty()) "act: green (${selected.joinToString()}; $minutes min)"
+        val description = if (failed.isEmpty()) "act: green (${(selected + notRun.map { "${it.id} not run" }).joinToString()}; $minutes min)"
         else "act: red (${failed.joinToString()} failed; $minutes min)"
         postStatus(sha, if (failed.isEmpty()) "success" else "failure", description)
         finished = true
@@ -131,16 +155,6 @@ class LocalCi private constructor(
     private fun fail(message: String): Int {
         System.err.println("ci-local: $message")
         return 2
-    }
-
-    /** Top-level job ids of ci.yml (two-space keys under `jobs:`). */
-    private fun workflowJobs(): List<String> {
-        val lines = File(root, WORKFLOW).readLines()
-        val start = lines.indexOfFirst { it.trimEnd() == "jobs:" }
-        if (start < 0) return emptyList()
-        return lines.drop(start + 1)
-            .takeWhile { it.isBlank() || it.startsWith(" ") || it.startsWith("#") }
-            .mapNotNull { Regex("^ {2}([A-Za-z0-9_-]+):\\s*$").find(it)?.groupValues?.get(1) }
     }
 
     /** Puts the commit under test at [CI_REF] in this repository and returns its SHA. */
@@ -275,7 +289,7 @@ class LocalCi private constructor(
         println("ci-local: job $job running (log: ${log.relativeTo(root).invariantSeparatorsPath})")
         val command = listOf(
             "act", "push", "-W", WORKFLOW, "-j", job,
-            "-P", "ubuntu-latest=$runnerImage", "--pull=false", "--rm",
+            "-P", "${WorkflowJob.LOCAL_RUNNER}=$runnerImage", "--pull=false", "--rm",
             // act's default "host" network breaks loopback on Docker Desktop (the Gradle client cannot reach its own daemon);
             // act adds network aliases, which Docker allows on user-defined networks only.
             "--network", NETWORK,

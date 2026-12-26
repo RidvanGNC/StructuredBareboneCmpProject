@@ -24,7 +24,7 @@ object MaintenanceReport {
         appendLine("# ${MaintenanceRecord.PROJECT} weekly maintenance, ${data.date}\n")
         appendLine(
             when (data.outcome) {
-                Outcome.READY -> "**Result: READY.** Every CI job passed. Send it with `scripts\\maintenance.cmd send`."
+                Outcome.READY -> "**Result: READY.** Every CI job that runs on this computer passed. Send it with `scripts\\maintenance.cmd send`."
                 Outcome.UP_TO_DATE -> "**Result: UP TO DATE.** Nothing to apply."
                 Outcome.RED -> "**Result: RED.** Cannot be sent: ${data.problem}."
                 Outcome.ERROR -> "**Result: ERROR.** The maintenance did not finish: ${data.problem}."

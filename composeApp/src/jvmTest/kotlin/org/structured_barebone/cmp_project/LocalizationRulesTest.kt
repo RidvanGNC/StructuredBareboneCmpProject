@@ -92,7 +92,7 @@ class LocalizationRulesTest {
 
     private companion object {
         const val DEFAULT_LANGUAGE = "en"
-        val IGNORED_DIRECTORIES = setOf("build", ".gradle", ".git", ".kotlin", "node_modules")
+        val IGNORED_DIRECTORIES = setOf("build", ".gradle", ".git", ".kotlin")
 
         /** Text passed to composables or accessibility properties as a string literal. */
         val LITERAL_TEXT_PATTERNS = listOf(

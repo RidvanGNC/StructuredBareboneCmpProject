@@ -46,6 +46,6 @@ class StyleRulesTest {
     }
 
     private companion object {
-        val IGNORED_DIRECTORIES = setOf("build", ".gradle", ".git", ".kotlin", "node_modules")
+        val IGNORED_DIRECTORIES = setOf("build", ".gradle", ".git", ".kotlin")
     }
 }

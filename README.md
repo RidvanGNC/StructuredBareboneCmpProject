@@ -1,7 +1,16 @@
 # Structured Barebone CMP Project
 
-An opinionated Kotlin Multiplatform and independent React template for products that may evolve
+An opinionated Kotlin Multiplatform template (Android, iOS, Windows desktop) for products that may evolve
 from a single-tenant application into a package-enabled SaaS platform.
+
+There is no web client here: start web work from the separate React base, `BaseReactFrontendProject`.
+It shares the API contract with this template, not code.
+
+**Desktop means Windows:** the only installer is an MSI. On macOS and Linux the app is meant for development only
+(run from Gradle, not exercised), and the sign-in tokens are stored there in a file that is not encrypted.
+
+**iOS is unverified:** the app has not been built or run yet, because that needs a Mac. Details are in the readme
+of your language below.
 
 ## Read in your language
 

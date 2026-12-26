@@ -1,7 +1,6 @@
 # Optional tenant and package architecture
 
-The base template remains single-tenant and does not depend on `:packages:tenant` or the React
-tenant package. Tenant-aware products opt in at composition time; removal is therefore a dependency
+The base template remains single-tenant and does not depend on `:packages:tenant`. Tenant-aware products opt in at composition time; removal is therefore a dependency
 and integration change, not a search-and-replace across every feature.
 
 ## Trust boundary
@@ -39,11 +38,9 @@ initKoin {
 Presentation code obtains `TenantSessionStore`, launches `refresh()` in its lifecycle-owned scope,
 and renders its `StateFlow`. It must not create a long-lived scope in the package itself.
 
-### React
+### Web
 
-Create `HttpTenantRepository` with the host's authenticated `ApiClient`, then mount
-`TenantProvider` around only the tenant-aware route tree. The base SPA remains independent until it
-explicitly imports that package.
+The web client is the separate React base; it implements the same contract in its own repository.
 
 ## Backend verification checklist
 

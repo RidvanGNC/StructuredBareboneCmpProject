@@ -1,8 +1,28 @@
 # Structured Barebone CMP Project
 
-This template has three independent client entry points: Android/iOS/desktop through Kotlin
-Multiplatform and Compose, plus a standalone React web application. They share backend contracts,
-not UI, navigation, dependency injection, or client data implementations.
+This template is one Kotlin Multiplatform and Compose application with entry points for Android, iOS
+and desktop.
+
+**Web:** there is no web client in this repository. Start from the separate React base,
+`BaseReactFrontendProject`; it shares the backend contracts with this template, not UI, navigation,
+dependency injection, or data code.
+
+> **iOS is unverified.** The iOS code compiles, but the app has never been built or run, on a simulator or a
+> device. The `ios` job in `.github/workflows/ci.yml` does that on a Mac runner; treat iOS as untested
+> until that job has passed once, then remove this warning. To switch the job off (macOS minutes cost more),
+> set the repository variable `IOS_CI` to `false`.
+
+## Platforms
+
+| Platform | Package | Sign-in tokens are kept in |
+| --- | --- | --- |
+| Android | APK and AAB | Encrypted file, key in the Android Keystore |
+| Windows desktop | MSI (the only desktop package) | File encrypted by Windows (DPAPI) |
+| macOS and Linux desktop | None; from Gradle for development, not exercised | **Unencrypted** file only its owner can read |
+| iOS | None in the release workflow; unverified | Keychain |
+
+A product for macOS or Linux users needs its own installer and an encrypted token store first; see the
+[data guide](../../data/README.md) and the [desktop guide](../../desktopApp/README.md).
 
 ## Quick start
 
@@ -12,18 +32,13 @@ gradlew.bat :androidApp:assembleDebug
 
 # Desktop / Windows
 gradlew.bat :desktopApp:run
-
-# React web
-cd webApp
-npm ci
-npm run dev
 ```
 
-Use JDK 17+ for Gradle. React requires Node `^20.19.0 || >=22.12.0`.
+Use JDK 17+ for Gradle.
 
 ## Demo
 
-Both clients show an **Operations Workspace** fixture: packages, workspace metrics, and activity.
+The app shows an **Operations Workspace** fixture: packages, workspace metrics, and activity.
 The labels are explanatory sample content, not a live tenancy implementation. See the decision
 guides before connecting a backend. The demo screens switch between English and Turkish; the
 choice is saved on the device (see the localization section of the architecture decisions).
@@ -33,11 +48,11 @@ choice is saved on the device (see the localization section of the architecture 
 | Decision | Default | Read before changing |
 | --- | --- | --- |
 | Tenant mode | Single-tenant base; multi-tenant is opt-in | [tenant architecture](../tenant-architecture.md) |
-| Web architecture | Independent React application | [webApp guide](../../webApp/README.md) |
+| Web client | Separate React base (`BaseReactFrontendProject`) | [contracts guide](../../contracts/README.md) |
 | Feature delivery | Locally compiled packages enabled by server entitlements | [tenant package guide](../../packages/tenant/README.md) |
-| Shared boundary | OpenAPI contract, not shared KMP/React implementation | [contracts guide](../../contracts/README.md) |
+| Shared boundary | OpenAPI contract, not shared client code | [contracts guide](../../contracts/README.md) |
 
 ## Versioning and verification
 
-See [VERSIONING.md](../../VERSIONING.md). Before committing, run the relevant Gradle compile/test
-tasks, `npm run build`, and both npm audit commands for web changes.
+See [VERSIONING.md](../../VERSIONING.md). Before committing, run the tasks listed in
+`.github/workflows/ci.yml`.
