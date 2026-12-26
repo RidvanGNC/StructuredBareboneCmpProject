@@ -88,8 +88,8 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single<HttpClient> {
         createHttpClient(
             HttpClientOptions(
-                tokenProvider = get(),
-                apiBaseUrl = config.apiBaseUrl.takeIf { hasServerSessions },
+                tokenProvider = get<TokenProvider>().takeIf { hasServerSessions },
+                apiBaseUrl = config.apiBaseUrl.takeIf { config.hasBackend },
                 sessionMethod = get(),
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,

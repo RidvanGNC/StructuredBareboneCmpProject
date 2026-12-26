@@ -67,13 +67,17 @@ class UpdateRequiredTest {
 
     /** Shows the app, whose server answers every request with 426, and signs in. */
     private fun DesktopComposeUiTest.useOldVersion(updateUrl: String?, open: (String) -> Unit = { opened += it }) {
-        startApp(AppConfig("https://api.test", updateUrl = updateUrl), AppFeatures(baseFeature)) {
+        val config = AppConfig("https://api.test", updateUrl = updateUrl)
+        startApp(config, AppFeatures(baseFeature)) {
             modules(
                 module {
                     single<Settings> { MapSettings() }
                     single<TokenProvider> { InMemoryTokenProvider() }
                     single<HttpClient> {
-                        createHttpClient(MockEngine { respond("", HttpStatusCode.UpgradeRequired) }, HttpClientOptions(updateGate = get()))
+                        createHttpClient(
+                            MockEngine { respond("", HttpStatusCode.UpgradeRequired) },
+                            HttpClientOptions(apiBaseUrl = config.apiBaseUrl, updateGate = get()),
+                        )
                     }
                 },
             )
