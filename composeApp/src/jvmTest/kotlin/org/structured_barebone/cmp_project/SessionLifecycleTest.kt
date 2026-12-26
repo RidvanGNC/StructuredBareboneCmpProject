@@ -35,7 +35,7 @@ import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.AppMessages
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class SessionLifecycleTest {
-    private val events: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val events: MutableList<String> = CopyOnWriteArrayList()
     private val main = TestMain()
     private val phone = RecreatableHost()
 

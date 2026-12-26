@@ -53,6 +53,8 @@ kotlin {
         jvmTest {
             // What tests that show the app need, shared with the packages that run in it.
             kotlin.srcDir("src/appTest/kotlin")
+            // The server of InstalledPackagesTest.
+            kotlin.srcDir(rootProject.file("packages/tenant/src/appTest/kotlin"))
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.compose.uiTest)
@@ -62,8 +64,10 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 implementation(libs.navigation.event.compose)
                 implementation(project(":viewmodel"))
-                // Optional: only the tests install it. A product adds it to commonMain, see packages/account/README.md.
+                // Optional: only the tests install them. A product adds them to commonMain, see their README.
                 implementation(project(":packages:account"))
+                implementation(project(":packages:images"))
+                implementation(project(":packages:tenant"))
             }
         }
     }

@@ -61,4 +61,5 @@ use both.
 
 `AccountContractTest` checks every call against `contracts/backend/v1.json` with the reader from
 `data/src/contractTest`. `AccountPackageTest` in `:composeApp` installs the package and goes through the whole app against
-`FakeIdentityServer`; that is why the tests of `:composeApp`, and only they, depend on this module.
+`FakeIdentityServer`; that is why the tests of `:composeApp`, and only they, depend on this module. `InstalledPackagesTest` there runs it
+together with the tenant and images packages.

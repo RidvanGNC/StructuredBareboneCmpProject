@@ -37,7 +37,7 @@ import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.shared.model.AppLanguage
 import java.io.File
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
 /** The app shell while the server does not answer or cannot be reached. */
 @OptIn(ExperimentalTestApi::class)
 class ConnectionTest {
-    private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val requests: MutableList<String> = CopyOnWriteArrayList()
     private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()

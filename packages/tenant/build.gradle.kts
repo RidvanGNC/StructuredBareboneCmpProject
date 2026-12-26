@@ -42,6 +42,7 @@ kotlin {
             kotlin.srcDir(rootProject.file("data/src/contractTest/kotlin"))
             // The helpers of the tests that show the app, shared with :composeApp.
             kotlin.srcDir(rootProject.file("composeApp/src/appTest/kotlin"))
+            kotlin.srcDir("src/appTest/kotlin")
             dependencies {
                 // The acceptance tests run the package in the real app shell.
                 implementation(project(":composeApp"))

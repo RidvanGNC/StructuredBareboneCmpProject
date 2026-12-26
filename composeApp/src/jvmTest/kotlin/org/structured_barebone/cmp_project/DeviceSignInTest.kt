@@ -48,7 +48,7 @@ import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.login.SignInContent
 import org.structured_barebone.shared.model.Result
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -64,7 +64,7 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalTestApi::class)
 class DeviceSignInTest {
     private val config = AppConfig("https://api.test")
-    private val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val calls: MutableList<String> = CopyOnWriteArrayList()
     private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()

@@ -52,7 +52,7 @@ import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.action_load_current
 import org.structured_barebone.ui.resources.ic_refresh
 import java.io.File
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
@@ -67,7 +67,7 @@ data object TrashPage
 @OptIn(ExperimentalTestApi::class)
 class UserStateTest {
     private val config = AppConfig("https://api.test")
-    private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val requests: MutableList<String> = CopyOnWriteArrayList()
     private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()

@@ -24,7 +24,7 @@ import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.navigation.AppFeatures
 import java.io.File
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
 /** Accounts without a backend, with the real Koin modules. Nothing may go to the network or into the secure store. */
 @OptIn(ExperimentalTestApi::class)
 class SampleAccountsTest {
-    private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val requests: MutableList<String> = CopyOnWriteArrayList()
     private val engine = MockEngine { request ->
         requests += request.url.toString()
         respond("")

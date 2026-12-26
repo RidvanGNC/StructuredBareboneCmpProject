@@ -10,6 +10,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.UUID
 
 /**
@@ -25,8 +26,8 @@ class FakeIdentityServer {
     val users: MutableMap<String, User> = Collections.synchronizedMap(mutableMapOf(OLD_USER to User(OLD_PASSWORD, confirmed = true)))
 
     /** The ids of the sessions that can still be refreshed; the refresh token is the id. */
-    val sessions: MutableList<String> = Collections.synchronizedList(mutableListOf())
-    val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    val sessions: MutableList<String> = CopyOnWriteArrayList()
+    val calls: MutableList<String> = CopyOnWriteArrayList()
 
     /** The text of the last message sent to anybody. */
     @Volatile

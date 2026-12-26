@@ -88,7 +88,7 @@ import org.structured_barebone.ui.resources.action_refresh
 import org.structured_barebone.ui.resources.ic_refresh
 import org.structured_barebone.viewmodel.PagedList
 import java.io.File
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
@@ -143,7 +143,7 @@ class GuestAccessTest {
     private val secureStore = InMemorySecureKeyStore()
 
     /** The paths, with the user when the request had a token. */
-    private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val requests: MutableList<String> = CopyOnWriteArrayList()
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
 
     @Volatile
