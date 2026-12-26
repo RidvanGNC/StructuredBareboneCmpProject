@@ -17,11 +17,6 @@ import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
@@ -39,7 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Accounts without a backend, with the real Koin modules. Nothing may go to the network or into the secure store. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class SampleAccountsTest {
     private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val engine = MockEngine { request ->
@@ -51,20 +46,19 @@ class SampleAccountsTest {
         override suspend fun save(key: String, bytes: ByteArray) = error("wrote $key")
         override suspend fun clear(key: String) = error("cleared $key")
     }
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()
 
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

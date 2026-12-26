@@ -22,8 +22,9 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
  * models are gone and only the saved state is left.
  */
 class RecreatableHost : ViewModelStoreOwner {
-    override var viewModelStore = ViewModelStore()
-        private set
+    /** One for each process; for [TestMain.uninstall], because nothing ends the coroutines of a process the test has left. */
+    val viewModelStores = mutableListOf(ViewModelStore())
+    override val viewModelStore get() = viewModelStores.last()
     private var activity by mutableStateOf(Activity(emptyMap()))
 
     /** The same hash for every instance: the position in the composition does not change with a new activity either. */
@@ -41,7 +42,7 @@ class RecreatableHost : ViewModelStoreOwner {
     }
 
     fun restartProcess() {
-        viewModelStore = ViewModelStore()
+        viewModelStores += ViewModelStore()
         recreate()
     }
 

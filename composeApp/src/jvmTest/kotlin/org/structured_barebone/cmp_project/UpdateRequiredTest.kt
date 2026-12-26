@@ -22,12 +22,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
@@ -44,9 +39,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The way from a server that refuses this version (426) to the page with the new one. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class UpdateRequiredTest {
     private val originalLocale = Locale.getDefault()
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val address = "https://example.test/download"
     private val opened = mutableListOf<String>()
@@ -54,14 +50,12 @@ class UpdateRequiredTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

@@ -21,13 +21,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.io.IOException
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AccountMode
@@ -51,9 +46,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /** The app shell while the server does not answer or cannot be reached. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class ConnectionTest {
     private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()
 
@@ -76,14 +72,12 @@ class ConnectionTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

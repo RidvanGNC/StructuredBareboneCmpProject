@@ -36,13 +36,9 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -86,9 +82,10 @@ data class NotePage(val id: Int)
  * A feature that uses everything a feature can contribute, installed next to the unchanged base and driven through
  * the real start-up and app shell; and the way between a list, its detail page and the menu.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class FeaturePagesTest {
     private val originalLocale = Locale.getDefault()
+    private val main = TestMain()
     private val phone = RecreatableHost()
 
     /** What the server allows; a change is announced like a real policy and real permissions do it. */
@@ -159,14 +156,12 @@ class FeaturePagesTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

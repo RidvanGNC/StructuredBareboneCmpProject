@@ -28,13 +28,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AppConfig
@@ -69,10 +64,11 @@ import kotlin.test.assertEquals
 data object TrashPage
 
 /** The shared user state through the real Koin modules and the real HTTP client against a fake server. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class UserStateTest {
     private val config = AppConfig("https://api.test")
     private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()
 
@@ -100,7 +96,7 @@ class UserStateTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
         startApp(config, AppFeatures(baseFeature, listOf(trash))) {
             modules(
                 module {
@@ -114,9 +110,7 @@ class UserStateTest {
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

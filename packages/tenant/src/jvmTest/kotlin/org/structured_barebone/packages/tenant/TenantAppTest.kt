@@ -37,18 +37,15 @@ import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
+import org.structured_barebone.cmp_project.TestMain
 import org.structured_barebone.cmp_project.baseFeature
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
@@ -116,7 +113,7 @@ class CatalogViewModel(private val client: HttpClient, private val config: AppCo
  * The installed package in the real app shell with the real Koin modules and HTTP client, against a server that refuses
  * requests as the backend does.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class TenantAppTest {
     private val backend = FakeTenantBackend()
     private val originalLocale = Locale.getDefault()
@@ -175,19 +172,22 @@ class TenantAppTest {
         stopKoin()
     }
 
+    private val main = TestMain()
+    private val viewModelStores = mutableListOf<ViewModelStore>()
+
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
         backend.reports[ACME] = listOf("read")
         start()
     }
 
     @AfterTest
     fun tearDown() {
-        stop()
+        KoinPlatform.getKoin().get<HttpClient>().close()
         backend.close()
-        Dispatchers.resetMain()
+        main.uninstall(viewModelStores)
         Locale.setDefault(originalLocale)
     }
 
@@ -195,6 +195,7 @@ class TenantAppTest {
         savedState: Map<String, List<Any?>> = emptyMap(),
         viewModels: ViewModelStore = ViewModelStore(),
     ): SaveableStateRegistry {
+        viewModelStores += viewModels
         val host = Host(savedState, viewModels)
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides host, LocalSaveableStateRegistry provides host.savedState) { App() }

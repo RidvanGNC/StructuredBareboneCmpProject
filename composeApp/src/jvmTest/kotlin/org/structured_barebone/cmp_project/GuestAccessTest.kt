@@ -45,8 +45,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,8 +52,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.stopKoin
@@ -137,9 +133,10 @@ class ItemsViewModel(client: HttpClient, config: AppConfig, guests: GuestAccess)
  * Guest access through the real start-up, app shell and HTTP client against a fake server that behaves as the backend's
  * BE-01 describes. The feature has a list that guests may see in part, and orders that need an account.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class GuestAccessTest {
     private val config = AppConfig("https://api.test", accountMode = AccountMode.OPTIONAL, sessionCheckWaitMillis = 1_000)
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()
     private val settings = MapSettings()
@@ -261,14 +258,12 @@ class GuestAccessTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

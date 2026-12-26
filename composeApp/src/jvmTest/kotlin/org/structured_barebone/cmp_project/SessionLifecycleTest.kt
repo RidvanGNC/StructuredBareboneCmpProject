@@ -11,11 +11,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.koin.core.module.Module
 import org.koin.core.context.stopKoin
 import org.koin.core.qualifier.named
@@ -50,9 +46,10 @@ import kotlin.test.assertTrue
  * Hooks and sign-out steps of feature modules, driven through the real start-up ([startApp]) and the real
  * app shell; only the network, the preferences and the secure store are replaced.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class SessionLifecycleTest {
     private val events: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val main = TestMain()
     private val phone = RecreatableHost()
 
     private val config = AppConfig("https://api.test")
@@ -107,14 +104,10 @@ class SessionLifecycleTest {
     )
 
     @BeforeTest
-    fun setUp() = Dispatchers.setMain(Dispatchers.Unconfined)
+    fun setUp() = main.install()
 
     @AfterTest
-    fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = main.uninstall(phone.viewModelStores)
 
     @Test
     fun a_step_added_by_a_feature_runs_together_with_the_server_sign_out() = runDesktopComposeUiTest {
