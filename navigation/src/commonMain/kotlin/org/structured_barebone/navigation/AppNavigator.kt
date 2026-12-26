@@ -4,6 +4,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import org.structured_barebone.feature.FeatureAccess
@@ -28,10 +29,12 @@ class AppNavigator internal constructor(
     private val page: NavBackStackEntry? = null,
 ) {
     /** Opens the page of [route] on top of the current one; does nothing when exactly that page is open. */
-    fun open(route: Any) = ifCurrent {
+    fun open(route: Any) = open(route) {}
+
+    private fun open(route: Any, options: NavOptionsBuilder.() -> Unit) = ifCurrent {
         val current = navController.currentBackStackEntry
         val isOpen = current?.destination?.hasRoute(route::class) == true && current.toRoute<Any>(route::class) == route
-        if (!isOpen) navController.navigate(route)
+        if (!isOpen) navController.navigate(route, options)
     }
 
     /** Returns to the page before; does nothing on the first one. */
@@ -60,10 +63,15 @@ class AppNavigator internal constructor(
 
     /**
      * Opens the sign-in over the current page. Cancelling returns to that page. After signing in it is still open, with
-     * [continueAt] on top of it when given. For somebody who needs no sign-in this opens [continueAt] at once.
+     * [continueAt] on top of it when given. A sign-in that is already open is replaced. For somebody who needs no sign-in
+     * this opens [continueAt] at once.
      */
     fun signIn(continueAt: Any? = null) {
-        if (access.isGuest) open(SignInPage(continueAt?.let(features::encode))) else continueAt?.let(::open)
+        if (access.isGuest) {
+            open(SignInPage(continueAt?.let(features::encode))) { popUpTo<SignInPage> { inclusive = true } }
+        } else if (continueAt != null) {
+            open(continueAt)
+        }
     }
 
     /** Closes the sign-in, and what was opened from it, once somebody is signed in. */
@@ -75,7 +83,7 @@ class AppNavigator internal constructor(
         }
         val continueAt = signIn.toRoute<SignInPage>().continueAt
         navController.popBackStack(SignInPage::class, inclusive = true)
-        continueAt?.let(features::decode)?.let(::open)
+        continueAt?.let(features::decode)?.let { open(it) }
     }
 
     private fun isSelected(route: Any) = features.menuRouteOf(navController.currentDestination) == route::class

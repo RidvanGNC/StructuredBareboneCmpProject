@@ -72,7 +72,7 @@ SlotContent(AppSlot.HOME, guestContent = "notes.list") { … }
 - A guest who gets to a closed page sees "Sign in to continue" with a button; after signing in the page opens.
 - `navigator.signIn()` opens the sign-in over the current page. Cancel, back and Escape return to it, and the next form
   starts empty. After signing in the page is still open. `navigator.signIn(continueAt = NotePage("7"))` opens that page
-  on top; for a signed-in user it opens it at once. Both survive a restarted process.
+  on top; for a signed-in user it opens it at once. A second call replaces an open sign-in. Both survive a restarted process.
 - `SignInButton()` does the same from anywhere on a page and is not there for a signed-in user.
 - A list that a guest sees in part passes `onSignIn` to `PagedLazyList` or `PagedLazyGrid` (`:ui`). How a view model
   learns the limit and loads again is in `data/README.md`, "Guests".

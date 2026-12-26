@@ -111,16 +111,16 @@ class SessionManager(
         val restored = tokens.sessionId.value
         var current: Long? = null
         var signedIn: Job? = null
-        var loading: Job? = null
+        var loading: List<Job> = emptyList()
         tokens.sessionId.collect { id ->
             current?.let { ended ->
                 // It may name data of the user who is leaving.
                 messages.dismiss()
                 openSession.value = null
-                loading?.cancel()
+                loading.forEach(Job::cancel)
                 user.follow(null)
                 if (id == null && ended != signedOutByUser) {
-                    messages.post(AppMessage(MessageSeverity.INFO, AppError(ErrorKind.UNAUTHORIZED, code = ErrorCodes.SESSION_EXPIRED)))
+                    messages.post(EXPIRED)
                 }
                 signedIn?.cancel()
                 // It may still be writing what the clean-up is about to delete.
@@ -134,15 +134,20 @@ class SessionManager(
                 return@collect
             }
             user.follow(id)
-            loading = scope.launch {
-                // Signing in takes nothing away, so a user without the permission still sees what guests see.
-                if (id == restored) launch { guests?.load() }
-                user.load()
-            }
+            // Its advice has been followed.
+            if (messages.current.value == EXPIRED) messages.dismiss()
+            val profile = scope.launch { user.load() }
+            // Signing in takes nothing away, so a user without the permission still sees what guests see.
+            val guestSetting = scope.launch { if (id == restored) guests?.load() }
+            loading = listOf(profile, guestSetting)
             // Lets the server refuse a stored session before its screens are shown. A rejected refresh token or a deleted
             // account has ended the session by then; any other failure is temporary. A server that does not answer keeps
-            // nobody out: the check goes on behind the open app.
-            if (id == restored) withTimeoutOrNull(config.sessionCheckWaitMillis) { user.state.first { !it.loading } }
+            // nobody out: the check goes on behind the open app. The guest setting can decide the start page, and another
+            // start page would reset the restored pages.
+            if (id == restored) withTimeoutOrNull(config.sessionCheckWaitMillis) {
+                user.state.first { !it.loading }
+                guestSetting.join()
+            }
             if (tokens.sessionId.value == id) {
                 openSession.value = id
                 signedIn = launchSignedIn(startup)
@@ -155,5 +160,6 @@ class SessionManager(
         const val NOBODY = 0L
         const val NO_USER_SCOPE = 0L
         const val HOOK_STOP_TIMEOUT_MILLIS = 5_000L
+        val EXPIRED = AppMessage(MessageSeverity.INFO, AppError(ErrorKind.UNAUTHORIZED, code = ErrorCodes.SESSION_EXPIRED))
     }
 }

@@ -70,8 +70,8 @@ Off by default. It takes `accountMode=optional` and a server that answers `GET {
 **Waiting for the backend (BE-01):** no released backend has this endpoint yet, so `optional` shows the sign-in screen.
 
 - **Setting.** It lists contents with a key, a level (`preview` or `full`) and optional limits. Content that is not
-  listed, or has an unknown level, is closed. The app loads it when it starts without a session and after every session
-  that ends, and waits `AppConfig.sessionCheckWaitMillis` at most. A late, failed or unreadable answer means closed; it is
+  listed, or has an unknown level, is closed. The app loads it when it starts and after every session that ends,
+  and waits `AppConfig.sessionCheckWaitMillis` at most. A late, failed or unreadable answer means closed; it is
   not repeated until the next of these moments. While closed, a signed-out user sees the sign-in screen as with `required`.
 - **Who sees what.** Pages, menu entries and slots name their content key (`guestContent`). A part without a key needs an
   account; home and profile are declared `OPEN_TO_GUESTS`. Open content is also shown to a signed-in user without the

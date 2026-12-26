@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAwtImage
@@ -47,6 +48,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -154,6 +156,9 @@ class GuestAccessTest {
     @Volatile
     private var guestAccessAnswers = true
 
+    @Volatile
+    private var guestAccessDelayMillis = 0L
+
     /** The server closed the content after the app had read the setting. */
     @Volatile
     private var refusesGuests = false
@@ -180,6 +185,7 @@ class GuestAccessTest {
         when {
             path == "/guest-access" -> {
                 if (!guestAccessAnswers) awaitCancellation()
+                delay(guestAccessDelayMillis)
                 guestAccess?.let { respond(it, HttpStatusCode.OK, json) } ?: respond(notSignedIn, HttpStatusCode.Unauthorized, json)
             }
             path == "/identity/login" -> {
@@ -195,6 +201,9 @@ class GuestAccessTest {
             else -> respond("{}", HttpStatusCode.OK, json)
         }
     }
+
+    /** The navigator of the app shell, which belongs to no page; a deep link uses the same one. */
+    private lateinit var shell: AppNavigator
 
     /** The label of the list is "Refresh", that of the orders "Load current version": tests have no text resources. */
     private val catalog = AppFeature(
@@ -219,6 +228,7 @@ class GuestAccessTest {
                 TextButton(onClick = { navigator.open(OrdersPage) }) { Text("Go to orders") }
             },
             SlotContent(AppSlot.HOME) { Text("Only with an account") },
+            SlotContent(AppSlot.TOP_BAR, guestContent = ITEMS) { navigator -> SideEffect { shell = navigator } },
         ),
     )
 
@@ -397,7 +407,7 @@ class GuestAccessTest {
 
         clickButton("Sign in")
         // The target of the sign-in is part of the saved state.
-        runOnIdle { restartProcess() }
+        restartProcess()
         signInAs("first")
 
         waitForText("My orders")
@@ -418,7 +428,7 @@ class GuestAccessTest {
         clickButton("Sign in")
         waitForText("Password")
 
-        runOnIdle { restartProcess() }
+        restartProcess()
         waitForText("Password")
         clickButton("Cancel")
         waitForText("Details of 3")
@@ -427,14 +437,35 @@ class GuestAccessTest {
         clickButton("Sign in")
         signInAs("first")
         waitForText("My orders")
-        runOnIdle { restartProcess() }
+        restartProcess()
         waitForText("My orders")
     }
 
-    private fun restartProcess() {
-        stopKoin()
+    @Test
+    fun a_second_request_to_sign_in_replaces_the_first() = runDesktopComposeUiTest(width = 420, height = 800) {
         start()
-        phone.restartProcess()
+        show()
+        waitForText("Operations Workspace")
+        runOnIdle { shell.signIn() }
+        waitForText("Password")
+        runOnIdle { shell.signIn(continueAt = OrdersPage) }
+        waitForIdle()
+        signInAs("first")
+        waitForText("My orders")
+
+        runOnIdle { shell.back() }
+        waitForText("Operations Workspace")
+        onAllNodesWithText("Password").assertCountEquals(0)
+    }
+
+    private fun DesktopComposeUiTest.restartProcess(feature: AppFeature = catalog) {
+        runOnIdle {
+            stopKoin()
+            start(feature = feature)
+            phone.restartProcess()
+        }
+        // Until then the tests would still find the old screen.
+        waitForIdle()
     }
 
     @Test
@@ -606,6 +637,28 @@ class GuestAccessTest {
 
         waitForText("Operations Workspace")
         waitUntil(timeoutMillis = 5_000) { menuLabels() == listOf("Home", "Refresh", "Profile") }
+    }
+
+    /** The start page depends on the guest setting here, and another start page would reset the navigation. */
+    @Test
+    fun a_stored_session_opens_with_what_guests_see_already_known() = runDesktopComposeUiTest(width = 420, height = 800) {
+        permissions = "[]"
+        val feature = catalog.copy(startPage = ItemsPage)
+        start(feature = feature)
+        runBlocking { koin<TokenProvider>().save("a", "a") }
+        show()
+        waitForText("Full item 3")
+        onNodeWithText("Full item 3").performClick()
+        waitForText("Details of 3")
+
+        guestAccessDelayMillis = 300
+        requests.clear()
+        restartProcess(feature)
+
+        waitUntil(timeoutMillis = 5_000) { "Refresh" in menuLabels() }
+        waitForIdle()
+        onNodeWithText("Details of 3").assertExists()
+        menuEntry("Refresh").assertIsSelected()
     }
 
     @Test

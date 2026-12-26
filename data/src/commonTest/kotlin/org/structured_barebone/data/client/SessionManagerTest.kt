@@ -158,6 +158,18 @@ class SessionManagerTest {
     }
 
     @Test
+    fun the_message_about_an_expired_session_goes_with_the_next_sign_in() = runTest {
+        val tokens = InMemoryTokenProvider("access", "refresh")
+        manager(tokens, config = optional).start()
+        tokens.clear()
+        assertEquals(ErrorCodes.SESSION_EXPIRED, (messages.current.value?.content as? AppError)?.code)
+
+        tokens.save("access", "refresh")
+
+        assertNull(messages.current.value)
+    }
+
+    @Test
     fun a_guest_setting_that_does_not_arrive_in_time_or_fails_counts_as_closed() = runTest {
         onGuestSetting = { awaitCancellation() }
         val manager = manager(InMemoryTokenProvider(), config = optional)
@@ -174,10 +186,13 @@ class SessionManagerTest {
     }
 
     @Test
-    fun a_stored_session_does_not_wait_for_the_guest_setting() = runTest {
+    fun a_stored_session_waits_for_the_guest_setting_no_longer_than_for_its_own_check() = runTest {
         onGuestSetting = { awaitCancellation() }
         val manager = manager(InMemoryTokenProvider("access", "refresh"), config = optional)
         manager.start()
+        advanceTimeBy(1_999)
+        assertEquals(SessionState.CHECKING, manager.session.value.state)
+        advanceTimeBy(2)
 
         assertEquals(SessionState.SIGNED_IN, manager.session.value.state)
     }

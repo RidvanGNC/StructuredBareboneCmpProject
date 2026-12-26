@@ -36,7 +36,7 @@ enum class AccountMode {
  * accounts with public passwords, so they exist in such a build only.
  * @property sessionCheckWaitMillis how long the start waits for the server to confirm a stored session. After that the
  * app opens and the check goes on; a session the server refuses then ends as any other. Also how long the start and a
- * sign-out wait for the guest setting; after that guest access counts as closed.
+ * sign-out wait for the guest setting, at the same time; after that guest access counts as closed.
  * @property offlineNotice whether the app says so while the server cannot be reached. It costs a small request every
  * 30 seconds while the app is on the screen.
  */
