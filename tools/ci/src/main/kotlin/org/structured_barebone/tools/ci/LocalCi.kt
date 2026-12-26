@@ -8,8 +8,23 @@ import java.time.Instant
 data class WorkflowJob(val id: String, val runsOn: String) {
     val isLocal get() = runsOn == LOCAL_RUNNER
 
+    /** Why a full run leaves the job out, or null when it runs. */
+    val leftOut: String?
+        get() = when {
+            !isLocal -> "needs $runsOn"
+            id in ON_REQUEST -> "only with --job $id"
+            else -> null
+        }
+
     companion object {
         const val LOCAL_RUNNER = "ubuntu-latest"
+
+        /** They repeat the tests of the other jobs on the same dependencies, which is not worth the time of a full run. */
+        private val ON_REQUEST = setOf<String>(
+            // setup:if template
+            "variants",
+            // setup:end
+        )
 
         /** Top-level jobs of a workflow file (two-space keys under `jobs:`) with their `runs-on` label. */
         fun read(workflow: String): List<WorkflowJob> {
@@ -31,7 +46,8 @@ data class WorkflowJob(val id: String, val runsOn: String) {
  * The commit is tested in a fresh checkout under `build/ci-local/<sha8>/src` (line endings exactly as stored, so `gradlew` keeps
  * LF on Windows). The Android SDK comes from a Docker volume: the licenses accepted on this machine are copied into it once and
  * the Android Gradle plugin downloads the Linux packages it needs into the same volume.
- * Jobs for another runner than Linux (iOS) are not run; the summary and the commit status name them.
+ * Jobs for another runner than Linux (iOS) and those that run on request only are left out ([WorkflowJob.leftOut]); the
+ * summary and the commit status name them.
  * A job counts as green only when act exits 0 and its log says "Job succeeded" without any "Job failed".
  */
 class LocalCi private constructor(
@@ -110,13 +126,14 @@ class LocalCi private constructor(
             if (result.code != 0) return fail("'${command.first()}' does not work (Docker running? act installed? gh signed in?): ${result.output.take(300)}")
         }
 
-        val (local, elsewhere) = WorkflowJob.read(File(root, WORKFLOW).readText()).partition { it.isLocal }
+        val all = WorkflowJob.read(File(root, WORKFLOW).readText())
+        val local = all.filter { it.isLocal }
         if (local.isEmpty()) return fail("no job for ${WorkflowJob.LOCAL_RUNNER} found in $WORKFLOW")
         val localIds = local.map { it.id }
         val unknown = jobs.filter { it !in localIds }
         if (unknown.isNotEmpty()) return fail("cannot run $unknown here; $WORKFLOW has $localIds for ${WorkflowJob.LOCAL_RUNNER}")
-        val selected = jobs.ifEmpty { localIds }
-        val notRun = if (jobs.isEmpty()) elsewhere else emptyList()
+        val selected = jobs.ifEmpty { all.filter { it.leftOut == null }.map { it.id } }
+        val notRun = if (jobs.isEmpty()) all.filter { it.leftOut != null } else emptyList()
 
         val sha = resolveCommit() ?: return 2
         val out = reportDir(root, sha)
@@ -139,7 +156,7 @@ class LocalCi private constructor(
         val summary = buildString {
             appendLine("commit $sha · ${minutes} min · $verdict")
             results.forEach { (job, code) -> appendLine("$job: ${if (code == 0) "succeeded" else "failed"} (log: act-$job.log)") }
-            notRun.forEach { appendLine("${it.id}: not run here (needs ${it.runsOn})") }
+            notRun.forEach { appendLine("${it.id}: not run here (${it.leftOut})") }
         }
         File(out, "summary.txt").writeText(summary)
         print(summary)

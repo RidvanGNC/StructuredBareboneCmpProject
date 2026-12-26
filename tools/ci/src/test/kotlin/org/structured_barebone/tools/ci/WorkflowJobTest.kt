@@ -28,8 +28,17 @@ class WorkflowJobTest {
     }
 
     @Test
-    fun onlyTheIosJobOfThisRepositoryIsLeftOut() {
+    fun aFullRunLeavesOnlyKnownJobsOut() {
+        val expected = listOf(
+            "kmp" to null,
+            // setup:if template
+            "variants" to "only with --job variants",
+            // setup:end
+            // setup:if ios
+            "ios" to "needs macos-26",
+            // setup:end
+        )
         val jobs = WorkflowJob.read(File("../..", LocalCi.WORKFLOW).readText())
-        assertEquals(listOf("kmp" to true, "ios" to false), jobs.map { it.id to it.isLocal })
+        assertEquals(expected, jobs.map { it.id to it.leftOut })
     }
 }

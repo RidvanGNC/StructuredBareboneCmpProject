@@ -25,6 +25,7 @@ jobs:
       - name: Tests
         run: ./gradlew jvmTest test
 
+      # setup:if android
       # The same common tests again on the Android target (build-logic, kmp-library).
       - name: Android host tests
         run: ./gradlew testAndroidHostTest
@@ -39,9 +40,49 @@ jobs:
       - name: Android release build (R8)
         run: ./gradlew :androidApp:assembleRelease
 
+      # setup:end
+      # setup:if desktop
       - name: Desktop compile
         run: ./gradlew :desktopApp:compileKotlinJvm
 
+      # setup:end
+  # setup:if template
+  # Products made by tools/setup, with their tests: one with everything, and a small one without Android and
+  # without the parts that can be left out, but with a new feature module. The local CI (tools/ci) runs this job only on request.
+  variants:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: everything
+            options: --name "Field Notes" --id com.example.field_notes --packages all --backend https://api.example.com --accounts optional
+            tests: jvmTest test testAndroidHostTest :androidApp:assembleDebug :desktopApp:compileKotlinJvm
+          - variant: small
+            options: --name Ledger --id net.example.ledger --platforms desktop,ios --language tr --packages none --no-sample --no-maintenance
+            feature: field-notes
+            tests: jvmTest test :desktopApp:compileKotlinJvm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Create the product
+        run: scripts/setup.sh new "$RUNNER_TEMP/product" --yes ${{ matrix.options }}
+
+      - name: Add a feature module
+        if: ${{ matrix.feature }}
+        run: '"$RUNNER_TEMP/product/scripts/setup.sh" feature new ${{ matrix.feature }}'
+
+      - name: Tests of the product
+        run: ./gradlew ${{ matrix.tests }}
+        working-directory: ${{ runner.temp }}/product
+  # setup:end
+
+  # setup:if ios
   # iOS needs a Mac. macOS minutes cost more than Linux ones: set the repository variable IOS_CI to "false" to switch
   # this job off. The local CI (tools/ci) skips it.
   ios:
@@ -71,3 +112,4 @@ jobs:
             jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$udid" -b
           ./gradlew iosSimulatorArm64Test -PiosTestDevice="$udid"
+  # setup:end

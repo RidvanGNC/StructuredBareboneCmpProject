@@ -5,7 +5,10 @@ Developer tooling written in Kotlin; nothing here ships to users and no app modu
 ## `local`: run CI on this machine
 
 Runs `.github/workflows/ci.yml` with [act](https://github.com/nektos/act) in Docker instead of GitHub Actions, and can
-write the result as a GitHub commit status. The weekly maintenance uses it as its test gate.
+write the result as a GitHub commit status.
+<!-- setup:if maintenance -->
+The weekly maintenance uses it as its test gate.
+<!-- setup:end -->
 
 ```bash
 ./gradlew -q :tools:ci:run --args="local"                          # HEAD (committed state only)
@@ -31,6 +34,10 @@ How it works:
 4. Every selected job for `ubuntu-latest` runs with `act push`. The `ios` job needs a Mac: it is not run, and the summary and
    the commit status say so. A job is green only when act exits 0 and its log says "Job succeeded"
    without "Job failed". Logs and `summary.txt` stay in `build/ci-local/<sha8>/`.
+<!-- setup:if template -->
+   The `variants` job, which tests products made by `tools/setup`, is left out in the same way: it repeats the tests on the
+   same dependencies. Run it with `--job variants` after a change to `tools/setup`.
+<!-- setup:end -->
 5. With `--status <context>` the tool writes `pending` at the start and `success`/`failure` at the end
    (`gh api repos/{owner}/{repo}/statuses/<sha>`; no Actions minutes). Interrupting the run writes `error`.
 
@@ -51,6 +58,7 @@ Gradle client cannot reach its own daemon on Docker Desktop.
 
 To reset the caches: `docker volume rm cmp-ci-android-sdk cmp-ci-gradle`.
 
+<!-- setup:if maintenance -->
 ## `maintenance`: weekly dependency and security updates
 
 Runs on the maintainer's Windows computer. Result: one local commit with every update that fits the policy, tested by the
@@ -114,10 +122,13 @@ The contract, shared with that script (names must not change on one side only): 
 (`ad`, `klasor`, `komut`, `gun`); `~/.bakim/cmp-base.json` holds the last run (`sonKosu`, `sonBasarili`, `sonuc` =
 `hazir`/`guncel`/`kirmizi`/`hata`, `commit`, `dal`, `rapor`, `gonderildi`). A red or failed run does not move `sonBasarili`.
 The `BAKIM_DIZIN` environment variable moves the folder for a trial.
+<!-- setup:end -->
 
 ## Removing it
 
+<!-- setup:if maintenance -->
 - Weekly maintenance only: delete `scripts/maintenance.cmd`, `.claude/skills/cmp-maintenance/`, the "Weekly maintenance" section
   of `AGENTS.md` and, in this module, everything except `Main.kt`, `LocalCi.kt`, `Processes.kt` and `runner/`.
-- The whole module: also delete `tools/ci/`, the `include(":tools:ci")` line in `settings.gradle.kts`, the
-  `kotlinJvm` plugin line in `gradle/libs.versions.toml` and its `apply false` line in the root `build.gradle.kts`.
+<!-- setup:end -->
+- The whole module: also delete `tools/ci/` and the `include(":tools:ci")` line in `settings.gradle.kts`. When `tools/setup` goes
+  too, the `kotlinJvm` plugin line in `gradle/libs.versions.toml` and its `apply false` line in the root `build.gradle.kts`.
