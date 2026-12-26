@@ -151,8 +151,8 @@ fun <T> PagedLazyGrid(
                 }
                 items(state.items, key = key) { cell(it) }
                 when (phase) {
-                    PagedPhase.Empty -> fullWidthItem(FOOTER_KEY) { StateMessage(emptyTitle) }
-                    is PagedPhase.FirstPageFailed -> fullWidthItem(FOOTER_KEY) {
+                    PagedPhase.Empty -> fullWidthItem(MESSAGE_KEY) { StateMessage(emptyTitle) }
+                    is PagedPhase.FirstPageFailed -> fullWidthItem(MESSAGE_KEY) {
                         StateMessage(
                             title = stringResource(phase.error.kind.messageResource()),
                             message = phase.error.traceId?.let { stringResource(Res.string.message_reference, it) },
@@ -252,6 +252,9 @@ private fun EndRow() {
 }
 
 private const val HEADER_KEY = "paged-list-header"
+
+/** In place of the items. Not the footer key: the grid follows the key at its top and would jump to the end. */
+private const val MESSAGE_KEY = "paged-list-message"
 private const val FOOTER_KEY = "paged-list-footer"
 
 /** More than fit on a tall window; only the visible ones are composed. */

@@ -230,6 +230,20 @@ class PagedListScreenTest {
     }
 
     @Test
+    fun items_that_replace_a_message_at_once_start_at_the_top() = runDesktopComposeUiTest(width = 420, height = 800) {
+        showList()
+        listOf(PagedPhase.Empty, PagedPhase.FirstPageFailed(offline)).forEach { message ->
+            runOnIdle { state = PagedListState("a", phase = message) }
+            waitForIdle()
+
+            // A fast answer: the first load was never drawn in between.
+            runOnIdle { state = loaded(60, PagedPhase.End) }
+
+            onNodeWithText("Row 1").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun a_skeleton_row_is_as_high_as_the_real_row() = runDesktopComposeUiTest(width = 420, height = 800) {
         setContent {
             AppTheme {
