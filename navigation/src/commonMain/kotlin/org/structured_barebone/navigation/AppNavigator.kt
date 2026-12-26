@@ -74,6 +74,21 @@ class AppNavigator internal constructor(
         }
     }
 
+    /**
+     * Opens the page of a link on top of what is open, so back returns there, or to the start page of an app that was just
+     * started. It takes the place of an open sign-in; a guest gets one first when the page needs an account.
+     */
+    internal fun openLink(route: Any) {
+        if (access.isGuest && !features.isPageVisible(route, access)) return signIn(continueAt = route)
+        navController.popBackStack(SignInPage::class, inclusive = true)
+        open(route)
+    }
+
+    /** Shows the sign-in for its own link; one that is open stays as it is. */
+    internal fun openSignInLink() {
+        if (access.isGuest && navController.currentDestination?.hasRoute(SignInPage::class) != true) signIn()
+    }
+
     /** Closes the sign-in, and what was opened from it, once somebody is signed in. */
     internal fun finishSignIn() {
         val signIn = try {

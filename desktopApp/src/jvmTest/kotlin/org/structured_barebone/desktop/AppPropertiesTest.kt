@@ -13,7 +13,8 @@ class AppPropertiesTest {
             putAll(
                 mapOf(
                     "applicationId" to "org.example.app", "adoptsLegacyData" to "false", "name" to "App", "version" to "1.0.0",
-                    "apiBaseUrl" to "", "updateUrl" to "", "accountMode" to "", "offlineNotice" to "false", "windowSize" to "1280x800", "windowMinSize" to "360x480",
+                    "apiBaseUrl" to "", "updateUrl" to "", "accountMode" to "", "offlineNotice" to "false",
+                    "linkHost" to "", "linkScheme" to "", "windowSize" to "1280x800", "windowMinSize" to "360x480",
                 ) + values,
             )
         },
@@ -28,6 +29,12 @@ class AppPropertiesTest {
         assertTrue(config.showsOfflineNotice)
         assertEquals("https://example.test/app", config.updateUrl)
         assertFalse(app("apiBaseUrl" to "https://api.test").config().showsOfflineNotice)
+    }
+
+    @Test
+    fun without_a_link_address_there_is_none() {
+        assertEquals(null to null, app().config().let { it.linkHost to it.linkScheme })
+        assertEquals("exampleapp", app("linkScheme" to "exampleapp").config().linkScheme)
     }
 
     /** The packaged app is started without the property that Gradle's run tasks set. */

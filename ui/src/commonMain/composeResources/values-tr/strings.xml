@@ -41,6 +41,8 @@
     <string name="message_saved">Kaydedildi.</string>
     <string name="message_deleted">Silindi.</string>
     <string name="message_done">Tamamlandı.</string>
+    <string name="link_not_opened">Bu bağlantı açılamıyor.</string>
+    <string name="link_needs_sign_out">Bu bağlantı yalnızca oturumunuz kapalıyken çalışır. Çıkış yapıp yeniden açın.</string>
     <string name="error_email_not_confirmed">Bu e-posta adresi henüz onaylanmadı. Adrese gönderdiğimiz iletideki adımları izleyin.</string>
     <string name="error_duplicate">Bu değere sahip bir kayıt zaten var.</string>
     <string name="time_now">şimdi</string>

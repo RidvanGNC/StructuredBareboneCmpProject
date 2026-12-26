@@ -11,5 +11,9 @@ vendor=Example Vendor
 # Directory with res-style folders (mipmap-*/ic_launcher*, ic_launcher_round*) replacing the launcher icons.
 #androidIconDir=branding/android-res
 #desktopIcon=branding/product.ico
+# Links that open the app: the host of https links, a scheme of the app's own, and (Android) which paths of the host.
+#linkHost=app.example.invalid
+#linkScheme=exampleproduct
+#linkPaths=/confirm-email,/reset-password
 # Only for the one product whose desktop installations are older than the per-product data folders.
 #adoptLegacyDesktopData=true

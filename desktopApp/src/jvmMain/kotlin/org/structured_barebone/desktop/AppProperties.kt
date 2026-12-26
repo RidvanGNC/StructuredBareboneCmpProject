@@ -22,6 +22,8 @@ class AppProperties(values: Properties) {
     val updateUrl: String? = values.getProperty("updateUrl").ifBlank { null }
     val accountMode: AccountMode? = AccountMode.fromSetting(values.getProperty("accountMode"))
     val offlineNotice: Boolean = values.getProperty("offlineNotice").toBoolean()
+    val linkHost: String? = values.getProperty("linkHost").ifBlank { null }
+    val linkScheme: String? = values.getProperty("linkScheme").ifBlank { null }
     val windowSize: Dimension = parseSize(values.getProperty("windowSize"))
     val windowMinSize: Dimension = parseSize(values.getProperty("windowMinSize"))
 
@@ -33,6 +35,8 @@ class AppProperties(values: Properties) {
             accountMode = accountMode,
             debugBuild = debugBuild,
             offlineNotice = offlineNotice,
+            linkHost = linkHost,
+            linkScheme = linkScheme,
         )
 
     companion object {

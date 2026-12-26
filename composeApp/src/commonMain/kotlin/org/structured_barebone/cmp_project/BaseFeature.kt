@@ -40,7 +40,7 @@ val baseFeature = AppFeature(
         page<Screen.SampleRecord>(parent = Screen.Template::class, guestContent = SAMPLE_RECORDS) { route, navigator ->
             SampleRecordScreen(route.id, onBack = navigator::back)
         },
-        page<Screen.Profile>(guestContent = OPEN_TO_GUESTS) { _, navigator ->
+        page<Screen.Profile>(guestContent = OPEN_TO_GUESTS, links = listOf("/account")) { _, navigator ->
             val session: SessionViewModel = koinViewModel()
             ProfileScreen(
                 onSignOut = session::signOut,

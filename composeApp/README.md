@@ -7,10 +7,10 @@ application, `desktopApp` owns the desktop window and `iosApp` owns the native i
 current screen and what was entered), the update gate (HTTP 426 blocks the app with `UpdateRequiredScreen`), the sign-in gate and the message strip, around
 the navigation. `OfflineNotice` can add a line while the server is unreachable (`AppConfig.offlineNotice`, off by default).
 Every host starts the shared code with `startApp`, which takes its features from
-`InstalledFeatures.kt`; `App()` shows the pages of the same value (see `navigation/README.md`). The tests in `src/jvmTest`
+`InstalledFeatures.kt`, and passes links on with `openLink`; `App()` shows the pages of the same value (see `navigation/README.md`). The tests in `src/jvmTest`
 check the structure (`ModuleRulesTest`), the localization and style rules, and drive the shell with a
 fake backend (`AppFlowTest`, which also writes screenshots to `build/ui-shots`; `SessionLifecycleTest` for hooks and
-sign-out steps with the real Koin modules; `GuestAccessTest` for guests; `FeaturePagesTest` for an example feature, sub pages and the way back).
+sign-out steps with the real Koin modules; `GuestAccessTest` for guests; `FeaturePagesTest` for an example feature, sub pages and the way back; `LinksInAppTest` for links).
 
 The back stack, the view models and the saved state of the screens belong to `Session.scopeId`, and to the scope of the
 `AppGate` if a feature registers one: they are dropped when either changes (sign-out, another user, another tenant) and

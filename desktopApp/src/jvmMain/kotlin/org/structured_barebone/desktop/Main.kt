@@ -11,19 +11,26 @@ import kotlinx.coroutines.flow.collectLatest
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
+import org.structured_barebone.cmp_project.openLink
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AppInfo
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Toolkit
+import javax.swing.SwingUtilities
 
-fun main() {
+/** @param args the link that Windows started the app with, if any. */
+fun main(args: Array<String>) {
     val app = AppProperties.load()
+    val link = args.firstOrNull().takeIf { app.linkScheme != null }
+    val handover = LinkHandover(app.identity.dataDirectory)
+    if (link != null && handover.passOn(link)) return
     AppInfo.version = app.version
     startApp(config = app.config()) {
         modules(module { single { app.identity } })
     }
+    link?.let(::openLink)
     val windowMemory = WindowMemory(KoinPlatform.getKoin().get())
     val icon = loadWindowIcon()
 
@@ -39,6 +46,15 @@ fun main() {
             icon = icon,
         ) {
             LaunchedEffect(Unit) { limitContentSize(app.windowMinSize) }
+            if (app.linkScheme != null) LaunchedEffect(Unit) {
+                handover.listen { later ->
+                    SwingUtilities.invokeLater {
+                        openLink(later)
+                        state.isMinimized = false
+                        window.toFront()
+                    }
+                }
+            }
             LaunchedEffect(state) {
                 // Saved once the window rests: placement and size do not change at the same moment.
                 snapshotFlow { listOf(state.placement, state.position, state.size) }.collectLatest {

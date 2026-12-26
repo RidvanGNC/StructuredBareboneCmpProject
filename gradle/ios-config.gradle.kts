@@ -24,6 +24,10 @@ tasks.register("generateIosConfig") {
         "APP_UPDATE_URL" to setting("APP_UPDATE_URL", "updateUrl").getOrElse(""),
         "APP_ACCOUNT_MODE" to rootProject.extra["accountMode"].toString(),
         "APP_OFFLINE_NOTICE" to rootProject.extra["offlineNotice"].toString(),
+        "APP_LINK_HOST" to rootProject.extra["linkHost"].toString(),
+        "APP_LINK_SCHEME" to rootProject.extra["linkScheme"].toString(),
+        // Only a team whose app id has the capability "Associated Domains" can sign with it.
+        "CODE_SIGN_ENTITLEMENTS" to if (rootProject.extra["linkHost"] == "") "" else "Configuration/Links.entitlements",
     )
     val file = rootProject.file("iosApp/Configuration/Generated.xcconfig")
     inputs.property("settings", settings)

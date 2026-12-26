@@ -39,6 +39,9 @@ enum class AccountMode {
  * sign-out wait for the guest setting, at the same time; after that guest access counts as closed.
  * @property offlineNotice whether the app says so while the server cannot be reached. It costs a small request every
  * 30 seconds while the app is on the screen.
+ * @property linkHost the host name whose `https` links open pages of the app, such as `app.example.invalid`.
+ * @property linkScheme a scheme of the app's own, whose links do the same. Any other app can claim the same one, so it is
+ * for development and the desktop. Without both the app takes no links.
  */
 data class AppConfig(
     val apiBaseUrl: String? = null,
@@ -49,6 +52,8 @@ data class AppConfig(
     val debugBuild: Boolean = false,
     val sessionCheckWaitMillis: Long = 3_000,
     val offlineNotice: Boolean = false,
+    val linkHost: String? = null,
+    val linkScheme: String? = null,
 ) {
     init {
         // Without the slash the prefix would become part of the host name, which then receives the credentials.
@@ -56,6 +61,10 @@ data class AppConfig(
             "apiPrefix and identityPath must start with '/': '$apiPrefix', '$identityPath'"
         }
         require(updateUrl == null || updateUrl.startsWith("https://", ignoreCase = true)) { "updateUrl must be https: '$updateUrl'" }
+        require(linkHost == null || HOST.matches(linkHost)) { "linkHost must be a host name in lower case and nothing else: '$linkHost'" }
+        require(linkScheme == null || SCHEME.matches(linkScheme) && linkScheme !in WEB_SCHEMES) {
+            "linkScheme must be a scheme of the app's own in lower case: '$linkScheme'"
+        }
     }
 
     val hasBackend: Boolean get() = !apiBaseUrl.isNullOrBlank()
@@ -87,6 +96,12 @@ data class AppConfig(
 
     private fun root(): String =
         requireNotNull(apiBaseUrl?.takeIf { it.isNotBlank() }) { "The API base URL is not configured." }.trimEnd('/')
+
+    private companion object {
+        val HOST = Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")
+        val SCHEME = Regex("[a-z][a-z0-9+.-]*")
+        val WEB_SCHEMES = setOf("http", "https")
+    }
 }
 
 /**

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializerOrNull
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -16,6 +17,8 @@ import kotlin.reflect.KClass
  * interface. The host lists the value once, in `InstalledFeatures.kt`; [AppFeatures] checks that it is complete.
  *
  * @property startPage the route shown first, instead of the one of the base; at most one feature may name one.
+ * @property signInLinks the paths of links to pages around the sign-in, such as `/reset-password`. The sign-in screen of the
+ * feature shows them and gets the link from [AppLinks.signIn].
  * @property hiddenMenuEntries filled by [withoutMenuEntry]; sub pages may still name such an entry as their parent.
  */
 data class AppFeature(
@@ -24,6 +27,7 @@ data class AppFeature(
     val menu: List<MenuEntry> = emptyList(),
     val startPage: Any? = null,
     val slots: List<SlotContent> = emptyList(),
+    val signInLinks: List<String> = emptyList(),
     val hiddenMenuEntries: Set<KClass<*>> = emptySet(),
 ) {
     /** For a product that brings its own page for [route] or none; without one, take the menu entry away too. */
@@ -58,12 +62,24 @@ class FeaturePage<T : Any>(
     override val featureId: String?,
     override val permissions: Set<String>,
     override val guestContent: String?,
+    links: List<String>,
     val content: @Composable (route: T, navigator: AppNavigator) -> Unit,
 ) : FeaturePart {
     // The navigation looks the serializer up in the same way, but only when the pages are first drawn.
     @OptIn(InternalSerializationApi::class)
     private val serializer: KSerializer<T> =
         requireNotNull(route.serializerOrNull()) { "The route ${route.simpleName} must be @Serializable" }
+
+    internal val links: List<LinkPath> = links.map(::LinkPath)
+
+    internal fun linkProblems(): List<String> = links.flatMap { it.problems(serializer.descriptor) }
+
+    /** The route with the [values] of a link; null when one has the wrong type or the route itself refuses it. */
+    internal fun fromLink(values: Map<String, String>): T? {
+        val type = serializer.descriptor
+        val json = values.mapValues { (name, text) -> type.getElementDescriptor(type.getElementIndex(name)).linkValue(text) ?: return null }
+        return runCatching { Json.decodeFromJsonElement(serializer, JsonObject(json)) }.getOrNull()
+    }
 
     /** Names the page in saved state. */
     internal val name: String get() = serializer.descriptor.serialName
@@ -78,14 +94,18 @@ class FeaturePage<T : Any>(
 /**
  * Declares the page of the route type [T], a `@Serializable` object or data class whose properties (text, numbers,
  * booleans, enums) are the parameters of the page. The type must not be private: its serializer would not be found.
+ *
+ * @param links the paths of links that open the page, for example `/notes/{id}` for a route with the property `id`; see
+ * [AppLinks]. A page must not change anything only because it was opened.
  */
 inline fun <reified T : Any> page(
     parent: KClass<*>? = null,
     featureId: String? = null,
     permissions: Set<String> = emptySet(),
     guestContent: String? = null,
+    links: List<String> = emptyList(),
     noinline content: @Composable (route: T, navigator: AppNavigator) -> Unit,
-): FeaturePage<T> = FeaturePage(T::class, parent, featureId, permissions, guestContent, content)
+): FeaturePage<T> = FeaturePage(T::class, parent, featureId, permissions, guestContent, links, content)
 
 /**
  * An entry of the bottom bar (phones) or side rail (tablets and desktop).

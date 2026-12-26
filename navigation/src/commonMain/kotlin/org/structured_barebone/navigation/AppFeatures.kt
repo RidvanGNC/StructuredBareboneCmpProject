@@ -25,6 +25,10 @@ class AppFeatures(
     internal val startPage: Any
     private val menu = all.flatMap { it.menu }.sortedBy { it.order }
     private val slots = all.flatMap { it.slots }.sortedBy { it.order }
+    private val signInLinks: List<LinkPath> = all.flatMap { it.signInLinks }.map(::LinkPath)
+
+    /** `/notes/new` before `/notes/{id}`, which would take it as well. */
+    private val pageLinks = pages.flatMap { page -> page.links.map { it to page } }.sortedBy { (link, _) -> link.shape }
     private val moduleIds: Map<FeaturePart, String> =
         all.flatMap { feature -> feature.parts().map { it to feature.module.id } }.toMap()
 
@@ -54,6 +58,9 @@ class AppFeatures(
             if (page.parent != null && page.parent !in parents) add("The parent ${page.parent.simpleName} of $name is not a menu entry")
             if (page.parent != null && page.route in menuRoutes) add("$name has a parent and a menu entry; it can only have one")
         }
+        pages.forEach { addAll(it.linkProblems()) }
+        signInLinks.forEach { addAll(it.problems(route = null)) }
+        (pageLinks.map { it.first } + signInLinks).map { it.shape }.duplicates().forEach { add("The link $it is declared twice") }
         all.forEach { feature ->
             val unknown = feature.parts().mapNotNull { it.featureId }.toSet() - feature.module.featureIds.toSet()
             if (unknown.isNotEmpty()) add("Module ${feature.module.id} does not declare the feature ids $unknown")
@@ -62,11 +69,23 @@ class AppFeatures(
 
     private fun <T> List<T>.duplicates(): Set<T> = groupBy { it }.filterValues { it.size > 1 }.keys
 
+    /** The route of the page that a link with this path opens. */
+    internal fun linkedPage(path: List<String>): Any? {
+        val (values, page) = pageLinks.firstNotNullOfOrNull { (link, page) -> link.match(path)?.let { it to page } } ?: return null
+        return page.fromLink(values)
+    }
+
+    /** The declared path when a link with this path belongs to the sign-in. */
+    internal fun signInPath(path: List<String>): String? = signInLinks.firstOrNull { it.match(path) != null }?.shape
+
     private fun pageOf(route: KClass<*>): FeaturePage<*>? = pages.firstOrNull { it.route == route }
 
     /** The route of the menu entry a page belongs to: its parent, or the page itself. */
     internal fun menuRouteOf(destination: NavDestination?): KClass<*>? =
         destination?.let { current -> pages.firstOrNull { current.hasRoute(it.route) } }?.let { it.parent ?: it.route }
+
+    /** Whether the user may see the page of [route] right now. */
+    internal fun isPageVisible(route: Any, access: FeatureAccess): Boolean = pageOf(route::class)?.let { isVisible(it, access) } == true
 
     /** Whether the user may see [part] right now. */
     internal fun isVisible(part: FeaturePart, access: FeatureAccess, guestContent: String? = part.guestContent): Boolean =
@@ -83,7 +102,7 @@ class AppFeatures(
      * @param preferred the [routeName] of the one that is taken instead while the user may see it.
      */
     internal fun visibleStartPage(access: FeatureAccess, preferred: String? = null): Any {
-        val own = startPage.takeIf { route -> pageOf(route::class)?.let { isVisible(it, access) } == true }
+        val own = startPage.takeIf { isPageVisible(it, access) }
         val candidates = listOfNotNull(own) + visibleMenu(access).map { it.route }
         return candidates.firstOrNull { routeName(it) == preferred } ?: candidates.firstOrNull() ?: startPage
     }

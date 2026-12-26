@@ -87,6 +87,12 @@ Off by default. It takes `accountMode=optional` and a server that answers `GET {
 
 In code: `GuestAccess` in `data/README.md`, "Guests" in `navigation/README.md`.
 
+### Links
+
+Off by default. `linkHost` (https) and `linkScheme` let links open the pages that features declare. A link is untrusted
+input: it opens a page the user may see and does nothing else. The shell keeps it while nobody is signed in and forgets it
+when a user signs out. Rules and set-up: "Links" in `navigation/README.md`.
+
 ### Features
 
 Features are compiled-in `FeatureModule`s in the `:feature` registry. Which of them the user sees is a
