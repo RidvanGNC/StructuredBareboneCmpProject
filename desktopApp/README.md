@@ -13,7 +13,7 @@ The build writes what the app has to know into `desktop/app.properties` inside t
 - Backend: `-PapiBaseUrl=...` or `APP_API_BASE_URL`; without it the app runs on fixture data.
   For a backend on this computer: `./gradlew :desktopApp:run -PapiBaseUrl=http://localhost:5080`.
 - Update page: `-PupdateUrl=https://...` or `APP_UPDATE_URL`, the download page that the "update required" screen
-  opens. Without it the screen has no button; an address without `https` stops the app at the start.
+  opens. Without it the screen has no button; an address without `https` fails the build.
 - Accounts: `-PaccountMode=none|optional|required` or `APP_ACCOUNT_MODE`; see "Data source and accounts" in
   `docs/architecture-decisions.md`. `./gradlew :desktopApp:run -PaccountMode=required` without an address opens the app
   with sample accounts. Only the Gradle run tasks allow them (`app.debugBuild`); a packaged app ignores them.

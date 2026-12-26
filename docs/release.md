@@ -61,7 +61,7 @@ Set these in the product repository (never in the template, never in files):
 | `ANDROID_KEYSTORE_BASE64` | secret | the release keystore, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secret | its credentials |
 | `APP_API_BASE_URL` | variable | backend root URL; empty builds the app without sign-in on fixture data |
-| `APP_UPDATE_URL` | variable | https page the "update required" screen opens, the same for every file of the run; empty leaves the button out |
+| `APP_UPDATE_URL` | variable | https page the "update required" screen opens, the same for every file of the run; empty leaves the button out, another scheme fails the build |
 | `APP_ACCOUNT_MODE` | variable | `none`, `optional` or `required`; empty means required with a backend |
 | `APP_OFFLINE_NOTICE` | variable | `true` shows a line while the server cannot be reached; empty means `false` |
 | `IOS_CI` | variable | `false` switches the macOS job of `ci.yml` off |

@@ -25,6 +25,11 @@ extra["offlineNotice"] = providers.environmentVariable("APP_OFFLINE_NOTICE")
     .orElse(providers.gradleProperty("offlineNotice")).getOrElse("").ifEmpty { "false" }
     .also { require(it in setOf("true", "false")) { "offlineNotice must be true or false: '$it'" } }
 
+// Store or download page the "update required" screen opens. Empty: the screen has no button.
+extra["updateUrl"] = providers.environmentVariable("APP_UPDATE_URL")
+    .orElse(providers.gradleProperty("updateUrl")).getOrElse("")
+    .also { require(it.isEmpty() || it.startsWith("https://")) { "updateUrl must be an https address: '$it'" } }
+
 apply(from = "gradle/ios-config.gradle.kts")
 
 subprojects {
