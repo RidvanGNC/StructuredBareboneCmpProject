@@ -67,6 +67,8 @@ its path needs a key too.
 A cached image is shown without asking the server again. The `Cache-Control: no-store` of an answer keeps it off the
 device; other cache headers are not read.
 
+A connection that breaks off during a download shows the error state; nothing is loaded again by itself.
+
 When the server refuses an address with 403, `renew` is asked for a new one, once per attempt. It runs on a background
 thread. If the new address is refused too, the error state appears. A list that was loaded again and brings a new
 address for the same key does not load a shown image again, but it gives a failed one another try.
@@ -102,5 +104,7 @@ cannot mark a request as an image request, which the header rule needs, and it r
 
 Coil brings its own version of Compose Multiplatform, and Gradle takes the higher one. Coil 3.6 is built with Compose
 1.12 and Coil 3.7 with 1.13, so raise `coil` and `composeMultiplatform` in `gradle/libs.versions.toml` together.
+
+The package adds about 0.1 MB to the Android release build (R8), without any rule of its own.
 
 iOS compiles but was never run (no Mac available).

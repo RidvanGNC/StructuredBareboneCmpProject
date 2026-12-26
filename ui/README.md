@@ -14,6 +14,8 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 - Skeletons: `ListRowSkeleton` is as high as the real `ListRow`; build others from `SkeletonLine` (one line of a
   text style) and `SkeletonBlock`. They stand still when `LocalReduceMotion` is true.
 - `SearchField`, `StatusBadge`.
+- Images from a server are not part of this module: the optional `packages/images` has `RemoteImage`, which fits into the
+  `leading` slot of `ListRow`.
 - Icons: the shared set is `composeResources/drawable/ic_*.xml` (24 dp, one color, tinted by `Icon`), used as
   `org.structured_barebone.ui.resources.Res.drawable.ic_*`. Add icons here, not in a screen module.
 - Input: `AppTextField`, `PasswordTextField`, `NumberTextField`, `MultilineTextField`, `ChoiceField` (menu),

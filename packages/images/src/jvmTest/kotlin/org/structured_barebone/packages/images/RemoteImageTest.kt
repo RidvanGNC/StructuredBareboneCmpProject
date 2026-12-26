@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DesktopComposeUiTest
@@ -363,6 +364,16 @@ class RemoteImageTest {
         onNodeWithContentDescription("Photo").performClick()
 
         waitForColor("Photo", Color.BLUE)
+    }
+
+    @Test
+    fun a_failed_decoration_that_can_be_loaded_again_is_a_button_with_a_name() = runDesktopComposeUiTest {
+        storage.answer = { Answer(status = 500) }
+        show { RemoteImage(ImageAddress(storage.url + "/a"), null, Modifier.size(IconSize.avatar), retryOnTap = true) }
+        waitForError("Image not available")
+
+        val config = onNodeWithContentDescription("Image not available").fetchSemanticsNode().config
+        assertEquals(Role.Button, config.getOrNull(SemanticsProperties.Role))
     }
 
     @Test

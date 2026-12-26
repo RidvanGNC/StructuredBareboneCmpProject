@@ -32,6 +32,7 @@ import coil3.compose.AsyncImagePainter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.structured_barebone.data.client.AppLog
 import org.structured_barebone.packages.images.resources.Res
 import org.structured_barebone.packages.images.resources.ic_image_unavailable
 import org.structured_barebone.packages.images.resources.image_unavailable
@@ -68,7 +69,8 @@ fun RemoteImage(
 
     val unavailable = address == null || failed
     val unavailableText = stringResource(Res.string.image_unavailable)
-    val retry = if (failed && retryOnTap) {
+    val offersRetry = failed && retryOnTap
+    val retry = if (offersRetry) {
         Modifier.clickable(onClickLabel = stringResource(UiRes.string.action_retry), role = Role.Button) { attempt++ }
     } else {
         Modifier
@@ -78,7 +80,12 @@ fun RemoteImage(
             .aspectRatio(aspectRatio)
             .clip(shape)
             .then(retry)
-            .imageSemantics(contentDescription, unavailableText.takeIf { unavailable }),
+            .imageSemantics(
+                // A button needs a name, even in place of a decoration.
+                description = contentDescription ?: unavailableText.takeIf { offersRetry },
+                problem = unavailableText.takeIf { unavailable },
+                isButton = offersRetry,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (address != null) {
@@ -110,16 +117,19 @@ private fun LoadedImage(address: ImageAddress, contentScale: ContentScale, onRes
         modifier = Modifier.fillMaxSize(),
         placeholder = ColorPainter(LocalExtendedColors.current.skeleton),
         onSuccess = { onResult(false) },
-        onError = { _: AsyncImagePainter.State.Error -> onResult(true) },
+        onError = { state: AsyncImagePainter.State.Error ->
+            AppLog.d("An image could not be loaded: ${state.result.throwable}")
+            onResult(true)
+        },
         contentScale = contentScale,
     )
 }
 
 /** Without a [description] the image is decoration, and so is its error state. */
-private fun Modifier.imageSemantics(description: String?, problem: String?): Modifier =
+private fun Modifier.imageSemantics(description: String?, problem: String?, isButton: Boolean): Modifier =
     if (description == null) this
     else semantics {
         contentDescription = description
-        role = Role.Image
+        if (!isButton) role = Role.Image
         if (problem != null) stateDescription = problem
     }
