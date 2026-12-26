@@ -18,10 +18,12 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 
 /**
  * Behaves like an Android activity: [recreate] destroys it and shows the same content in a new one, which gets the view
- * models and the saved state of the old one.
+ * models and the saved state of the old one. [restartProcess] does the same after the system ended the process: the view
+ * models are gone and only the saved state is left.
  */
 class RecreatableHost : ViewModelStoreOwner {
-    override val viewModelStore = ViewModelStore()
+    override var viewModelStore = ViewModelStore()
+        private set
     private var activity by mutableStateOf(Activity(emptyMap()))
 
     /** The same hash for every instance: the position in the composition does not change with a new activity either. */
@@ -36,6 +38,11 @@ class RecreatableHost : ViewModelStoreOwner {
         val savedState = activity.savedState.performSave()
         activity.lifecycle.currentState = Lifecycle.State.DESTROYED
         activity = Activity(savedState)
+    }
+
+    fun restartProcess() {
+        viewModelStore = ViewModelStore()
+        recreate()
     }
 
     @Composable

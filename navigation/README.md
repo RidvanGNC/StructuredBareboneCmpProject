@@ -65,15 +65,16 @@ In `installedFeatures`, not in `BaseFeature.kt`:
 |---|---|
 | Hide a menu entry | `base = baseFeature.withoutMenuEntry(Screen.Profile::class)` |
 | Own page behind the same route and entry | `baseFeature.withoutPage(Screen.Profile::class)` and `page<Screen.Profile> { … }` in a feature |
-| Remove a page | both of the above; a page that names it as `parent` has to go too |
+| Remove a page | both of the above; pages that open it have to go or change too |
 | No bottom bar or side rail | `AppFeatures(…, showMenu = false)` |
 
 ## Going back
 
 A sub page passes `onBack` to `ScreenHeader`, which shows a labelled back button. The system gesture on Android and
 the **Escape** key on desktop do the same; on the first page they do nothing in the app. The page before keeps its
-scroll position and its view models. Every menu entry keeps the pages opened from it; a click on the selected entry
-returns to its first page. A click that comes from a page that was already left does nothing.
+scroll position and its view models, also when the window is resized or the phone is turned meanwhile. Every menu
+entry keeps the pages opened from it; a click on the selected entry returns to its first page. A click that comes from
+a page that was already left does nothing.
 
 Page transitions are those of the platform (a fade on Android, a slide on iOS, none on desktop) and stand still when
 `LocalReduceMotion` is true.

@@ -13,6 +13,7 @@ import kotlin.reflect.KClass
  * interface. The host lists the value once, in `InstalledFeatures.kt`; [AppFeatures] checks that it is complete.
  *
  * @property startPage the route shown first, instead of the one of the base; at most one feature may name one.
+ * @property hiddenMenuEntries filled by [withoutMenuEntry]; sub pages may still name such an entry as their parent.
  */
 data class AppFeature(
     val module: FeatureModule,
@@ -20,12 +21,14 @@ data class AppFeature(
     val menu: List<MenuEntry> = emptyList(),
     val startPage: Any? = null,
     val slots: List<SlotContent> = emptyList(),
+    val hiddenMenuEntries: Set<KClass<*>> = emptySet(),
 ) {
     /** For a product that brings its own page for [route] or none; without one, take the menu entry away too. */
     fun withoutPage(route: KClass<*>): AppFeature = copy(pages = pages.filter { it.route != route })
 
-    /** Hides the entry; the page can still be opened. */
-    fun withoutMenuEntry(route: KClass<*>): AppFeature = copy(menu = menu.filter { it.route::class != route })
+    /** Hides the entry; the page and its sub pages can still be opened. */
+    fun withoutMenuEntry(route: KClass<*>): AppFeature =
+        copy(menu = menu.filter { it.route::class != route }, hiddenMenuEntries = hiddenMenuEntries + route)
 }
 
 /** Something a feature shows. It is there only while the user may see [featureId] and holds all [permissions]. */

@@ -8,7 +8,7 @@ import org.structured_barebone.feature.FeatureAccess
 /** Shows what the installed features put into [slot], one after the other; nothing when there is none. */
 @Composable
 fun FeatureSlot(slot: AppSlot, navigator: AppNavigator) {
-    LocalVisibleFeatures.current.slots(slot).forEach { key(it) { it.content(navigator) } }
+    LocalVisibleFeatures.current.slots(slot).forEach { (position, content) -> key(position) { content.content(navigator) } }
 }
 
 /**
@@ -20,7 +20,7 @@ internal class VisibleFeatures(private val features: AppFeatures, private val ac
     val startPage: Any = features.visibleStartPage(access)
 
     fun allows(part: FeaturePart): Boolean = features.isVisible(part, access)
-    fun slots(slot: AppSlot): List<SlotContent> = features.visibleSlots(slot, access)
+    fun slots(slot: AppSlot): List<IndexedValue<SlotContent>> = features.visibleSlots(slot, access)
 }
 
 internal val LocalVisibleFeatures = compositionLocalOf<VisibleFeatures> { error("FeatureSlot is only available in SetupNavGraph") }

@@ -44,13 +44,14 @@ class AppFeatures(
 
     private fun problems(): List<String> = buildList {
         val menuRoutes = menu.map { it.route::class }
+        val parents = menuRoutes + all.flatMap { it.hiddenMenuEntries }
         modules.map { it.id }.duplicates().forEach { add("Module id $it is used twice") }
         pages.map { it.route }.duplicates().forEach { add("Two pages have the route ${it.simpleName}") }
         menuRoutes.duplicates().forEach { add("Two menu entries open ${it.simpleName}") }
         menuRoutes.filter { pageOf(it) == null }.forEach { add("The menu entry ${it.simpleName} has no page") }
         pages.forEach { page ->
             val name = page.route.simpleName
-            if (page.parent != null && page.parent !in menuRoutes) add("The parent ${page.parent.simpleName} of $name is not a menu entry")
+            if (page.parent != null && page.parent !in parents) add("The parent ${page.parent.simpleName} of $name is not a menu entry")
             if (page.parent != null && page.route in menuRoutes) add("$name has a parent and a menu entry; it can only have one")
         }
         all.forEach { feature ->
@@ -80,6 +81,7 @@ class AppFeatures(
         if (pageOf(startPage::class)?.let { isVisible(it, access) } == true) startPage
         else visibleMenu(access).firstOrNull()?.route ?: startPage
 
-    internal fun visibleSlots(slot: AppSlot, access: FeatureAccess): List<SlotContent> =
-        slots.filter { it.slot == slot && isVisible(it, access) }
+    /** With the position among all contributions, which is the same after a restart; saved state is found again by it. */
+    internal fun visibleSlots(slot: AppSlot, access: FeatureAccess): List<IndexedValue<SlotContent>> =
+        slots.withIndex().filter { (_, content) -> content.slot == slot && isVisible(content, access) }
 }

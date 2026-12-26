@@ -1,10 +1,17 @@
 package org.structured_barebone.cmp_project
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.DesktopComposeUiTest
@@ -26,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.Dispatchers
@@ -322,6 +330,74 @@ class FeaturePagesTest {
             tearDown()
             setUp()
         }
+    }
+
+    /** Also what a rotated phone or an unfolded tablet does: the menu changes sides around the same page. */
+    @Test
+    fun a_resized_window_keeps_the_page_and_its_place_in_the_list() = runDesktopComposeUiTest(width = 1100, height = 800) {
+        var width by mutableStateOf(420.dp)
+        start(AppFeatures(baseFeature))
+        setContent { Box(Modifier.width(width)) { phone.Content { App() } } }
+        val before = openRecord960()
+
+        width = 700.dp
+        waitForText("Record details")
+        width = 420.dp
+        waitForText("Record details")
+        onNodeWithContentDescription("Back").performClick()
+        waitForText("Sample record 960")
+        assertEquals(before, onNodeWithText("Sample record 960").fetchSemanticsNode().boundsInRoot)
+
+        width = 700.dp
+        waitForText("Sample record 960")
+    }
+
+    @Test
+    fun a_restarted_process_restores_the_open_page_and_the_state_of_the_slots() =
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            // A new process creates new values, so nothing may depend on the identity of a feature or a slot.
+            fun features() = AppFeatures(
+                baseFeature,
+                listOf(
+                    notes.copy(
+                        slots = listOf(
+                            SlotContent(AppSlot.TOP_BAR) {
+                                var count by rememberSaveable { mutableStateOf(0) }
+                                TextButton(onClick = { count++ }) { Text("Count $count") }
+                            },
+                        ),
+                    ),
+                ),
+            )
+            start(features())
+            show()
+            waitForText("All notes")
+            onNodeWithText("Note 3").performClick()
+            waitForText("Text of note 3")
+            onNodeWithText("Count 0").performClick()
+            waitForText("Count 1")
+
+            runOnIdle {
+                stopKoin()
+                start(features())
+                phone.restartProcess()
+            }
+
+            waitForText("Text of note 3")
+            onNodeWithText("Count 1").assertIsDisplayed()
+            onNodeWithContentDescription("Back").performClick()
+            waitForText("All notes")
+        }
+
+    @Test
+    fun a_product_hides_the_entry_of_a_base_page_that_has_sub_pages() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppFeatures(baseFeature.withoutMenuEntry(Screen.Template::class)))
+        show()
+        openRecord960()
+
+        assertEquals(listOf("Profile"), menuLabels())
+        onNodeWithContentDescription("Back").performClick()
+        waitForText("Sample record 960")
     }
 
     @Test

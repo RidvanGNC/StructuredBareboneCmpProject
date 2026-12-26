@@ -61,10 +61,24 @@ fun SetupNavGraph(
         LocalVisibleFeatures provides visible,
         LocalHeaderActions provides { FeatureSlot(AppSlot.TOP_BAR, navigator) },
     ) {
-        if (LocalLayoutSize.current == LayoutSize.Compact) {
-            Column(modifier = Modifier.fillMaxSize()) {
+        val compact = LocalLayoutSize.current == LayoutSize.Compact
+        // One place for the pages in both layouts: they would lose their saved state if it changed with the window width.
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (!compact && menu.isNotEmpty()) {
+                NavigationRail {
+                    menu.forEach { entry ->
+                        NavigationRailItem(
+                            selected = entry.route::class == selected,
+                            onClick = { navigator.openTopLevel(entry.route) },
+                            icon = { Icon(painterResource(entry.icon), contentDescription = null) },
+                            label = { Text(stringResource(entry.label)) },
+                        )
+                    }
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
                 AppNavHost(navController, visible.startPage, Modifier.weight(1f), graph)
-                if (menu.isNotEmpty()) {
+                if (compact && menu.isNotEmpty()) {
                     NavigationBar {
                         menu.forEach { entry ->
                             NavigationBarItem(
@@ -76,22 +90,6 @@ fun SetupNavGraph(
                         }
                     }
                 }
-            }
-        } else {
-            Row(modifier = Modifier.fillMaxSize()) {
-                if (menu.isNotEmpty()) {
-                    NavigationRail {
-                        menu.forEach { entry ->
-                            NavigationRailItem(
-                                selected = entry.route::class == selected,
-                                onClick = { navigator.openTopLevel(entry.route) },
-                                icon = { Icon(painterResource(entry.icon), contentDescription = null) },
-                                label = { Text(stringResource(entry.label)) },
-                            )
-                        }
-                    }
-                }
-                AppNavHost(navController, visible.startPage, Modifier.weight(1f), graph)
             }
         }
     }
