@@ -6,7 +6,10 @@ private const val MASK = "***"
 private const val SECRET_NAMES =
     "(?![\\w-]*(?:Exception|Error)\\b)[\\w-]*(?:password|passwd|secret|token|credential|signature|api[_-]?key)[\\w-]*"
 
-/** Applied in this order; every rule keeps the names, so an entry stays useful. */
+/**
+ * Applied in this order; every rule keeps the names, so an entry stays useful. A look-behind lets a match begin only
+ * where a word begins, and strings are read in runs: otherwise one long text blocks the caller or overflows the stack.
+ */
 private val rules: List<Pair<Regex, String>> = listOf(
     // The JSON parser quotes the text it could not read, which can be any user data.
     Regex("""JSON input:[\s\S]*?(?=\n\s*at |$)""") to "JSON input: $MASK",
@@ -17,10 +20,10 @@ private val rules: List<Pair<Regex, String>> = listOf(
     Regex("""([?&][^=&#\s"']+)=[^&#\s"'<>\]]*""") to "$1=$MASK",
     Regex("""(://)[^/@\s"']+@""") to "$1$MASK@",
     // "password": "...", password=..., accessToken: ...
-    Regex("""("?\b$SECRET_NAMES"?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|[^\s,;&"'(){}\[\]]+)""", RegexOption.IGNORE_CASE) to "$1$MASK",
+    Regex("""("?(?<![\w-])$SECRET_NAMES"?\s*[:=]\s*)(?:"[^"\\]*(?:\\.[^"\\]*)*"|[^\s,;&"'(){}\[\]]+)""", RegexOption.IGNORE_CASE) to "$1$MASK",
     // A signed token (JWT) in any other place.
     Regex("""\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?""") to MASK,
-    Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}""") to MASK,
+    Regex("""(?<![\w.+-])[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}""") to MASK,
 )
 
 /**

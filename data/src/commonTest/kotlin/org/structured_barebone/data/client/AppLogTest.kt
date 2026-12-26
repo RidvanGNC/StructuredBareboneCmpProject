@@ -9,6 +9,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class AppLogTest {
     private class Entry(val level: AppLog.Level, val message: String, val cause: Throwable?)
@@ -49,6 +52,7 @@ class AppLogTest {
             "https://user:pw@api.test/items" to "https://***@api.test/items",
             "stored eyJhbGciOi.eyJzdWIi.c2ln" to "stored ***",
             "no account for first.last+tag@mail.example.test" to "no account for ***",
+            "GET https://api.test/users/a%40b.test" to "GET https://api.test/users/***",
         )
         listen()
         cases.keys.forEach { AppLog.d(it) }
@@ -69,6 +73,18 @@ class AppLogTest {
         texts.forEach { AppLog.d(it) }
 
         assertEquals(texts, entries.map { it.message })
+    }
+
+    @Test
+    fun long_texts_are_masked_without_delay() {
+        val long = "a".repeat(50_000)
+        val duration = measureTime {
+            assertEquals(long, redactSecrets(long))
+            assertEquals("a-".repeat(20_000), redactSecrets("a-".repeat(20_000)))
+            assertEquals("""{"token":***}""", redactSecrets("""{"token":"$long"}"""))
+        }
+
+        assertTrue(duration < 5.seconds, "$duration")
     }
 
     @Test
