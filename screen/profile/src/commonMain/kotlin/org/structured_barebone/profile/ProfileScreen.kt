@@ -1,6 +1,7 @@
 package org.structured_barebone.profile
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -9,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -16,6 +18,8 @@ import org.structured_barebone.data.model.UserProfile
 import org.structured_barebone.profile.resources.*
 import org.structured_barebone.shared.model.AppLanguage
 import org.structured_barebone.shared.model.ThemeMode
+import org.structured_barebone.shared.model.languageChangeNeedsRestart
+import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.AvatarCircle
 import org.structured_barebone.ui.ConfirmDialog
 import org.structured_barebone.ui.ListRow
@@ -80,6 +84,14 @@ fun ProfileScreen(onSignOut: () -> Unit) {
                         if (index > 0) RowDivider()
                         ChoiceRow(stringResource(option.labelResource()), option == language) { languageViewModel.select(option) }
                     }
+                }
+                if (languageChangeNeedsRestart) {
+                    Text(
+                        stringResource(Res.string.profile_language_restart),
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

@@ -9,7 +9,8 @@ tenant mode and feature-package requirements first, then add the relevant module
 `platformModule` provides the preferences store (`Settings`: Android SharedPreferences, JVM
 `java.util.prefs`, iOS `NSUserDefaults`) and the `SecureKeyStore` (Android Keystore, Windows DPAPI,
 iOS Keychain); the iOS actuals are unverified. Preferences are plain text on every platform: never keep
-tokens, keys or other secrets there.
+tokens, keys or other secrets there. A JVM host must register a `DesktopIdentity`, which names both stores
+(see `desktopApp/README.md`).
 
 The common module registers `TokenProvider` (`TokenStorage`), `SessionManager` and `SessionCleaner`, which receives
 every `SignOutStep` registered in Koin. Each step needs its own `named(...)` qualifier, otherwise Koin replaces

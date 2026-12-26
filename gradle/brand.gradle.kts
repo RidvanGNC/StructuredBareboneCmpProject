@@ -1,17 +1,22 @@
 // Optional product branding for the build. A product with a single, fixed identity can delete this file
-// (and brand.properties.example); the build then uses the defaults written in the application modules.
+// (and brand.properties.example); the build then uses app.name and app.id from gradle.properties.
 //
 // Values come from a properties file named by -PbrandFile=<path> and can be overridden one by one with
 // -Pbrand.<key>=<value>. Keys:
-//   productName         display name of the Android app
-//   applicationId       Android application id
+//   productName         display name: Android and iOS launcher label, desktop window title
+//   applicationId       Android application id, iOS bundle id (with '-' for '_', which Apple does not allow)
+//                       and name of the desktop data folder and preferences; never changed after the first
+//                       release, or the users' settings and sessions stay behind
+//   adoptLegacyDesktopData
+//                       true lets this product take over desktop data written before the storage names
+//                       followed the applicationId (see desktopApp/README.md). At most one product may set it.
 //   desktopPackageName  name of the desktop installer package
 //   upgradeUuid         Windows installer upgrade code; unique per product and never changed afterwards.
 //                       Required to build the MSI, optional otherwise.
 //   vendor              publisher name shown by the Windows installer (optional)
 //   androidIconDir      directory with res-style folders (mipmap-*/ic_launcher*) that replace the
 //                       template launcher icons (optional)
-//   desktopIcon         .ico file used by the Windows installer (optional)
+//   desktopIcon         .ico file used by the Windows installer and the desktop window (optional)
 //
 // Relative paths (the brand file and the two icon paths) are resolved against the repository root.
 // The result is published as rootProject.extra["brandValues"] (a Map<String, String>); path values are
@@ -32,7 +37,8 @@ val fileValues = Properties().apply {
 }
 
 val brandKeys = listOf(
-    "productName", "applicationId", "desktopPackageName", "upgradeUuid", "vendor", "androidIconDir", "desktopIcon",
+    "productName", "applicationId", "adoptLegacyDesktopData", "desktopPackageName", "upgradeUuid", "vendor",
+    "androidIconDir", "desktopIcon",
 )
 val directoryKeys = setOf("androidIconDir")
 val fileKeys = setOf("desktopIcon")

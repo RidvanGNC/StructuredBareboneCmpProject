@@ -6,10 +6,32 @@ reused through `:composeApp`; desktop-specific behavior belongs in JVM source se
 Before enabling an optional feature package, confirm that it supports JVM and that its backend/auth
 integration works on desktop.
 
-Configuration: `-PapiBaseUrl=https://...` or `APP_API_BASE_URL` passes the API root to the app as the
-`app.apiBaseUrl` system property (also for `:desktopApp:run`); without it the app runs on fixture data and
-shows no sign-in. The optional `desktopPackageName` brand value names the installer package (see
-"Branding" in `AGENTS.md`).
+## Configuration
+
+The build writes what the app has to know into `desktop/app.properties` inside the jar (`AppProperties`):
+
+- Backend: `-PapiBaseUrl=...` or `APP_API_BASE_URL`; without it the app runs on fixture data and shows no
+  sign-in. For a backend on this computer: `./gradlew :desktopApp:run -PapiBaseUrl=http://localhost:5080`.
+- Window title and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
+  `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`). `desktopIcon` (.ico) is the icon of
+  the window and of the installer; `desktopPackageName` names the installer package.
+- Window size: `desktop.window.size` and `desktop.window.minSize` in `gradle.properties`.
+
+The window opens where it was closed. When that place is on a screen that is no longer connected, or its title bar
+cannot be reached, it opens centred on the primary screen (`openingBounds`, tested by `:desktopApp:jvmTest`).
+
+## Data on the computer
+
+Desktop systems do not separate the data of two apps, so the token folder (`%APPDATA%\<applicationId>`) and the
+preferences node are named after the application id. Two products on one computer keep separate sessions; never
+change the id of a released product.
+
+Versions before this rule wrote to fixed names (`StructuredBarebone`, `org/structured_barebone/app`) that every
+product shared. That data does not say whose it is, so by default only the template under its own id adopts it. An
+app with another id, from a brand file or from `app.id`, does not. A product that was already installed at its users
+sets the brand key `adoptLegacyDesktopData=true`; do that for one product only, because on a computer with two of
+them the first one started gets the session. Without the key its users sign in once more. The data is moved on the
+first start under the new id, never copied and never looked for again.
 
 ## Release build (MSI)
 
@@ -19,7 +41,7 @@ Gradle, not exercised), and its token file is not encrypted (`data/README.md`).
 `gradlew.bat :desktopApp:packageReleaseMsi` builds a per-user installer (no install directory page, Start
 menu and desktop shortcuts). It needs WiX 3 on the machine (present on GitHub's Windows runners) and
 refuses to run without the brand key `upgradeUuid`: Windows tells releases of one product apart by that
-code, so generate one UUID per product and never change it. `vendor` (publisher) and `desktopIcon`
-(.ico) are optional brand keys. ProGuard stays off in the release build because it removed the Ktor
+code, so generate one UUID per product and never change it. `vendor` (publisher) and `desktopIcon` are
+optional brand keys. ProGuard stays off in the release build because it removed the Ktor
 service providers. The MSI is not code-signed; Windows SmartScreen warns about unsigned installers.
 The whole flow is in `docs/release.md`.

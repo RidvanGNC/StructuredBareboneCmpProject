@@ -33,3 +33,4 @@ google-services.json
 # CocoaPods
 **/Pods/
 **/DerivedData/
+iosApp/Configuration/Generated.xcconfig

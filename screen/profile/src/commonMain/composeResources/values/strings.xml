@@ -3,6 +3,7 @@
     <string name="profile_no_account">No backend is configured, so there is no account to show.</string>
     <string name="profile_section_appearance">Appearance</string>
     <string name="profile_section_language">Language</string>
+    <string name="profile_language_restart">A new language is used after you close the app and open it again.</string>
     <string name="profile_section_account">Account</string>
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_sign_out_title">Sign out?</string>

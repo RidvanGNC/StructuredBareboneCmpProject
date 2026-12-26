@@ -70,7 +70,7 @@ class IosSecureKeyStore(private val service: String = DEFAULT_SERVICE) : SecureK
     }
 
     companion object {
-        /** Rename together with the bundle id when the template becomes a product. */
+        /** The keychain belongs to one app, so two products never meet under this name. */
         const val DEFAULT_SERVICE = "org.structured_barebone.secure_store"
     }
 }
