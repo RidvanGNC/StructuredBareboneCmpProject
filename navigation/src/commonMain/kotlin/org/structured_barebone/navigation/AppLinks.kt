@@ -56,7 +56,7 @@ class AppLinks(
         val signInPath = features.signInPath(path)
         // Only a server can have sent such a link.
         val signInLink = signInPath?.takeIf { config.hasBackend && config.authEnabled }?.let { SignInLink(it, link) }
-        val route = features.linkedPage(path)
+        val route = if (signInPath == null) features.linkedPage(path) else null
         if (signInLink == null && route == null) return refuse(TextCodes.LINK_NOT_OPENED)
         if (messages.current.value in REFUSALS) messages.dismiss()
         mutableSignIn.value = signInLink

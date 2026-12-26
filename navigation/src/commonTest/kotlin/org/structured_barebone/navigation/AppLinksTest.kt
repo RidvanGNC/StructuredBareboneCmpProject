@@ -25,6 +25,9 @@ class AppLinksTest {
     data object NewNote
 
     @Serializable
+    data class Text(val name: String)
+
+    @Serializable
     data class Folder(val name: String, val archived: Boolean, val tab: Tab, val size: Long, val sort: String = "name") {
         init {
             require(size >= 0)
@@ -174,5 +177,18 @@ class AppLinksTest {
         assertRefused(link, AppConfig(linkHost = "app.test"))
         assertRefused(link, AppConfig("https://api.test", linkHost = "app.test", accountMode = AccountMode.NONE))
         assertRefused(link, AppConfig(linkHost = "app.test", accountMode = AccountMode.REQUIRED, debugBuild = true))
+    }
+
+    @Test
+    fun a_path_around_the_sign_in_wins_over_the_placeholder_of_a_page() {
+        val folders = AppFeature(FeatureModule("texts", "1"), listOf(page<Text>(links = listOf("/{name}")) { _, _ -> }))
+        val links = AppLinks(AppFeatures(base, listOf(folders)), backend, messages)
+        links.open("https://app.test/other")
+        assertEquals(Text("other"), links.page.value)
+
+        links.open("https://app.test/reset-password")
+
+        assertEquals("/reset-password", links.signIn.value?.path)
+        assertNull(links.page.value, "One link opens one page")
     }
 }
