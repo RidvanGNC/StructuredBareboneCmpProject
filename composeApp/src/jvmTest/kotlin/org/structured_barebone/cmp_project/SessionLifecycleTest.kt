@@ -162,7 +162,7 @@ class SessionLifecycleTest {
         runBlocking { KoinPlatform.getKoin().get<AuthRepository>().profile() }
 
         assertTrue(!tokens.isLoggedIn)
-        waitUntil { events.isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { events.isNotEmpty() }
         assertEquals(listOf("push:session-ended"), events.toList())
     }
 
@@ -201,7 +201,7 @@ class SessionLifecycleTest {
 
         waitUntil(timeoutMillis = 5_000) { sessionState() == SessionState.SIGNED_OUT }
 
-        waitUntil { KoinPlatform.getKoin().get<AppMessages>().current.value != null }
+        waitUntil(timeoutMillis = 5_000) { KoinPlatform.getKoin().get<AppMessages>().current.value != null }
     }
 
     private fun startWithStoredSession() {
