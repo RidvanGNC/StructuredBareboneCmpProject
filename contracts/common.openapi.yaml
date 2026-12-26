@@ -31,7 +31,8 @@ components:
       description: >-
         Numeric application version of the calling client (`major.minor[.patch[.build]]`). Development
         builds send 9999.0.0. The server answers 426 when the value is below its minimum supported
-        version. The backend base does not check the header yet.
+        version. The backend base does not check the header yet, and what a request without it means
+        is still open; clients such as the web base do not send it.
       schema:
         type: string
         pattern: '^\d+(\.\d+){1,3}$'

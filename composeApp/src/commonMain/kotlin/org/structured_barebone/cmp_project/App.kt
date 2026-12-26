@@ -20,12 +20,9 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.structured_barebone.cmp_project.resources.Res
-import org.structured_barebone.cmp_project.resources.update_required_message
-import org.structured_barebone.cmp_project.resources.update_required_title
+import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.SessionState
 import org.structured_barebone.data.client.UpdateGate
 import org.structured_barebone.feature.FeatureAccess
@@ -37,7 +34,6 @@ import org.structured_barebone.theme.AppTheme
 import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.LoadingIndicator
 import org.structured_barebone.ui.MessageBanner
-import org.structured_barebone.ui.StateMessage
 import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.viewmodel.SessionViewModel
@@ -78,6 +74,7 @@ fun App() {
 private fun AppContent(session: SessionState, navController: NavHostController) {
     val features: AppFeatures = koinInject()
     val access: FeatureAccess = koinInject()
+    val config: AppConfig = koinInject()
     val updateGate: UpdateGate = koinInject()
     val messages: AppMessages = koinInject()
     val updateRequired by updateGate.required.collectAsStateWithLifecycle()
@@ -93,11 +90,7 @@ private fun AppContent(session: SessionState, navController: NavHostController) 
         val consumed = if (message != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
         Box(modifier = Modifier.weight(1f).then(consumed)) {
             when {
-                updateRequired -> StateMessage(
-                    title = stringResource(Res.string.update_required_title),
-                    message = stringResource(Res.string.update_required_message),
-                    actionLabel = null,
-                )
+                updateRequired -> UpdateRequiredScreen(config.updateUrl)
                 session == SessionState.CHECKING -> LoadingIndicator()
                 session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { LoginScreen() }
                 else -> SetupNavGraph(features, access, navController)

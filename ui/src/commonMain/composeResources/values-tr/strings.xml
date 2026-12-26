@@ -7,6 +7,7 @@
     <string name="action_hide_password">Gizle</string>
     <string name="action_clear">Temizle</string>
     <string name="action_refresh">Yenile</string>
+    <string name="action_load_current">Güncel hâlini yükle</string>
     <string name="list_loading">Yükleniyor…</string>
     <string name="list_loading_more">Devamı yükleniyor…</string>
     <string name="list_end">Listenin sonu</string>

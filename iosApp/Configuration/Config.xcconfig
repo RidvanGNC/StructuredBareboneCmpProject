@@ -9,5 +9,6 @@ PRODUCT_BUNDLE_IDENTIFIER=org.structured-barebone.cmp-project
 MARKETING_VERSION=0.1.0
 CURRENT_PROJECT_VERSION=1
 APP_API_BASE_URL=
+APP_UPDATE_URL=
 
 #include? "Generated.xcconfig"

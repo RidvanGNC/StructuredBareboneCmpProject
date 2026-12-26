@@ -1,5 +1,6 @@
 package org.structured_barebone.data.contract
 
+import io.ktor.http.HttpHeaders
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
@@ -9,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -28,6 +30,19 @@ class BackendContract(text: String) {
             return (sent - schema.properties().keys).map { "sends the unknown field '$it'" } +
                 (schema.required() - sent).map { "does not send the required field '$it'" }
         }
+
+        /** What is wrong with the names of the request headers [sent]; only the ones that change the meaning count. */
+        fun problemsWithHeaders(sent: Set<String>): List<String> {
+            val known = definition["parameters"]?.jsonArray.orEmpty().map { resolve(it.jsonObject) }
+                .filter { it.getValue("in").jsonPrimitive.content == "header" }
+                .associate { it.getValue("name").jsonPrimitive.content to (it["required"]?.jsonPrimitive?.boolean == true) }
+            val meaningful = setOf(HttpHeaders.IfMatch, "Idempotency-Key").intersect(sent)
+            return (known.filterValues { it }.keys - sent).map { "does not send the required header '$it'" } +
+                (meaningful - known.keys).map { "sends the unknown header '$it'" }
+        }
+
+        fun responseHeaders(status: Int): Set<String> =
+            responses()[status.toString()]?.jsonObject?.get("headers")?.jsonObject?.keys.orEmpty()
 
         /** What is wrong with reading the [status] response as [descriptor]. */
         fun problemsWithResponse(status: Int, descriptor: SerialDescriptor): List<String> {

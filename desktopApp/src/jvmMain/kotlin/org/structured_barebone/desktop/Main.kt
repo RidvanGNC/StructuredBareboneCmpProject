@@ -22,7 +22,7 @@ import java.awt.Toolkit
 fun main() {
     val app = AppProperties.load()
     AppInfo.version = app.version
-    startApp(config = AppConfig(app.apiBaseUrl)) {
+    startApp(config = AppConfig(app.apiBaseUrl, updateUrl = app.updateUrl)) {
         modules(module { single { app.identity } })
     }
     val windowMemory = WindowMemory(KoinPlatform.getKoin().get())

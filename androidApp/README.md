@@ -15,6 +15,9 @@ Build: `gradlew.bat :androidApp:assembleDebug`.
 
 - Backend: `-PapiBaseUrl=https://...` or the `APP_API_BASE_URL` environment variable sets the API root
   (`BuildConfig.API_BASE_URL`). Without it the app runs on fixture data and shows no sign-in.
+- Update page: `-PupdateUrl=https://...` or `APP_UPDATE_URL`, the store or download page that the "update required"
+  screen opens (`BuildConfig.UPDATE_URL`). Without it the screen has no button; an address without `https` stops the
+  app at the start.
 - Launcher label and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`).
 - The encrypted token file (`secure_store`) is excluded from backups (`res/xml`), because its key never

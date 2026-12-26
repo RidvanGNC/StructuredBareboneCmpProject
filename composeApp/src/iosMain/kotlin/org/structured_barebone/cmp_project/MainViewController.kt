@@ -13,7 +13,7 @@ import platform.Foundation.NSBundle
  */
 fun startIosApp() {
     AppInfo.version = bundleText("CFBundleShortVersionString")
-    startApp(config = AppConfig(bundleText("AppApiBaseUrl").ifBlank { null }))
+    startApp(config = AppConfig(bundleText("AppApiBaseUrl").ifBlank { null }, updateUrl = bundleText("AppUpdateUrl").ifBlank { null }))
 }
 
 fun MainViewController() = ComposeUIViewController {

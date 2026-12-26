@@ -2,9 +2,12 @@ package org.structured_barebone.data.implementation
 
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.request.get
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import org.structured_barebone.data.client.HttpClientOptions
+import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
 import org.structured_barebone.shared.model.ErrorKind
@@ -42,6 +45,18 @@ class BaseRepositoryTest {
         assertEquals(ErrorKind.NETWORK_UNREACHABLE, connect.kind)
         assertEquals(true, connect.isOffline)
         assertEquals(ErrorKind.NETWORK_UNREACHABLE, io.kind)
+    }
+
+    /** With the real engine of the platform: each one reports a failed name look-up with an exception of its own. */
+    @Test
+    fun a_host_name_that_cannot_be_resolved_is_offline_too() = runTest {
+        // Longer than a DNS label may be, so no server is asked and the look-up fails on every network.
+        val unknownHost = "x".repeat(64) + ".invalid"
+        val client = createHttpClient(HttpClientOptions(maxRetries = 0))
+        val error = assertIs<Result.Error>(call { client.get("http://$unknownHost/items") }).error
+        client.close()
+
+        assertEquals(ErrorKind.NETWORK_UNREACHABLE, error.kind)
     }
 
     @Test

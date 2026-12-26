@@ -7,4 +7,10 @@ object ErrorCodes {
 
     /** The session is valid but its account no longer exists. */
     const val USER_NOT_FOUND = "identity.user.not_found"
+
+    /** A 409 with the meaning of a 412: someone changed the record while the server was saving this change. */
+    const val CONCURRENCY_CONFLICT = "persistence.concurrency_conflict"
+
+    /** The first request with this idempotency key is still being carried out; ask again later with the same key. */
+    const val IDEMPOTENCY_IN_PROGRESS = "request.idempotency_in_progress"
 }

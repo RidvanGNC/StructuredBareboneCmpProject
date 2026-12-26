@@ -5,7 +5,6 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -73,7 +72,7 @@ internal class TokenRefresher(
             val renewed = SessionTokens(current.sessionId, pair.accessToken, pair.refreshToken)
             return renewed.takeIf { tokens.renew(it) }
         }
-        val error = ServerException(response.status.value, parseProblem(response.bodyAsText()))
+        val error = response.toServerException()
         if (error.status == STATUS_UPGRADE_REQUIRED) updateGate?.markRequired()
         if (!error.rejectsRefreshToken()) throw error
         tokens.clear(current.sessionId)
@@ -85,7 +84,7 @@ internal class TokenRefresher(
         Result.success(block())
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        AppLog.d("Token refresh failed: ${e::class.simpleName}")
+        AppLog.w("Token refresh failed", e)
         Result.failure(e)
     }
 }

@@ -2,7 +2,10 @@ package org.structured_barebone.data.client
 
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.get
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
@@ -12,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ErrorMappingAndInfoTest {
@@ -30,7 +34,9 @@ class ErrorMappingAndInfoTest {
         assertEquals(ErrorKind.TIMEOUT, errorKindForStatus(408))
         assertEquals(ErrorKind.TIMEOUT, errorKindForStatus(504))
         assertEquals(ErrorKind.CONFLICT, errorKindForStatus(409))
+        assertEquals(ErrorKind.VERSION_CONFLICT, errorKindForStatus(412))
         assertEquals(ErrorKind.UPDATE_REQUIRED, errorKindForStatus(426))
+        assertEquals(ErrorKind.UNEXPECTED, errorKindForStatus(428))
         assertEquals(ErrorKind.RATE_LIMITED, errorKindForStatus(429))
         assertEquals(ErrorKind.SERVER, errorKindForStatus(500))
         assertEquals(ErrorKind.SERVER, errorKindForStatus(503))
@@ -54,6 +60,35 @@ class ErrorMappingAndInfoTest {
         assertEquals("trace-9", error.traceId)
         assertEquals("Quantity is below the minimum", error.detail)
         assertEquals(listOf("min 1"), error.fieldErrors["quantity"])
+    }
+
+    @Test
+    fun a_code_can_say_more_than_its_status() {
+        fun kindOf(code: String) = ServerException(409, ProblemDetails(code = code)).toAppError().kind
+
+        assertEquals(ErrorKind.CONFLICT, kindOf("catalog.item.sku_conflict"))
+        assertEquals(ErrorKind.VERSION_CONFLICT, kindOf("persistence.concurrency_conflict"))
+        assertEquals(ErrorKind.TIMEOUT, kindOf("request.idempotency_in_progress"))
+    }
+
+    @Test
+    fun the_waiting_time_of_the_server_reaches_the_error() = runTest {
+        for (status in listOf(HttpStatusCode.TooManyRequests, HttpStatusCode.Conflict)) {
+            val engine = MockEngine { respond("", status, headersOf(HttpHeaders.RetryAfter, "7")) }
+            val failure = assertFailsWith<ServerException> { createHttpClient(engine).get("https://api.test/items") }
+
+            assertEquals(7, failure.toAppError().retryAfterSeconds)
+        }
+    }
+
+    @Test
+    fun retry_after_is_a_number_of_seconds_or_a_date() {
+        val now = 1_445_412_479_500 // Wed, 21 Oct 2015 07:27:59.5 GMT
+
+        assertEquals(120, parseRetryAfter(" 120 ", now))
+        assertEquals(1, parseRetryAfter("Wed, 21 Oct 2015 07:28:00 GMT", now), "rounded up, never too early")
+        assertEquals(0, parseRetryAfter("Wed, 21 Oct 2015 07:00:00 GMT", now))
+        for (header in listOf(null, "", "-5", "soon")) assertNull(parseRetryAfter(header, now), "$header")
     }
 
     @Test
@@ -85,6 +120,14 @@ class ErrorMappingAndInfoTest {
     fun a_path_without_its_slash_cannot_turn_into_another_host() {
         assertFailsWith<IllegalArgumentException> { AppConfig("https://api.test", apiPrefix = "api/v1") }
         assertFailsWith<IllegalArgumentException> { AppConfig("https://api.test", identityPath = "identity") }
+    }
+
+    @Test
+    fun the_update_address_must_be_https() {
+        assertEquals("https://example.test/app", AppConfig(updateUrl = "https://example.test/app").updateUrl)
+        for (address in listOf("http://example.test/app", "market://details", "")) {
+            assertFailsWith<IllegalArgumentException> { AppConfig(updateUrl = address) }
+        }
     }
 
     @Test

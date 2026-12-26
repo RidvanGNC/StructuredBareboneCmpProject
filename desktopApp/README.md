@@ -12,6 +12,8 @@ The build writes what the app has to know into `desktop/app.properties` inside t
 
 - Backend: `-PapiBaseUrl=...` or `APP_API_BASE_URL`; without it the app runs on fixture data and shows no
   sign-in. For a backend on this computer: `./gradlew :desktopApp:run -PapiBaseUrl=http://localhost:5080`.
+- Update page: `-PupdateUrl=https://...` or `APP_UPDATE_URL`, the download page that the "update required" screen
+  opens. Without it the screen has no button; an address without `https` stops the app at the start.
 - Window title and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`). `desktopIcon` (.ico) is the icon of
   the window and of the installer; `desktopPackageName` names the installer package.

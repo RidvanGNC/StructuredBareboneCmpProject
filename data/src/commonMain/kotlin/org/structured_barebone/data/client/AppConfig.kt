@@ -7,17 +7,20 @@ package org.structured_barebone.data.client
  * app runs without a backend: the sign-in gate is off and screens show fixture data.
  * @property apiPrefix versioned prefix of the API below the root.
  * @property identityPath path of the identity module below the prefix. Both paths start with a slash or are empty.
+ * @property updateUrl store or download page of this build, opened by the "update required" screen; https only.
  */
 data class AppConfig(
     val apiBaseUrl: String? = null,
     val apiPrefix: String = "/api/v1",
     val identityPath: String = "/identity",
+    val updateUrl: String? = null,
 ) {
     init {
         // Without the slash the prefix would become part of the host name, which then receives the credentials.
         require(listOf(apiPrefix, identityPath).all { it.isEmpty() || it.startsWith('/') }) {
             "apiPrefix and identityPath must start with '/': '$apiPrefix', '$identityPath'"
         }
+        require(updateUrl == null || updateUrl.startsWith("https://", ignoreCase = true)) { "updateUrl must be https: '$updateUrl'" }
     }
 
     val authEnabled: Boolean get() = !apiBaseUrl.isNullOrBlank()

@@ -21,6 +21,7 @@ tasks.register("generateIosConfig") {
         "CURRENT_PROJECT_VERSION" to providers.environmentVariable("APP_VERSION_CODE")
             .orElse(setting("GITHUB_RUN_NUMBER", "app.version.code")).get(),
         "APP_API_BASE_URL" to setting("APP_API_BASE_URL", "apiBaseUrl").getOrElse(""),
+        "APP_UPDATE_URL" to setting("APP_UPDATE_URL", "updateUrl").getOrElse(""),
     )
     val file = rootProject.file("iosApp/Configuration/Generated.xcconfig")
     inputs.property("settings", settings)

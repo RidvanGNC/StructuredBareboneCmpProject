@@ -3,4 +3,6 @@
     <string name="update_required_message">Bu sürüm artık desteklenmiyor. Devam etmek için lütfen uygulamayı güncelleyin.</string>
     <string name="nav_home">Ana sayfa</string>
     <string name="nav_profile">Profil</string>
+    <string name="update_action">Güncellemeyi al</string>
+    <string name="update_open_failed">Sayfa açılamadı. Bu adresi bir tarayıcıda açın: %1$s</string>
 </resources>
