@@ -118,6 +118,26 @@ class UpdatePolicyTest {
         assertEquals(mapOf("a" to null, "b" to "needs a 1.1.0", "c" to "needs b 1.1.0"), decided.mapValues { it.value.singleOrNull()?.reason })
     }
 
+    /** `a` 1.2.0 is a person's decision, as a changed license is. It gives way to 1.1.0 while `b` waits, which needs just that. */
+    @Test
+    fun dependenciesThatNeedOneAnotherComeToAnEnd() {
+        val needs = mapOf("a" to mapOf("1.2.0" to mapOf("b" to v("1.1.0"))), "b" to mapOf("1.1.0" to mapOf("a" to v("1.1.0"))))
+        var asked = 0
+        val decided = UpdatePolicy.decideTogether(
+            listOf("a", "b").associateWith { v("1.0.0") },
+            needs = { name, release -> needs.getValue(name)[release.text].orEmpty() },
+        ) { name, missing ->
+            check(++asked < 100) { "It goes round in circles" }
+            val available = if (name == "a") listOf("1.1.0", "1.2.0") else listOf("1.1.0")
+            UpdatePolicy.decide(v("1.0.0"), available.map(::v), { false }, { now - Duration.ofDays(30) }, now, missing)
+                .map { if (it.target == v("1.2.0")) it.copy(decision = Decision.DECISION) else it }
+        }
+        assertEquals(
+            mapOf("a" to listOf(Decision.APPLY to "1.1.0"), "b" to listOf(Decision.WAIT to "1.1.0")),
+            decided.mapValues { (_, choices) -> choices.map { it.decision to it.target?.text } },
+        )
+    }
+
     @Test
     fun aCurrentVersionHasNoCandidate() = assertEquals(emptyList(), decide("1.2.0", mapOf("1.0.0" to 90, "1.2.0" to 30)))
 }
