@@ -58,7 +58,7 @@ include(":desktopApp")
 The condition is `template` (never in a product), `android`, `desktop`, `ios`, `maintenance` or the name of a module under `packages/`. They
 may be nested. The template builds with all of them. Whole files are listed in `ProductFiles.kt`. Mark whatever names a platform app
 or links to an optional module: `NewProductTest` makes products in memory, with every choice of platforms, and names what was
-forgotten. The `variants` job in `ci.yml` builds and tests two of them.
+forgotten. The `variants` job in `ci.yml` builds and tests three of them.
 
 <!-- setup:end -->
 ## Modules

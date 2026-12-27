@@ -51,11 +51,11 @@ env:
   # Repository variables; one that is not set leaves the value in gradle.properties.
   # Backend root URL; without any the app is built without sign-in on fixture data.
   APP_API_BASE_URL: ${{ vars.APP_API_BASE_URL }}
-  # Page the "update required" screen opens (https); empty builds the screen without a button.
+  # Page the "update required" screen opens (https); empty means updateUrl in gradle.properties, without it no button.
   APP_UPDATE_URL: ${{ vars.APP_UPDATE_URL }}
-  # none, optional or required; empty means required with a backend.
+  # none, optional or required; empty means accountMode in gradle.properties, without it required with a backend.
   APP_ACCOUNT_MODE: ${{ vars.APP_ACCOUNT_MODE }}
-  # true or false; empty means false.
+  # true or false; empty means offlineNotice in gradle.properties, without it false.
   APP_OFFLINE_NOTICE: ${{ vars.APP_OFFLINE_NOTICE }}
   # Links that open the app; empty means the value in gradle.properties. See "Links" in navigation/README.md.
   APP_LINK_HOST: ${{ vars.APP_LINK_HOST }}
