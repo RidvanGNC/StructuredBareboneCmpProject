@@ -146,7 +146,8 @@ Only values that do not change with the language (keys, ids, header names, timeo
   United States). On a device whose language the app does not have, texts and formats are both English.
 - A text with a count is a `<plurals>` resource with every form its language needs.
 - To add a language: add an `AppLanguage` entry, add a `values-<tag>/strings.xml` next to every
-  `values/strings.xml`, its name in every language file and its plural forms in `PLURAL_FORMS` of
+  `values/strings.xml`, its name in every language file, its tag in
+  `androidApp/src/main/res/xml/locales_config.xml` (the system settings) and its plural forms in `PLURAL_FORMS` of
   `composeApp/src/jvmTest/.../LocalizationRulesTest.kt`. The tests there fail when a file, key, placeholder or plural
   form is missing or when a composable contains a string literal.
 - Android and desktop read the process locale (`Locale.getDefault()`) when resources are resolved. iOS

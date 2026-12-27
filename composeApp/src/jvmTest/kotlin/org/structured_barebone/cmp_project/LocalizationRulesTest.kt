@@ -56,6 +56,17 @@ class LocalizationRulesTest {
         assertTrue(missing.isEmpty(), "Missing translations:\n" + missing.joinToString("\n"))
     }
 
+    // setup:if android
+    @Test
+    fun android_offers_every_language_in_the_system_settings() {
+        val offered = Regex("""<locale android:name="([^"]+)"""")
+            .findAll(File(root, "androidApp/src/main/res/xml/locales_config.xml").readText()).map { it.groupValues[1] }.toList()
+
+        assertEquals(AppLanguage.entries.mapNotNull { it.tag }, offered)
+        assertTrue("@xml/locales_config" in File(root, "androidApp/src/main/AndroidManifest.xml").readText())
+    }
+    // setup:end
+
     @Test
     fun translations_have_the_same_keys_and_placeholders_as_the_default() {
         val defaults = stringFiles().filter { it.parentFile.name == "values" }
