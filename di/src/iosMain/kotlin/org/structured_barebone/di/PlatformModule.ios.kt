@@ -7,7 +7,7 @@ import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.IosSecureKeyStore
 import platform.Foundation.NSUserDefaults
 
-// Unverified: iOS targets cannot be built on the development machine used for this template.
+// Compiled by the `ios` CI job, but no test runs it.
 actual val platformModule = module {
     single<Settings> { NSUserDefaultsSettings(NSUserDefaults.standardUserDefaults) }
     single<SecureKeyStore> { IosSecureKeyStore() }

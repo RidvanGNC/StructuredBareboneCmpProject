@@ -5,8 +5,8 @@
 **Web：** 本仓库不包含 Web 客户端。请从独立的 React 基础项目 `BaseReactFrontendProject` 开始；
 两者只共享 API 契约，不共享 UI 或 data 层代码。
 
-> **iOS 尚未验证。** iOS 代码可以编译，但应用从未在模拟器或设备上构建或运行过。`.github/workflows/ci.yml`
-> 中的 `ios` 任务会在 Mac 上完成这项工作；在该任务至少通过一次之前，请将 iOS 视为未经测试，通过后再删除此警告。
+> **iOS 仅由 CI 测试。** `.github/workflows/ci.yml` 中的 `ios` 任务会在 Mac 上构建应用，并在模拟器上运行共享测试。
+> 尚未有人在模拟器或设备上手动打开并使用过该应用；发布前请先这样做。
 > 如需关闭该任务（macOS 分钟数费用更高），请将仓库变量 `IOS_CI` 设为 `false`。
 
 ## 平台
@@ -16,7 +16,7 @@
 | Android | APK 与 AAB | 加密文件，密钥位于 Android Keystore |
 | Windows 桌面 | MSI（唯一的桌面安装包） | 由 Windows 加密的文件（DPAPI） |
 | macOS 与 Linux 桌面 | 无；仅通过 Gradle 运行，用于开发，未经测试 | 仅所有者可读的**未加密**文件 |
-| iOS | 发布流程中没有；尚未验证 | Keychain |
+| iOS | 发布流程中没有；应用尚未手动试用 | Keychain |
 
 面向 macOS 或 Linux 用户的产品需要先提供自己的安装包和加密的令牌存储，参见
 [data 指南](../../data/README.md)和[桌面指南](../../desktopApp/README.md)。

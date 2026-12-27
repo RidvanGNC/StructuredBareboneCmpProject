@@ -7,7 +7,7 @@ import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 
-// Unverified: iOS targets cannot be built on the development machine used for this template.
+// Compiled by the `ios` CI job, but no test runs it.
 internal actual fun Scope.imagePlatform(): ImagePlatform {
     val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String
     return ImagePlatform(PlatformContext.INSTANCE, caches?.toPath()?.resolve(CACHE_FOLDER))

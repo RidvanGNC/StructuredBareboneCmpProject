@@ -114,4 +114,4 @@ weekly maintenance does: an update waits for the versions it was built with (`to
 
 The package adds about 0.1 MB to the Android release build (R8), without any rule of its own.
 
-iOS compiles but was never run (no Mac available).
+On iOS the common tests pass on a simulator, but no picture has been loaded there yet.

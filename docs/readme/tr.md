@@ -6,10 +6,9 @@ uygulamasıdır.
 **Web:** Bu depoda web istemcisi yoktur. Ayrı React base deposundan (`BaseReactFrontendProject`)
 başlayın; bu şablonla UI, navigasyon, DI veya data kodunu değil, yalnızca backend sözleşmelerini paylaşır.
 
-> **iOS doğrulanmadı.** iOS kodu derleniyor, ama uygulama simülatörde ya da cihazda hiç kurulup
-> çalıştırılmadı. Bunu `.github/workflows/ci.yml` içindeki `ios` işi bir Mac üzerinde yapar; bu iş bir kez
-> geçene kadar iOS'u denenmemiş sayın, geçince bu uyarıyı kaldırın. İşi kapatmak için (macOS dakikaları daha
-> pahalıdır) depo değişkeni `IOS_CI` değerini `false` yapın.
+> **iOS'u yalnızca CI deniyor.** `.github/workflows/ci.yml` içindeki `ios` işi uygulamayı bir Mac üzerinde derler ve ortak
+> testleri simülatörde çalıştırır. Uygulamayı simülatörde ya da cihazda açıp kullanan henüz olmadı; sürüm çıkarmadan
+> önce bunu yapın. İşi kapatmak için (macOS dakikaları daha pahalıdır) depo değişkeni `IOS_CI` değerini `false` yapın.
 
 ## Platformlar
 
@@ -18,7 +17,7 @@ başlayın; bu şablonla UI, navigasyon, DI veya data kodunu değil, yalnızca b
 | Android | APK ve AAB | Şifreli dosya, anahtarı Android Keystore'da |
 | Windows masaüstü | MSI (tek masaüstü paketi) | Windows'un şifrelediği dosya (DPAPI) |
 | macOS ve Linux masaüstü | Yok; geliştirme için Gradle ile, denenmedi | Yalnız sahibinin okuyabildiği **şifresiz** dosya |
-| iOS | Yayın iş akışında yok; doğrulanmadı | Keychain |
+| iOS | Yayın iş akışında yok; uygulama elle denenmedi | Keychain |
 
 macOS ya da Linux kullanıcılarına çıkacak bir ürün önce kendi kurulum paketini ve şifreli token saklamasını
 eklemelidir; [data rehberi](../../data/README.md) ve [masaüstü rehberi](../../desktopApp/README.md).

@@ -9,7 +9,7 @@ Do not turn an optional package into a base dependency merely to simplify a demo
 
 `platformModule` provides the preferences store (`Settings`: Android SharedPreferences, JVM
 `java.util.prefs`, iOS `NSUserDefaults`) and the `SecureKeyStore` (Android Keystore, Windows DPAPI,
-iOS Keychain); the iOS actuals are unverified. Preferences are plain text on every platform: never keep
+iOS Keychain). Preferences are plain text on every platform: never keep
 tokens, keys or other secrets there. A JVM host must register a `DesktopIdentity`, which names both stores
 (see `desktopApp/README.md`).
 

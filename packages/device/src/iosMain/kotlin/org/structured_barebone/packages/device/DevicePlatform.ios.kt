@@ -4,7 +4,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import platform.UIKit.UIDevice
 
-// Unverified: compiled only; iOS cannot be run on the development machine used for this template.
+// Compiled by the `ios` CI job, but no test runs it.
 internal actual fun defaultDeviceName(): String = UIDevice.currentDevice.model
 
 @OptIn(ExperimentalComposeUiApi::class)

@@ -3,7 +3,7 @@ package org.structured_barebone.cmp_project
 import org.structured_barebone.shared.model.AppLanguage
 import platform.Foundation.NSUserDefaults
 
-// Unverified: iOS targets cannot be built on the development machine used for this template.
+// Compiled by the `ios` CI job, but no test runs it.
 // iOS reads the app language when the process starts, so a change takes effect after a restart.
 actual fun applyAppLocale(language: AppLanguage) {
     val defaults = NSUserDefaults.standardUserDefaults

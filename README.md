@@ -9,8 +9,8 @@ It shares the API contract with this template, not code.
 **Desktop means Windows:** the only installer is an MSI. On macOS and Linux the app is meant for development only
 (run from Gradle, not exercised), and the sign-in tokens are stored there in a file that is not encrypted.
 
-**iOS is unverified:** the app has not been built or run yet, because that needs a Mac. Details are in the readme
-of your language below.
+**iOS is tested by CI only:** a Mac runner builds the app and runs the shared tests on a simulator. Nobody has used the app on
+a simulator or a device yet. Details are in the readme of your language below.
 
 ## Start a product
 

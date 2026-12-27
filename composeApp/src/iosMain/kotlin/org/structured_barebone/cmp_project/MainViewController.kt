@@ -11,7 +11,7 @@ import kotlin.experimental.ExperimentalNativeApi
  * Starts the shared code with the values of the app bundle (see `iosApp/README.md`). Swift calls it once at
  * launch. The name must not begin with `init`: Kotlin/Native exports such functions with a `do` prefix.
  *
- * Unverified: iOS targets cannot be built on the development machine used for this template.
+ * The `ios` CI job builds the app with it, but no test starts the app.
  */
 @OptIn(ExperimentalNativeApi::class)
 fun startIosApp() {

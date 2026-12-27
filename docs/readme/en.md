@@ -7,10 +7,9 @@ and desktop.
 `BaseReactFrontendProject`; it shares the backend contracts with this template, not UI, navigation,
 dependency injection, or data code.
 
-> **iOS is unverified.** The iOS code compiles, but the app has never been built or run, on a simulator or a
-> device. The `ios` job in `.github/workflows/ci.yml` does that on a Mac runner; treat iOS as untested
-> until that job has passed once, then remove this warning. To switch the job off (macOS minutes cost more),
-> set the repository variable `IOS_CI` to `false`.
+> **iOS is tested by CI only.** The `ios` job in `.github/workflows/ci.yml` builds the app on a Mac runner and runs the
+> shared tests on a simulator. Nobody has opened the app and used it yet, on a simulator or a device: do that before a
+> release. To switch the job off (macOS minutes cost more), set the repository variable `IOS_CI` to `false`.
 
 ## Platforms
 
@@ -19,7 +18,7 @@ dependency injection, or data code.
 | Android | APK and AAB | Encrypted file, key in the Android Keystore |
 | Windows desktop | MSI (the only desktop package) | File encrypted by Windows (DPAPI) |
 | macOS and Linux desktop | None; from Gradle for development, not exercised | **Unencrypted** file only its owner can read |
-| iOS | None in the release workflow; unverified | Keychain |
+| iOS | None in the release workflow; app not tried by hand | Keychain |
 
 A product for macOS or Linux users needs its own installer and an encrypted token store first; see the
 [data guide](../../data/README.md) and the [desktop guide](../../desktopApp/README.md).

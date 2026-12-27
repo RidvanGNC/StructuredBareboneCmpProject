@@ -20,7 +20,6 @@ import platform.Foundation.preferredLanguages
 import platform.Foundation.timeZoneWithName
 import kotlin.time.Instant
 
-// Unverified: compiled only, no Mac was available to run it.
 actual fun valueFormatter(localeTag: String, timeZone: String?): ValueFormatter = IosValueFormatter(
     NSLocale(localeIdentifier = localeTag),
     timeZone?.let { NSTimeZone.timeZoneWithName(it) } ?: NSTimeZone.localTimeZone,

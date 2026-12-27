@@ -151,4 +151,4 @@ Only values that do not change with the language (keys, ids, header names, timeo
   `composeApp/src/jvmTest/.../LocalizationRulesTest.kt`. The tests there fail when a file, key, placeholder or plural
   form is missing or when a composable contains a string literal.
 - Android and desktop read the process locale (`Locale.getDefault()`) when resources are resolved. iOS
-  reads the app language at process start, so an iOS change needs a restart (unverified, no Mac available).
+  reads the app language at process start, so an iOS change needs a restart (not tried on a simulator or a device yet).
