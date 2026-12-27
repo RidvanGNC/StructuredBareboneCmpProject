@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.toUpperCase
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.IconSize
 import org.structured_barebone.theme.Spacing
@@ -137,7 +139,7 @@ fun IconTile(
     }
 }
 
-/** A circle that shows up to two initials. */
+/** A circle that shows up to two initials, as capital letters of the language of the app: a Turkish "i" becomes "İ". */
 @Composable
 fun AvatarCircle(initials: String, modifier: Modifier = Modifier) {
     Box(
@@ -147,7 +149,7 @@ fun AvatarCircle(initials: String, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = initials.take(MAX_INITIALS).uppercase(),
+            text = initials.take(MAX_INITIALS).toUpperCase(Locale.current),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )

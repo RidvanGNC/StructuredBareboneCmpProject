@@ -42,12 +42,14 @@ import org.structured_barebone.theme.AppTheme
 import org.structured_barebone.theme.LocalLayoutSize
 import org.structured_barebone.theme.showsTwoPanes
 import org.structured_barebone.ui.AppTextField
+import org.structured_barebone.ui.AvatarCircle
 import org.structured_barebone.ui.ListDetailLayout
 import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.LocalHeaderActions
 import org.structured_barebone.ui.ScreenBody
 import org.structured_barebone.ui.ScreenHeader
 import org.structured_barebone.ui.TypeToConfirmDialog
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -214,6 +216,22 @@ class ScreenLayoutTest {
         onNode(hasSetTextAction()).performScrollTo().performTextInput("project")
 
         onNodeWithText("Delete").assertIsEnabled()
+    }
+
+    @Test
+    fun the_initial_of_a_name_is_the_capital_letter_of_the_language() {
+        val original = Locale.getDefault()
+        try {
+            listOf("tr-TR" to "İ", "en-US" to "I").forEach { (language, initial) ->
+                Locale.setDefault(Locale.forLanguageTag(language))
+                runDesktopComposeUiTest {
+                    setContent { AppTheme { AvatarCircle("i") } }
+                    onNodeWithText(initial).assertIsDisplayed()
+                }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
     }
 
     private companion object {
