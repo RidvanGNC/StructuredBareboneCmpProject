@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
 
 /** Every start is a process of its own ([main] in `SingleWindowProcess.kt`), because the lock is one between processes. */
 class SingleWindowTest {
-    private val root: File = Files.createTempDirectory("single-window").toFile()
+    // Short names: a socket file has room for about 100 characters, and the temporary folder of macOS takes half of them.
+    private val root: File = Files.createTempDirectory("one").toFile()
     private val classpath = File(root, "classpath").apply {
         writeText("-cp \"${System.getProperty("java.class.path").replace('\\', '/')}\"")
     }
@@ -139,6 +140,6 @@ class SingleWindowTest {
 
     // setup:end
     private companion object {
-        const val ID = "com.example.template"
+        const val ID = "com.example.app"
     }
 }

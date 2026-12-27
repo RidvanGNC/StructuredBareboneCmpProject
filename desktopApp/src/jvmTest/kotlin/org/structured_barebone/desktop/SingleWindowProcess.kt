@@ -39,6 +39,8 @@ fun main(args: Array<String>) {
         if (window == Window.HANGS) Thread.sleep(Long.MAX_VALUE)
         window != Window.CLOSES
     }
+    // The lock must not go with an object that nobody refers to any more.
+    System.gc()
     println("listens")
     if (window == Window.CLOSES) {
         asked.await()

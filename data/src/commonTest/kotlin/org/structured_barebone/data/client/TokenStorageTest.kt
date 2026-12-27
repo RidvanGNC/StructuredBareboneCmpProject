@@ -108,7 +108,9 @@ class TokenStorageTest {
 
     @Test
     fun renewed_tokens_belong_to_the_session_they_were_issued_for() = runTest {
-        val storage = TokenStorage(MapSettings(), InMemorySecureKeyStore())
+        val settings = MapSettings()
+        val keys = InMemorySecureKeyStore()
+        val storage = TokenStorage(settings, keys)
         storage.save("a1", "ra1")
         val sessionA = assertNotNull(storage.sessionId.value)
 
@@ -122,8 +124,10 @@ class TokenStorageTest {
 
         storage.save("b1", "rb1")
         assertFalse(storage.renew(SessionTokens(sessionA, "a3", "ra3")))
+        storage.beginSignOut(sessionA)
         storage.clear(sessionA)
         assertEquals("b1", storage.accessToken())
+        assertEquals("b1", TokenStorage(settings, keys).accessToken(), "a late sign-out must not end the next session")
     }
 
     @Test
