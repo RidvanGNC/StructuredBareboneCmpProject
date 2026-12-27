@@ -16,6 +16,7 @@ data class ActionReference(val repository: String, val sha: String)
 
 /** Reads and edits version text only; layout, comments and line endings of the files stay as they are. */
 object DependencyFiles {
+    private const val KOTLIN = "org.jetbrains.kotlin"
     private val section = Regex("^\\s*\\[([A-Za-z]+)]")
     private val versionLine = Regex("^\\s*([A-Za-z0-9_.-]+)\\s*=\\s*\"([^\"]+)\"")
     private val versionRef = Regex("version\\.ref\\s*=\\s*\"([^\"]+)\"")
@@ -58,14 +59,16 @@ object DependencyFiles {
 
     /**
      * The versions of the other catalog entries a release of [entry] was built with, by key.
+     * All of Kotlin has one version, so any of its artifacts counts: libraries name `kotlin-stdlib`, the catalog does not.
      *
      * @param pom the published POM file of one of its modules in that release.
      */
     fun neededVersions(entry: CatalogVersion, catalog: Collection<CatalogVersion>, pom: (CatalogModule) -> String?): Map<String, Version> {
+        fun unit(coordinate: String) = if (coordinate.startsWith("$KOTLIN:")) KOTLIN else coordinate
         val keys = catalog.filter { it.key != entry.key }
-            .flatMap { other -> other.modules.filterNot { it.plugin }.map { it.coordinate to other.key } }.toMap()
+            .flatMap { other -> other.modules.filterNot { it.plugin }.map { unit(it.coordinate) to other.key } }.toMap()
         return entry.modules.filterNot { it.plugin }.mapNotNull(pom).flatMap(::readPomDependencies)
-            .mapNotNull { (coordinate, version) -> keys[coordinate]?.let { it to version } }
+            .mapNotNull { (coordinate, version) -> keys[unit(coordinate)]?.let { it to version } }
             .groupBy({ it.first }, { it.second }).mapValues { (_, versions) -> versions.max() }
     }
 

@@ -49,6 +49,27 @@ class DependencyFilesTest {
         assertEquals(mapOf("serialization" to "3.10.0"), needed.mapValues { it.value.text })
     }
 
+    /** Libraries name kotlin-stdlib, which the catalog does not have. */
+    @Test
+    fun aPomThatNamesAnyKotlinArtifactNeedsThatKotlin() {
+        val versions = DependencyFiles.readCatalog(
+            """
+            [versions]
+            kotlin = "2.5.0"
+            ktor = "3.6.1"
+            [libraries]
+            kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+            ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+            """.trimIndent(),
+        ).first
+        val pom = "<dependency><groupId>org.jetbrains.kotlin</groupId><artifactId>kotlin-stdlib</artifactId><version>2.6.0</version></dependency>" +
+            "<dependency><groupId>org.jetbrains.kotlinx</groupId><artifactId>kotlinx-io-core</artifactId><version>9.0.0</version></dependency>"
+        fun needed(key: String) = DependencyFiles.neededVersions(versions.first { it.key == key }, versions) { pom }.mapValues { it.value.text }
+
+        assertEquals(mapOf("kotlin" to "2.6.0"), needed("ktor"))
+        assertEquals(emptyMap(), needed("kotlin"))
+    }
+
     @Test
     fun catalogEditTouchesOneKeyAndKeepsTheLayout() {
         assertEquals(catalog.replace("ktor = \"3.6.1\" #Ktor", "ktor = \"3.7.0\" #Ktor"), DependencyFiles.setCatalogVersion(catalog, "ktor", "3.6.1", "3.7.0"))
