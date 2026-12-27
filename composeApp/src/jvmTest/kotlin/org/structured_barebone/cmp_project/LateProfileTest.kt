@@ -210,6 +210,13 @@ class LateProfileTest {
         press("no draft")
     }
 
+    /** The menu finds the pages again only when the start page is still the one that they were opened on. */
+    private fun DesktopComposeUiTest.leaveAndReturnThroughTheMenu() {
+        press("Profile")
+        waitForText("Appearance")
+        press("Refresh")
+    }
+
     private fun DesktopComposeUiTest.shot(name: String) {
         val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
         ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
@@ -225,6 +232,8 @@ class LateProfileTest {
         profileArrives()
 
         waitForText("Letter number 7")
+        onNodeWithText("a draft").assertExists()
+        leaveAndReturnThroughTheMenu()
         onNodeWithText("a draft").assertExists()
         back()
         waitForText("All letters")
@@ -243,6 +252,8 @@ class LateProfileTest {
         profileArrives()
 
         waitForText("All letters")
+        onNodeWithText("a filter").assertExists()
+        leaveAndReturnThroughTheMenu()
         onNodeWithText("a filter").assertExists()
     }
 
