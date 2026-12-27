@@ -62,6 +62,7 @@ seçim cihazda saklanır (mimari kararlardaki yerelleştirme bölümüne bakın)
 | Web istemcisi | Ayrı React base (`BaseReactFrontendProject`) | [contracts rehberi](../../contracts/README.md) |
 | Özellik dağıtımı | Sunucu entitlement’ının açtığı, yerelde derlenmiş paketler | [tenant paket rehberi](../../packages/tenant/README.md) |
 | Kayıt, parola ve oturumlar | İsteğe bağlı paket, kurulu değil | [account paket rehberi](../../packages/account/README.md) |
+| Hesap yerine cihaz anahtarıyla giriş | İsteğe bağlı paket, kurulu değil; account paketiyle birlikte kullanılmaz | [device paket rehberi](../../packages/device/README.md) |
 | Uygulamayı açan bağlantılar | Derlemede host ya da şema verilene kadar kapalı | [gezinme rehberi](../../navigation/README.md) |
 | Sunucudan resim | İsteğe bağlı `:packages:images`, kurulu gelmez | [resim paketi](../../packages/images/README.md) |
 | Ortak sınır | Ortak istemci kodu değil, OpenAPI sözleşmesi | [contracts rehberi](../../contracts/README.md) |

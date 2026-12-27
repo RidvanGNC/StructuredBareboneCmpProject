@@ -49,6 +49,7 @@ include(":feature")
 include(":packages:sample")
 include(":packages:tenant")
 include(":packages:account")
+include(":packages:device")
 include(":packages:images")
 
 // Developer tooling (not shipped): local CI and the weekly maintenance (tools/ci/README.md), scripts/setup.* (tools/setup/README.md).

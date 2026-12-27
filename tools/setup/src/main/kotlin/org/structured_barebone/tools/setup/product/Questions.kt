@@ -72,10 +72,10 @@ class Questions(private val options: Map<String, String>, private val readLine: 
             if (text in allowed) text else throw SetupError("one of ${allowed.joinToString()}")
         }
 
-        /** Several of [allowed] separated by commas; `all` and `none` are short for every one and no one. */
-        fun readSome(allowed: List<String>): (String) -> String = { text ->
+        /** Several of [allowed] separated by commas; `all` and `none` are short for every one of [all] and no one. */
+        fun readSome(allowed: List<String>, all: List<String> = allowed): (String) -> String = { text ->
             val chosen = when (text) {
-                "all" -> allowed
+                "all" -> all
                 "none", "" -> emptyList()
                 else -> text.split(',').map { it.trim() }
             }

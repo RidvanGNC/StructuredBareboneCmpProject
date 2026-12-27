@@ -121,6 +121,7 @@ class ProductFiles(private val product: Product) {
                 "ResolvedModules", "UpdatePolicy", "UpdateScanner", "Version",
             ).map { "$TOOLS/$it.kt" } + listOf("DependencyFilesTest", "MaintenanceFilesTest", "UpdatePolicyTest").map { "$TOOL_TESTS/$it.kt" },
             "tenant" to listOf("docs/tenant-architecture.md", "contracts/tenant-api.openapi.yaml"),
+            "device" to listOf("contracts/backend/v1.devices.json"),
         )
 
         /** The release workflow builds files for Android and Windows only. */

@@ -49,4 +49,5 @@ multi-tenant，显式接入 `:packages:tenant`。请先阅读 [tenant 架构](..
 | 决策 | 默认 | 更改前请阅读 |
 | --- | --- | --- |
 | 注册、密码和会话 | 可选包 `:packages:account`，默认未安装 | [account 包指南](../../packages/account/README.md) |
+| 用设备密钥代替账户登录 | 可选包 `:packages:device`，默认未安装；不能与 account 包同时使用 | [device 包指南](../../packages/device/README.md) |
 | 服务器图片 | 可选包 `:packages:images`，默认未安装 | [images 包](../../packages/images/README.md) |

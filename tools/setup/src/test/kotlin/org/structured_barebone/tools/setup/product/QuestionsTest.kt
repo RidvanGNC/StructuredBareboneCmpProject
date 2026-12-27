@@ -46,6 +46,8 @@ class QuestionsTest {
         assertEquals("", Questions.readBackend("none"))
         assertEquals("account,tenant", Questions.readSome(listOf("account", "tenant"))("tenant, account"))
         assertEquals("account,tenant", Questions.readSome(listOf("account", "tenant"))("all"))
+        assertEquals("account", Questions.readSome(listOf("account", "device"), all = listOf("account"))("all"))
+        assertEquals("device", Questions.readSome(listOf("account", "device"), all = listOf("account"))("device"))
         assertEquals("", Questions.readSome(emptyList())("all"))
         assertEquals("no", Questions.readYesNo("N"))
     }

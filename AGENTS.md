@@ -99,4 +99,7 @@ Email and password sign-in is part of the template (`:screen:login`, the session
 <!-- setup:if account -->
 Registration, password reset and change, the list of sessions and account deletion are the optional `:packages:account`, which the base does not install (`packages/account/README.md`).
 <!-- setup:end -->
+<!-- setup:if device -->
+Sign-in with a device key and pairing codes, for a backend made with `--auth devices`, is the optional `:packages:device`, not installed either (`packages/device/README.md`). It excludes `:packages:account`.
+<!-- setup:end -->
 Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.

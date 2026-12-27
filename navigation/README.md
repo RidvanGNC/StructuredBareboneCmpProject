@@ -54,7 +54,8 @@ modules and hooks, `App()` shows the pages of the same value.
   callbacks to the screens instead of the navigator, so they can be shown and tested alone.
 
 `AppFeatures` refuses half a registration when the app starts and in the tests: a menu entry or start page without a
-page, an unknown parent, two pages with one route or one link, a feature id its module does not declare.
+page, an unknown parent, two pages with one route or one link, a feature id its module does not declare. It also refuses
+two modules of which one `excludes` the other (`FeatureModule`), because both replace the same part of the app.
 
 ## Who sees what
 

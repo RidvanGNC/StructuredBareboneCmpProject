@@ -5,6 +5,11 @@ authorization authoritative.
 
 - `backend/v1.json`: extract of the backend's generated OpenAPI document (
   its generated document). Sign-in, refresh, sign-out and the profile are defined here. Never edit it by hand.
+<!-- setup:if device -->
+- `backend/v1.devices.json`: extract of the document of a backend that signs in devices instead of accounts
+  (made with `--auth devices`). Only
+  `:packages:device` uses it.
+<!-- setup:end -->
 - `common.openapi.yaml`: the error document, the client version gate, the health probe and the guest setting, for
   contracts written in this repository. The guest setting (`GET /api/v1/guest-access`) waits for the backend (BE-01);
   replace it with the backend's own definition once `backend/v1.json` has one.
@@ -29,6 +34,10 @@ arrives, the backend does not send it yet.
 <!-- setup:if account -->
 `AccountContractTest` in `:packages:account` does the same for the account pages; run `:packages:account:jvmTest` too. Its
 known gaps are `current` in `/me/sessions` and the endpoint that deletes an account (BE-11).
+<!-- setup:end -->
+<!-- setup:if device -->
+`DeviceContractTest` in `:packages:device` compares the device endpoints with their own copy; run `:packages:device:jvmTest`.
+The document does not list the error codes; they are in the documentation of the backend.
 <!-- setup:end -->
 
 ## Trying a running backend
