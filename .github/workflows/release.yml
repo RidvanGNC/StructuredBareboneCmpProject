@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the Android APK/AAB and the Windows MSI, writes SHA-256 sums and opens a DRAFT release; a person
+# Builds the files listed in docs/release.md, writes SHA-256 sums and opens a DRAFT release; a person
 # publishes it. Runs on a version tag (v1.2.3), by hand, or from another workflow (workflow_call), so a
 # product repository can call it with its own brand file and secrets.
 on:

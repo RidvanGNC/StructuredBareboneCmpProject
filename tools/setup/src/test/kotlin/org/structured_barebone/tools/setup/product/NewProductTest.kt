@@ -104,6 +104,7 @@ class NewProductTest {
         val workflows = files.text(".github/workflows/ci.yml") + files.text(".github/workflows/release.yml")
         listOf("androidApp", "xcodebuild", "variants", "KEYSTORE", "- android").forEach { assertFalse(it in workflows, it) }
         assertContains(workflows, ":desktopApp:compileKotlinJvm")
+        listOf("APK", "keystore", "signing key").forEach { assertFalse(it in files.text("docs/release.md") + files.text(".github/workflows/release.yml"), it) }
     }
 
     @Test
