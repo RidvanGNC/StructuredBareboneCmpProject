@@ -62,7 +62,8 @@ state.errors.general?.let { FormErrorLine(errorText(it)) }
 - The hardware Enter key submits from every single-line field; in `MultilineTextField` it starts a new line. Tab always
   moves on. The action key of a software keyboard goes to the next field; the last field gets `ImeAction.Done`.
 - Keep the fields enabled while a request runs and ignore a second submit instead: a disabled field loses the focus, so
-  the user could not type on after a refused request.
+  the user could not type on after a refused request. `SubmitButton` works the same way: while `submitting` it ignores a
+  press and is announced as disabled, but keeps its focus and its name.
 - `NumberTextField` keeps plain text with a point, whatever the language shows; `toDecimalOrNull()` gives the number to send.
 
 Password managers read the `contentType` of a field; `PasswordTextField` has it already (`ContentType.NewPassword`
@@ -112,6 +113,7 @@ when it can be built and tested.
 | Fields with an error | marked as invalid with the text of the error, read when the user reaches the field |
 | `FormErrorLine` | announced at once |
 | `CheckboxField`, `ChoiceField` | a checkbox with its text; a menu with its label and value |
+| `SubmitButton` | a disabled button with its label while a request runs |
 
 Compose passes this to TalkBack on Android, VoiceOver on iOS, and through Java Accessibility to VoiceOver on
 macOS and to NVDA or JAWS on Windows (only with the Java Access Bridge). Linux screen readers are not supported

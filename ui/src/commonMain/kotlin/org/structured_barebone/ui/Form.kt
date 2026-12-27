@@ -3,6 +3,7 @@ package org.structured_barebone.ui
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +22,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -49,10 +52,23 @@ fun FormErrorLine(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The button of a form. While [submitting] it shows progress instead of its [label] and cannot be pressed. */
+/**
+ * The button of a form. While [submitting] it shows progress instead of its [label] and ignores a press. It only looks and
+ * reads as disabled then: a button that is disabled loses the focus, and the keyboard user starts again at the first field.
+ */
 @Composable
 fun SubmitButton(label: String, submitting: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = !submitting) {
+    val colors = ButtonDefaults.buttonColors()
+    Button(
+        onClick = { if (!submitting) onClick() },
+        modifier = Modifier.semantics {
+            if (submitting) {
+                contentDescription = label
+                disabled()
+            }
+        },
+        colors = if (submitting) colors.copy(colors.disabledContainerColor, colors.disabledContentColor) else colors,
+    ) {
         if (submitting) {
             CircularProgressIndicator(modifier = Modifier.size(IconSize.sm), strokeWidth = LineWidth.thick)
         } else {

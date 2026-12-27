@@ -38,6 +38,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -431,6 +432,22 @@ class AppFlowTest {
 
         waitForText("The email or password is incorrect.")
         onNodeWithText("Password").assertIsFocused()
+    }
+
+    @Test
+    fun after_a_refused_sign_in_the_button_still_has_the_focus() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(AppConfig("https://api.test"))
+        show()
+        waitForText("Email")
+        auth.answerDelay = 200
+        onNodeWithText("Email").performTextInput("user@example.test")
+        onNodeWithText("Password").performTextInput("wrong")
+
+        val button = onNode(hasText("Sign in") and hasClickAction())
+        button.requestFocus().performKeyInput { pressKey(Key.Enter) }
+
+        waitForText("The email or password is incorrect.")
+        button.assertIsFocused()
     }
 
     @Test
