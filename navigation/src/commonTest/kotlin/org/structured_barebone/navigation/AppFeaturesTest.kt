@@ -108,6 +108,7 @@ class AppFeaturesTest {
 
     private val permissions = object : UserPermissions {
         var held = emptySet<String>()
+        override var known = true
         override val changes: Flow<Unit> = emptyFlow()
         override fun holdsAll(permissions: Set<String>) = held.containsAll(permissions)
     }
@@ -144,6 +145,24 @@ class AppFeaturesTest {
 
         assertEquals(Reports, features.visibleStartPage(access(features) { _, _ -> true }))
         assertEquals(Home, features.visibleStartPage(access(features) { _, _ -> false }))
+    }
+
+    @Test
+    fun the_preferred_start_page_stays_until_it_is_known_that_the_user_may_not_see_it() {
+        val report = page<Reports>(permissions = setOf("reports.view")) { _, _ -> }
+        val features = AppFeatures(base, listOf(AppFeature(module, listOf(report), listOf(entry(Reports)), startPage = Reports)))
+        fun startPage(preferred: Any? = null) =
+            features.visibleStartPage(access(features) { _, _ -> true }, preferred?.let(features::routeName))
+
+        permissions.known = false
+        assertEquals(Home, startPage())
+        assertEquals(Reports, startPage(preferred = Reports))
+
+        permissions.known = true
+        assertEquals(Home, startPage(preferred = Reports))
+        permissions.held = setOf("reports.view")
+        assertEquals(Reports, startPage())
+        assertEquals(Home, startPage(preferred = Home))
     }
 
     @Test

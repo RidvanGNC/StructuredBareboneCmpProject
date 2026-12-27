@@ -15,6 +15,15 @@ interface UserPermissions {
     /** True while the permissions of a new session are on their way, so a "no" from [holdsAll] is not the last word. */
     val loading: Flow<Boolean> get() = flowOf(false)
 
+    /**
+     * False until the server has named the permissions of this session, also while it cannot be reached: a "no" from
+     * [holdsAll] then says nothing about the user. A change is announced by [changes].
+     */
+    val known: Boolean get() = true
+
+    /** Asks the server again; the answer arrives through [changes]. */
+    suspend fun refresh() {}
+
     /** True when the user holds every one of [permissions]; always true for an empty set. */
     fun holdsAll(permissions: Set<String>): Boolean
 }

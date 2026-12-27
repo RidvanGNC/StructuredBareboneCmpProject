@@ -43,7 +43,10 @@ modules and hooks, `App()` shows the pages of the same value.
   the menu by itself. A sub page names the route of its menu entry as `parent`; that entry stays selected.
 - **Menu entry**: opens a page. Smaller `order` first; the base uses 100 (home) and 200 (profile), the default is 1000.
 - **Start page**: replaces the one of the base; one feature may name one. While the user may not see it, the app starts
-  on the first menu entry. When that changes, the app goes to the new start page.
+  on the first menu entry. When the start page becomes visible, for example because the profile arrives late, the app goes
+  there, but only while the user has not left that first page yet: another start page drops every open page and its input.
+  For the same reason the start page of a restarted process stays until the permissions are known. When the user loses the
+  start page in use, the app starts again on the first page that is left.
 - **Slots** (`AppSlot`): `TOP_BAR` beside the actions of every `ScreenHeader`, `HOME` and `PROFILE` as sections. A
   product page that replaces one of these shows them with `FeatureSlot(AppSlot.HOME, navigator)`, which can also show
   something else while there is nothing (`empty`).
@@ -58,7 +61,9 @@ page, an unknown parent, two pages with one route or one link, a feature id its 
 Pages, menu entries and slots may name a `featureId` and `permissions`. `FeatureAccess` (`:feature`) asks the
 `FeatureVisibilityPolicy` and the `UserPermissions`; both have to agree. A part without a feature id goes with its
 module. The menu follows the changes both report. A menu entry is also hidden while its page is. A page the user may not
-see is not composed: whoever navigates to its route gets a "not available" page with a way back.
+see is not composed: whoever navigates to its route gets a "not available" page with a way back. While the permissions are
+not known (`UserPermissions.known`), that page does not refuse anybody: it shows that it is loading or, when the server
+cannot be reached, that it could not be loaded, with "Try again".
 
 This shapes the interface only. The backend must still authorize every protected operation.
 
@@ -121,8 +126,9 @@ What the app does with a link (`AppLinks`):
   text that could change the address of a request (`..`, an encoded slash) is refused too. The user reads "This link cannot be
   opened", without a reason, and stays on the page. The bare address of the host only opens the app.
 - `FeatureAccess` applies as for every navigation. A guest is asked to sign in for a closed page and continues there.
-- It waits while the session is checked, while nobody is signed in, behind an `AppGate`, and until the permissions are
-  known. A new link replaces the waiting one. A waiting page survives a restarted process: its route is in the saved state, the link itself never is.
+- It waits while the session is checked, while nobody is signed in, and behind an `AppGate`. A page the user may not see
+  yet also waits for the answer to the permission request; any other opens at once. A new link replaces the waiting one. A
+  waiting page survives a restarted process: its route is in the saved state, the link itself never is.
 - **Who gets a waiting link:** the next one who signs in, also after a session that expired, because the person in front of
   the device opened it. When a user signs out on purpose it is forgotten.
 - The page opens on top of the open one, so nothing the user has typed is lost. Back returns there; when the link has
@@ -154,8 +160,10 @@ In `installedFeatures`, not in `BaseFeature.kt`:
 A sub page passes `onBack` to `ScreenHeader`, which shows a labelled back button. The system gesture on Android and
 the **Escape** key on desktop do the same; on the first page they do nothing in the app. The page before keeps its
 scroll position and its view models, also when the window is resized or the phone is turned meanwhile. Every menu
-entry keeps the pages opened from it; a click on the selected entry returns to its first page. A click that comes from
-a page that was already left does nothing.
+entry keeps the pages opened from it, also below a page of another entry, for example of a link; a click on the
+selected entry returns to its first page. A sub page that was opened over a page of another entry, such as a link over the
+home page, is not one of them: only back returns to it, and a click on its menu entry opens the first page. A click that
+comes from a page that was already left does nothing.
 
 Page transitions are those of the platform (a fade on Android, a slide on iOS, none on desktop) and stand still when
 `LocalReduceMotion` is true.

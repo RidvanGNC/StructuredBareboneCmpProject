@@ -8,10 +8,11 @@ at run time; the server can only change which compiled features the user may see
   with entitlements registers its own `FeatureVisibilityPolicy` in Koin; the optional `:packages:tenant`
   provides `EntitlementVisibilityPolicy`, which shows only features the server granted. A policy that
   depends on changing state also emits on `changes`, so the menu follows it.
-- `UserPermissions` answers what the signed-in user may do (`holdsAll`) and emits on `changes`. The base registers
-  `AccountPermissions`, which reads the profile; the rules are in `docs/architecture-decisions.md`. A feature declares
-  its own keys, the same `module.resource.action` names the backend checks; the base has none. In a screen use
-  `hasPermissions(...)` from `:ui`.
+- `UserPermissions` answers what the signed-in user may do (`holdsAll`) and emits on `changes`. `known` is false until
+  the server has answered, also while it cannot be reached; a "no" is not a refusal then, and `refresh()` asks again.
+  The base registers `AccountPermissions`, which reads the profile; the rules are in `docs/architecture-decisions.md`. A
+  feature declares its own keys, the same `module.resource.action` names the backend checks; the base has none. In a
+  screen use `hasPermissions(...)` from `:ui`.
 - `FeatureRegistry` answers `isVisible`, `visibleFeatureIds` and `activeModules`, and runs the hooks in
   registration order. When each hook runs is described in `data/README.md` (session life cycle). A feature that keeps
   user data on the device deletes it in `onSessionEnded`, for example

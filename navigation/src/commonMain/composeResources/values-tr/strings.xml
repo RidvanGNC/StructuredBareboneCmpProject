@@ -1,6 +1,7 @@
 <resources>
     <string name="page_unavailable_title">Kullanılamıyor</string>
     <string name="page_unavailable_message">Bu sayfa hesabınız için kullanılamıyor.</string>
+    <string name="page_not_loaded_message">Bu sayfa yüklenemedi.</string>
     <string name="sign_in_required_title">Devam etmek için giriş yapın</string>
     <string name="sign_in_required_message">Bu sayfa bir hesap gerektiriyor.</string>
 </resources>

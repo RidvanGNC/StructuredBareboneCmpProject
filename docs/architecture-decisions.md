@@ -42,6 +42,7 @@ one. The back stack and the state of the screens belong to the session and are g
 The start waits for the check of a stored session for `AppConfig.sessionCheckWaitMillis` (3 seconds) at most. After
 that the app opens and the check goes on; when the server then refuses the session, the user is signed out with the
 message. Until the server has answered, screens may be empty and permission-controlled parts stay hidden.
+What the user has opened by then stays when the answer arrives, unless the start page turns out to be closed for them.
 
 A line that says the server cannot be reached is available and off by default: `offlineNotice=true` (or
 `APP_OFFLINE_NOTICE`). It probes the server every 30 seconds, less often while it is unreachable, and only while the app

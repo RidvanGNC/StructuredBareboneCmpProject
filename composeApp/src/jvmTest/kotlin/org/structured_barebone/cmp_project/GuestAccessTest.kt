@@ -410,7 +410,9 @@ class GuestAccessTest {
         signInAs("first")
 
         waitForText("My orders")
-        // The items lie below it.
+        // The item lies below it, and the list below that.
+        menuEntry("Refresh").performClick()
+        waitForText("Details of 3")
         menuEntry("Refresh").performClick()
         waitForText("Full item 1")
     }

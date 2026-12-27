@@ -1,6 +1,7 @@
 <resources>
     <string name="page_unavailable_title">Not available</string>
     <string name="page_unavailable_message">This page is not available for your account.</string>
+    <string name="page_not_loaded_message">This page could not be loaded.</string>
     <string name="sign_in_required_title">Sign in to continue</string>
     <string name="sign_in_required_message">This page needs an account.</string>
 </resources>

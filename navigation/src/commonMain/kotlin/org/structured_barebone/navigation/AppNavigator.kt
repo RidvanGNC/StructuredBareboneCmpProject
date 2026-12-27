@@ -50,15 +50,15 @@ class AppNavigator internal constructor(
      */
     fun openTopLevel(route: Any) = ifCurrent {
         val selected = isSelected(route)
-        if (navController.currentDestination?.hasRoute(route::class) == true) return@ifCurrent
+        if (isOpen(route)) return@ifCurrent
         if (selected && navController.popBackStack(route::class, inclusive = false)) return@ifCurrent
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = !selected
         }
-        // The restored pages can end with one of another entry that was opened from here.
-        if (!isSelected(route)) navController.popBackStack(route::class, inclusive = false)
+        // The restored pages can end with some of another entry that were opened from here. Only those go.
+        while (!isSelected(route) && !isOpen(route)) if (!navController.popBackStack()) break
     }
 
     /**
@@ -100,6 +100,8 @@ class AppNavigator internal constructor(
         navController.popBackStack(SignInPage::class, inclusive = true)
         continueAt?.let(features::decode)?.let { open(it) }
     }
+
+    private fun isOpen(route: Any) = navController.currentDestination?.hasRoute(route::class) == true
 
     private fun isSelected(route: Any) = features.menuRouteOf(navController.currentDestination) == route::class
 
