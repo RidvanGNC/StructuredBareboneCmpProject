@@ -27,6 +27,14 @@ class FeatureAccess(
     /** See [UserPermissions.loading]. */
     val loading: Flow<Boolean> get() = permissions?.loading ?: flowOf(false)
 
+    /** See [UserPermissions.known]. */
+    val permissionsKnown: Boolean get() = permissions?.known != false
+
+    /** See [UserPermissions.refresh]. */
+    suspend fun refreshPermissions() {
+        permissions?.refresh()
+    }
+
     /**
      * @param featureId null for a part that belongs to the whole module: allowed while the module is active.
      * @param guestContent the guest content the part belongs to, or [OPEN_TO_GUESTS]; null for a part that needs an account.

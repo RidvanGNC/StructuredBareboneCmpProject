@@ -10,7 +10,7 @@ import org.structured_barebone.feature.FeatureAccess
 
 /**
  * Shows what the installed features put into [slot], one after the other, or [empty] when the user may see none of it.
- * Right after signing in the permissions are still on their way; [empty] waits until they are known.
+ * Right after signing in the permissions are still on their way; [empty] waits for the answer.
  */
 @Composable
 fun FeatureSlot(slot: AppSlot, navigator: AppNavigator, empty: @Composable () -> Unit = {}) {
@@ -35,6 +35,11 @@ internal class VisibleFeatures(private val features: AppFeatures, private val ac
 
     /** See [FeatureAccess.loading]. */
     val loading: Flow<Boolean> get() = access.loading
+
+    /** See [FeatureAccess.permissionsKnown]. */
+    val permissionsKnown: Boolean get() = access.permissionsKnown
+
+    suspend fun refreshPermissions() = access.refreshPermissions()
 
     fun slots(slot: AppSlot): List<IndexedValue<SlotContent>> = features.visibleSlots(slot, access)
 }

@@ -99,9 +99,13 @@ class AppFeatures(
     /**
      * The start page, or the first menu entry while the user may not see that page.
      *
-     * @param preferred the [routeName] of the one that is taken instead while the user may see it.
+     * @param preferred the [routeName] of the one that is taken instead while the user may see it, and as long as nobody
+     * knows whether the user may.
      */
     internal fun visibleStartPage(access: FeatureAccess, preferred: String? = null): Any {
+        if (!access.permissionsKnown) {
+            (listOf(startPage) + menu.map { it.route }).firstOrNull { routeName(it) == preferred }?.let { return it }
+        }
         val own = startPage.takeIf { isPageVisible(it, access) }
         val candidates = listOfNotNull(own) + visibleMenu(access).map { it.route }
         return candidates.firstOrNull { routeName(it) == preferred } ?: candidates.firstOrNull() ?: startPage

@@ -14,6 +14,12 @@ class AccountPermissions(private val config: AppConfig, private val user: Curren
     override val changes: Flow<Unit> = user.state.map { it.profile?.permissions }.distinctUntilChanged().map { }
     override val loading: Flow<Boolean> = user.state.map { it.loading && it.profile == null }.distinctUntilChanged()
 
+    override val known: Boolean get() = !config.authEnabled || user.state.value.let { it.sessionId == null || it.profile != null }
+
+    override suspend fun refresh() {
+        user.refresh()
+    }
+
     override fun holdsAll(permissions: Set<String>): Boolean =
         permissions.isEmpty() || !config.authEnabled ||
             user.state.value.profile?.permissions.orEmpty().containsAll(permissions)

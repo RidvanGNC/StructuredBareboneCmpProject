@@ -43,7 +43,10 @@ modules and hooks, `App()` shows the pages of the same value.
   the menu by itself. A sub page names the route of its menu entry as `parent`; that entry stays selected.
 - **Menu entry**: opens a page. Smaller `order` first; the base uses 100 (home) and 200 (profile), the default is 1000.
 - **Start page**: replaces the one of the base; one feature may name one. While the user may not see it, the app starts
-  on the first menu entry. When that changes, the app goes to the new start page.
+  on the first menu entry. When the start page becomes visible, for example because the profile arrives late, the app goes
+  there, but only while the user has not left that first page yet: another start page drops every open page and its input.
+  For the same reason the start page of a restarted process stays until the permissions are known. When the user loses the
+  start page in use, the app starts again on the first page that is left.
 - **Slots** (`AppSlot`): `TOP_BAR` beside the actions of every `ScreenHeader`, `HOME` and `PROFILE` as sections. A
   product page that replaces one of these shows them with `FeatureSlot(AppSlot.HOME, navigator)`, which can also show
   something else while there is nothing (`empty`).
@@ -58,7 +61,9 @@ page, an unknown parent, two pages with one route or one link, a feature id its 
 Pages, menu entries and slots may name a `featureId` and `permissions`. `FeatureAccess` (`:feature`) asks the
 `FeatureVisibilityPolicy` and the `UserPermissions`; both have to agree. A part without a feature id goes with its
 module. The menu follows the changes both report. A menu entry is also hidden while its page is. A page the user may not
-see is not composed: whoever navigates to its route gets a "not available" page with a way back.
+see is not composed: whoever navigates to its route gets a "not available" page with a way back. While the permissions are
+not known (`UserPermissions.known`), that page does not refuse anybody: it shows that it is loading or, when the server
+cannot be reached, that it could not be loaded, with "Try again".
 
 This shapes the interface only. The backend must still authorize every protected operation.
 

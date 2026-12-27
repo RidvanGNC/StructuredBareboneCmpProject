@@ -3,6 +3,7 @@ package org.structured_barebone.feature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -16,7 +17,9 @@ import org.structured_barebone.data.client.SessionHooks
 import org.structured_barebone.data.client.SessionManager
 import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.data.model.UserProfile
+import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppMessages
+import org.structured_barebone.shared.model.ErrorKind
 import org.structured_barebone.shared.model.Result
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,8 +30,11 @@ import kotlin.test.assertTrue
 class AccountPermissionsTest {
     private val tokens = InMemoryTokenProvider()
     private var granted = setOf("notes.note.read")
+    private var reachable = true
     private val users = object : UserRepository {
-        override suspend fun profile() = Result.Success(UserProfile("u1", "user@example.test", permissions = granted))
+        override suspend fun profile() =
+            if (reachable) Result.Success(UserProfile("u1", "user@example.test", permissions = granted))
+            else Result.Error(AppError(ErrorKind.SERVER))
     }
 
     private fun TestScope.permissions(config: AppConfig, check: suspend (AccountPermissions, CurrentUser) -> Unit) = runTest {
@@ -52,6 +58,25 @@ class AccountPermissionsTest {
 
         assertTrue(permissions.holdsAll(setOf("notes.note.read", "notes.note.write")))
     }
+
+    @Test
+    fun a_server_that_cannot_be_reached_leaves_the_permissions_unknown_until_it_answers() =
+        TestScope().permissions(AppConfig("https://api.test")) { permissions, _ ->
+            assertTrue(permissions.known, "nobody is signed in")
+            reachable = false
+            tokens.save("a", "r")
+            assertFalse(permissions.loading.first())
+            assertFalse(permissions.known)
+
+            reachable = true
+            granted = emptySet()
+            permissions.refresh()
+            assertTrue(permissions.known)
+
+            reachable = false
+            permissions.refresh()
+            assertTrue(permissions.known, "the last answer counts")
+        }
 
     @Test
     fun nobody_and_a_guest_hold_nothing() {

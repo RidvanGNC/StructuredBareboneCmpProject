@@ -11,19 +11,24 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -37,6 +42,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.navigation.resources.Res
+import org.structured_barebone.navigation.resources.page_not_loaded_message
 import org.structured_barebone.navigation.resources.page_unavailable_message
 import org.structured_barebone.navigation.resources.page_unavailable_title
 import org.structured_barebone.navigation.resources.sign_in_required_message
@@ -69,9 +75,22 @@ fun SetupNavGraph(
     var accessRevision by remember { mutableIntStateOf(0) }
     LaunchedEffect(access) { access.changes.collect { accessRevision++ } }
     val visible = remember(features, access, accessRevision) { VisibleFeatures(features, access) }
-    // Another start page resets the navigation, so the one a guest began with stays when the guest signs in.
-    val guestStartPage = rememberSaveable { if (access.isGuest) features.routeName(features.visibleStartPage(access)) else "" }
-    val startPage = remember(visible) { features.visibleStartPage(access, preferred = guestStartPage) }
+    // Another start page resets the navigation: the open pages and their input are gone. So the one in use stays while the
+    // user may see it. Only one that stands in for the start page is given up when that becomes visible, and only as long as
+    // the user has not moved on from it. A guest keeps it in any case when signing in.
+    var keptStartPage by rememberSaveable {
+        mutableStateOf(if (access.isGuest) features.routeName(features.visibleStartPage(access)) else "")
+    }
+    val startPage = remember(visible) { features.visibleStartPage(access, preferred = keptStartPage) }
+    val currentStartPage by rememberUpdatedState(startPage)
+    DisposableEffect(navController, features) {
+        val listener = NavController.OnDestinationChangedListener { controller, destination, _ ->
+            val movedOn = destination.id != controller.graph.findStartDestination().id
+            if (movedOn || currentStartPage == features.startPage) keptStartPage = features.routeName(currentStartPage)
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
 
     val navigator = remember(navController, features, access) { AppNavigator(navController, features, access) }
     val currentSignIn by rememberUpdatedState(signIn)
@@ -88,7 +107,7 @@ fun SetupNavGraph(
     if (links != null) LaunchedEffect(links, navigator, visible) {
         access.loading.first { !it }
         // Another start page is about to reset the navigation. The effect starts again after that.
-        if (startPage != features.visibleStartPage(access, preferred = guestStartPage)) return@LaunchedEffect
+        if (startPage != features.visibleStartPage(access, preferred = keptStartPage)) return@LaunchedEffect
         launch { links.signIn.filterNotNull().collect { navigator.openSignInLink() } }
         links.page.filterNotNull().collect { route ->
             navigator.openLink(route)
@@ -170,16 +189,24 @@ private fun SignInRequired(navigator: AppNavigator) {
     }
 }
 
-/** Right after signing in the permissions are still on their way; the page must not be refused before they are known. */
+/** The page must not be refused before the permissions are known: they are still on their way, or the server cannot be reached. */
 @Composable
 private fun PageUnavailable(visible: VisibleFeatures, navigator: AppNavigator) {
     val loading by visible.loading.collectAsState(initial = null)
+    val scope = rememberCoroutineScope()
     when (loading) {
         null -> Unit
         true -> LoadingIndicator()
         false -> Column {
             ScreenHeader(stringResource(Res.string.page_unavailable_title), onBack = navigator.backOrNull())
-            StateMessage(stringResource(Res.string.page_unavailable_message), actionLabel = null)
+            if (visible.permissionsKnown) {
+                StateMessage(stringResource(Res.string.page_unavailable_message), actionLabel = null)
+            } else {
+                StateMessage(
+                    stringResource(Res.string.page_not_loaded_message),
+                    onAction = { scope.launch { visible.refreshPermissions() } },
+                )
+            }
         }
     }
 }
