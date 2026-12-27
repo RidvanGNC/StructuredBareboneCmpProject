@@ -6,7 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Runs on the desktop and on the Android target. A space in an expected text stands for a non-breaking space. */
+/** Runs on the desktop, on the Android target and on an iOS simulator. A space in an expected text stands for a non-breaking space. */
 class ValueFormatterTest {
     private val english = valueFormatter("en-US", "Europe/Istanbul")
     private val turkish = valueFormatter("tr-TR", "Europe/Istanbul")
@@ -56,6 +56,27 @@ class ValueFormatterTest {
     }
 
     @Test
+    fun a_zero_has_no_sign() {
+        assertText("$0.00", english.money(Money("-0.00", "USD")))
+        assertText("-$0.50", english.money(Money("-0.5", "USD")))
+    }
+
+    /** iOS writes the digits itself; here the same code runs where no Mac is needed. */
+    @Test
+    fun the_digits_of_an_amount_are_grouped_without_a_number_type() {
+        fun digits(amount: String, fraction: Int = 2, higher: Int = 0) =
+            Money(amount, "USD").exactDigits(fraction, ",", ".", higherGroupSize = higher)
+
+        assertEquals("90,071,992,547,409,931.01", digits("90071992547409931.01"))
+        assertEquals("123", digits("123.00", fraction = 0))
+        assertEquals("1,234.50", digits("-1234.5"))
+        assertEquals("0.005", digits("0.0050"))
+        assertEquals("7.00", digits("007"))
+        assertEquals("1,23,45,678.00", digits("12345678", higher = 2))
+        assertEquals("1234567.00", Money("1234567", "USD").exactDigits(2, ",", ".", groupSize = 0))
+    }
+
+    @Test
     fun an_amount_with_an_unknown_currency_is_still_shown() {
         // The desktop does not know the code and writes "1,234.5 QQQ"; Android and iOS write "QQQ 1,234.50".
         val text = english.money(Money("1234.50", "QQQ"))
@@ -74,7 +95,9 @@ class ValueFormatterTest {
 
         assertText("Mar 10, 2026", english.date(lateEvening))
         assertText("10 Mar 2026", turkish.date(lateEvening))
-        assertText("Mar 10, 2026, 12:30 AM", english.dateTime(lateEvening))
+        // The language data of Apple joins the two with "at".
+        val dateTime = english.dateTime(lateEvening).replace('\u00A0', ' ')
+        assertTrue(dateTime in listOf("Mar 10, 2026, 12:30 AM", "Mar 10, 2026 at 12:30 AM"), dateTime)
         assertText("10 Mar 2026 00:30", turkish.dateTime(lateEvening))
         assertText("Mar 9, 2026", valueFormatter("en-US", "UTC").date(lateEvening))
     }

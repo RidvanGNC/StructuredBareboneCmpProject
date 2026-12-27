@@ -6,7 +6,6 @@ import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
 import platform.Foundation.NSDateFormatterShortStyle
 import platform.Foundation.NSDateFormatterStyle
-import platform.Foundation.NSDecimalNumber
 import platform.Foundation.NSLocale
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
@@ -46,8 +45,17 @@ private class IosValueFormatter(private val locale: NSLocale, private val zone: 
         val format = numbers(NSNumberFormatterCurrencyStyle)
         format.currencyCode = value.currency
         val usualDigits = format.maximumFractionDigits.toInt()
-        val usedDigits = value.amount.substringAfter('.', missingDelimiterValue = "").trimEnd('0').length
-        return format.withDigits(usualDigits, maxOf(usualDigits, usedDigits)).text(NSDecimalNumber(string = value.amount))
+        val digits = value.exactDigits(
+            minFractionDigits = usualDigits,
+            groupingSeparator = format.currencyGroupingSeparator,
+            decimalSeparator = format.currencyDecimalSeparator,
+            groupSize = format.groupingSize.toInt(),
+            higherGroupSize = format.secondaryGroupingSize.toInt(),
+        )
+        // The formatter turns every number into a double, which rounds long amounts. So it only shows where the sign and
+        // the symbol go, on a one that the exact digits then replace.
+        val pattern = format.withDigits(0, 0).text(NSNumber(int = if (value.isNegative) -1 else 1))
+        return pattern.replaceFirst("1", digits)
     }
 
     override fun date(value: Instant): String = text(value, NSDateFormatterNoStyle, zone)
