@@ -117,3 +117,7 @@ Compose passes this to TalkBack on Android, VoiceOver on iOS, and through Java A
 macOS and to NVDA or JAWS on Windows (only with the Java Access Bridge). Linux screen readers are not supported
 by Compose. Announcements work on Android and iOS; Compose 1.12 does not pass live regions to desktop screen
 readers, which read the text only when the user reaches it.
+
+Fonts can be twice as large on a phone. Put chips and buttons that stand side by side into a `FlowRow`: a `Row` gives the
+first ones all the width and squeezes the last one to nothing. Check a new screen at 360 dp with a font scale of 2; a
+test sets it with `LocalDensity`, as in `ScreenLayoutTest`.

@@ -3,16 +3,19 @@ package org.structured_barebone.packages.sample
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +25,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -31,6 +36,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
 import org.structured_barebone.cmp_project.TestMain
 import org.structured_barebone.cmp_project.baseFeature
@@ -39,9 +45,11 @@ import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.createHttpClient
+import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.navigation.AppFeatures
+import org.structured_barebone.shared.model.AppLanguage
 import java.io.File
 import java.util.Collections
 import java.util.Locale
@@ -50,6 +58,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The samples in the real app shell. Screenshots are written to `build/ui-shots`. */
 @OptIn(ExperimentalTestApi::class)
@@ -78,7 +87,7 @@ class SampleAppTest {
         assertEquals(emptyList(), requests.toList())
     }
 
-    private fun DesktopComposeUiTest.open(config: AppConfig = AppConfig()) {
+    private fun DesktopComposeUiTest.open(config: AppConfig = AppConfig(), fontScale: Float = 1f) {
         startApp(config, AppFeatures(baseFeature, listOf(sampleFeature))) {
             modules(
                 module {
@@ -91,7 +100,12 @@ class SampleAppTest {
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = viewModels
         }
-        setContent { CompositionLocalProvider(LocalViewModelStoreOwner provides owner) { App() } }
+        setContent {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner provides owner,
+                LocalDensity provides Density(density = 1f, fontScale = fontScale),
+            ) { App() }
+        }
     }
 
     private fun DesktopComposeUiTest.waitForText(text: String) =
@@ -141,6 +155,49 @@ class SampleAppTest {
         menuEntry("Örnekler").assertIsSelected()
         shot("workspace-turkish")
     }
+
+    @Test
+    fun the_chips_of_the_sample_page_are_readable_with_the_largest_font() = runDesktopComposeUiTest(width = 360, height = 800) {
+        open(fontScale = 2f)
+        waitForText("Operations Workspace")
+        select(AppLanguage.TURKISH)
+        waitForText("Operasyon Çalışma Alanı")
+        chipsAreReadable("turkish", "2 paket etkin", "Türkçe")
+        select(AppLanguage.ENGLISH)
+        waitForText("Operations Workspace")
+        chipsAreReadable("english", "2 packages enabled", "Türkçe")
+    }
+
+    private fun DesktopComposeUiTest.chipsAreReadable(language: String, vararg labels: String) {
+        onNodeWithText(labels.last()).performScrollTo()
+        shot("workspace-large-font-$language")
+        labels.forEach { label ->
+            val chip = onNodeWithText(label).performScrollTo().assertIsDisplayed().fetchSemanticsNode().size
+            assertTrue(chip.width > chip.height, "The chip '$label' is $chip")
+        }
+    }
+
+    @Test
+    fun the_sample_list_can_be_refreshed_with_the_largest_font() = runDesktopComposeUiTest(width = 360, height = 800) {
+        open(fontScale = 2f)
+        waitForText("Operations Workspace")
+        onNodeWithText("Sample records").performClick()
+        select(AppLanguage.TURKISH)
+        refreshIsUsable("turkish", "Yenile")
+        select(AppLanguage.ENGLISH)
+        refreshIsUsable("english", "Refresh")
+    }
+
+    private fun DesktopComposeUiTest.refreshIsUsable(language: String, label: String) {
+        waitUntil("'$label' is there", timeoutMillis = 5_000) {
+            onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+        }
+        shot("records-large-font-$language")
+        onNodeWithContentDescription(label).assertIsDisplayed().assertWidthIsAtLeast(40.dp)
+    }
+
+    private fun DesktopComposeUiTest.select(language: AppLanguage) =
+        runOnIdle { KoinPlatform.getKoin().get<LanguageRepository>().select(language) }
 
     @Test
     fun the_sample_list_loads_searches_and_filters_on_a_phone() = runDesktopComposeUiTest(width = 420, height = 800) {

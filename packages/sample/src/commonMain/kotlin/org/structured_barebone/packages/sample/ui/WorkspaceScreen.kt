@@ -2,6 +2,7 @@ package org.structured_barebone.packages.sample.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -111,7 +112,7 @@ private fun WorkspaceDashboard(status: String) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(DemoFixture.WORKSPACE_NAME, style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(Res.string.workspace_description))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 AssistChip(onClick = {}, label = { Text(stringResource(Res.string.chip_multi_tenant_demo)) })
                 AssistChip(
                     onClick = {},
@@ -182,7 +183,7 @@ private fun LanguageSelector() {
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(stringResource(UiRes.string.language_title), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             AppLanguage.entries.forEach { language ->
                 FilterChip(
                     selected = language == selected,
