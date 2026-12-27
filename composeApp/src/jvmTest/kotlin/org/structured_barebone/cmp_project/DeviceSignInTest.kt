@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -156,7 +157,14 @@ class DeviceSignInTest {
         assertAbsent("Email")
         pair()
         waitForHome()
-        waitUntil { user().profile != null }
+        waitForProfile()
+    }
+
+    /** The server answers on other threads, so the failure says how far it got. */
+    private fun DesktopComposeUiTest.waitForProfile() = try {
+        waitUntil("the profile is loaded", timeoutMillis = 5_000) { user().profile != null }
+    } catch (e: ComposeTimeoutException) {
+        throw AssertionError("No profile: ${user()}, requests: ${server.calls}", e)
     }
 
     private fun DesktopComposeUiTest.openDevices() {
@@ -302,7 +310,7 @@ class DeviceSignInTest {
         pair(" ${code.take(20)}\n${code.drop(20)} ")
 
         waitForHome()
-        waitUntil { user().profile != null }
+        waitForProfile()
         assertEquals("""{"name":"Kitchen","pairingCode":"$code"}""", server.bodies.first())
         val profile = user().profile!!
         assertEquals("Kitchen", profile.displayName)
@@ -349,7 +357,7 @@ class DeviceSignInTest {
         press("Start without a code")
 
         waitForHome()
-        waitUntil { user().profile != null }
+        waitForProfile()
         assertFalse("pairingCode\":\"" in server.bodies.first())
         assertEquals(server.devices.last().group, user().profile!!.id)
     }
