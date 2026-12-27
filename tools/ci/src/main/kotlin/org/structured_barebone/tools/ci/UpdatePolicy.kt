@@ -70,11 +70,13 @@ object UpdatePolicy {
         decide: (name: String, missing: (Version) -> String?) -> List<Choice>,
     ): Map<String, List<Choice>> {
         // Begins with everything that is ready by itself. An update taken back can leave others without what they need,
-        // so this goes on until nothing changes; planned versions only go down, so it ends.
+        // so this goes on until nothing changes. What is planned for one never rises again, so it ends.
         var choices = current.keys.associateWith { name -> decide(name) { null } }
+        val planned = mutableMapOf<String, Version>()
         while (true) {
-            val planned = current.mapValues { (name, version) ->
-                choices.getValue(name).firstOrNull { it.decision == Decision.APPLY }?.target ?: version
+            current.forEach { (name, version) ->
+                val target = choices.getValue(name).firstOrNull { it.decision == Decision.APPLY }?.target ?: version
+                planned[name] = minOf(target, planned[name] ?: target)
             }
             val next = current.keys.associateWith { name ->
                 decide(name) { release ->
