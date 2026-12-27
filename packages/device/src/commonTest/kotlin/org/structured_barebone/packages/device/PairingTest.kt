@@ -3,7 +3,9 @@ package org.structured_barebone.packages.device
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
@@ -14,8 +16,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.structured_barebone.data.client.AppConfig
+import org.structured_barebone.data.client.HttpClientOptions
 import org.structured_barebone.data.client.InMemoryTokenProvider
+import org.structured_barebone.data.client.SessionHeader
 import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
@@ -42,17 +48,19 @@ class PairingTest {
     private val sent = mutableListOf<String>()
     private var refusal: Pair<HttpStatusCode, String>? = null
     private var release = CompletableDeferred(Unit)
+    private var tokenRelease = CompletableDeferred(Unit)
 
     private val engine = MockEngine { request ->
         val path = request.url.encodedPath
         sent += path.substringAfterLast('/') + " " + request.body.toByteArray().decodeToString()
         release.await()
+        if (path.endsWith("/token")) tokenRelease.await()
         val (status, body) = refusal ?: (HttpStatusCode.OK to if (path.endsWith("/token")) TOKEN else CREDENTIALS)
         respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
     }
     private val tokens = InMemoryTokenProvider()
     private val method = DeviceSessionMethod(AppConfig("https://api.test"))
-    private val devices = DeviceRepository(createHttpClient(engine), AppConfig("https://api.test"), tokens, method, emptySet())
+    private val devices = DeviceRepository(createHttpClient(engine), AppConfig("https://api.test"), tokens, emptySet())
 
     private fun form(name: String = "Phone", code: String = "code") = PairingViewModel(name, devices).apply { editCode(code) }
 
@@ -86,11 +94,18 @@ class PairingTest {
 
         val state = model.state.first { !it.submitting }
         assertEquals("", state.code)
-        assertEquals(
-            listOf("""register {"name":"Phone","pairingCode":"code"}""", """token {"deviceId":"d1","key":"k1"}"""),
-            sent.toList(),
-        )
-        assertEquals("access", tokens.accessToken())
+        assertEquals(listOf("""register {"name":"Phone","pairingCode":"code"}"""), sent.toList())
+        assertEquals("k1", DeviceCredentials.fromSecret(tokens.refreshToken()!!)!!.key)
+    }
+
+    /** The server shows it once, and the app can be closed at any moment after that. */
+    @Test
+    fun the_key_is_kept_before_anything_else_is_asked() = runTest {
+        tokenRelease = CompletableDeferred()
+        form().pair()
+
+        withContext(Dispatchers.Default) { withTimeout(5_000) { tokens.sessionId.first { it != null } } }
+        assertEquals("k1", DeviceCredentials.fromSecret(tokens.refreshToken()!!)!!.key)
     }
 
     @Test
@@ -113,6 +128,28 @@ class PairingTest {
         }
         assertFalse(method.isRejection(ServerException(401, null)))
         assertTrue(method.isRejection(ServerException(401, ProblemDetails(code = DeviceErrorCodes.INVALID_KEY))))
+    }
+
+    /** Such as the tenant the user was removed from: the server refuses every request that names it. */
+    @Test
+    fun signing_out_sends_no_header_of_another_package() = runTest {
+        val header = object : SessionHeader {
+            override val name = "X-Workspace"
+            override fun valueFor(sessionId: Long) = "a"
+        }
+        val seen = mutableMapOf<HttpMethod, String?>()
+        val engine = MockEngine { request ->
+            seen[request.method] = request.headers["X-Workspace"]
+            respond("[]", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val secret = DeviceCredentials("d1", "g1", "k1").toSecret()
+        val options = HttpClientOptions(InMemoryTokenProvider("access", secret), "https://api.test", method, sessionHeaders = listOf(header))
+        val client = createHttpClient(engine, options)
+
+        client.get("https://api.test/api/v1/devices")
+        method.revoke(client, secret)
+
+        assertEquals(mapOf(HttpMethod.Get to "a", HttpMethod.Delete to null), seen.toMap())
     }
 
     @Test

@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,7 +107,7 @@ internal fun DevicesScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun AddDevice(state: DevicesState, onCreate: () -> Unit, onCopied: () -> Unit) {
+private fun AddDevice(state: DevicesState, onCreate: () -> Unit, onCopied: (done: Boolean) -> Unit) {
     Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         BodyText(stringResource(Res.string.device_add_text))
         state.code?.let { CodeToPassOn(it, onCopied) }
@@ -119,7 +120,7 @@ private fun AddDevice(state: DevicesState, onCreate: () -> Unit, onCopied: () ->
 }
 
 @Composable
-private fun ColumnScope.CodeToPassOn(code: PairingCode, onCopied: () -> Unit) {
+private fun ColumnScope.CodeToPassOn(code: PairingCode, onCopied: (done: Boolean) -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     SelectionContainer { Text(code.code, style = MaterialTheme.typography.titleMedium) }
@@ -127,8 +128,16 @@ private fun ColumnScope.CodeToPassOn(code: PairingCode, onCopied: () -> Unit) {
     TextButton(
         onClick = {
             scope.launch {
-                clipboard.setClipEntry(secretClipEntry(code.code))
-                onCopied()
+                val copied = try {
+                    clipboard.setClipEntry(secretClipEntry(code.code))
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // On Windows, for example, while another program holds the clipboard.
+                    false
+                }
+                onCopied(copied)
             }
         },
     ) { Text(stringResource(Res.string.device_code_copy)) }

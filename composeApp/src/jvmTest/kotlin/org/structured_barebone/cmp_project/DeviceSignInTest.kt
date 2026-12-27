@@ -210,15 +210,24 @@ class DeviceSignInTest {
     }
 
     @Test
-    fun signing_out_revokes_the_device_on_the_server() = runDesktopComposeUiTest(width = 420, height = 800) {
+    fun signing_out_revokes_the_device_on_the_server() = signsOut { id -> listOf("DELETE /devices/$id with token") }
+
+    /** After a quarter of an hour in the background, for example. */
+    @Test
+    fun signing_out_revokes_the_device_also_with_an_expired_access_token() = signsOut(expired = true) { id ->
+        listOf("DELETE /devices/$id with token", "POST /devices/token", "DELETE /devices/$id with token")
+    }
+
+    private fun signsOut(expired: Boolean = false, calls: (id: String) -> List<String>) = runDesktopComposeUiTest(width = 420, height = 800) {
         pairAndOpen()
         val id = server.devices.last().id
         server.calls.clear()
+        server.expired = expired
 
         runOnIdle { KoinPlatform.getKoin().get<SessionManager>().signOut() }
 
         waitForText("Pair this device")
-        assertEquals(listOf("DELETE /devices/$id with token"), server.calls.toList())
+        assertEquals(calls(id), server.calls.toList())
         assertTrue(server.devices.none { it.id == id })
         assertNull(runBlocking { tokens.tokens() })
     }
@@ -316,15 +325,18 @@ class DeviceSignInTest {
         shot("device-pair-refused")
     }
 
+    /** Removing a device makes the open code invalid, so there is no way back in with it. */
     @Test
-    fun a_full_group_keeps_the_code_for_the_next_attempt() = runDesktopComposeUiTest(width = 420, height = 800) {
+    fun a_full_group_asks_to_remove_a_device_and_for_a_new_code() = runDesktopComposeUiTest(width = 420, height = 800) {
         open()
         server.limit = 1
         pair()
-        waitForText("There are too many paired devices.")
+        waitForText("There are too many paired devices. Remove one on another device, then create a new code there.")
 
-        server.limit = 20
+        server.remove(server.devices.single())
         press("Pair device")
+        waitForText("This code does not work")
+        pair()
         waitForHome()
     }
 
@@ -432,6 +444,25 @@ class DeviceSignInTest {
         waitForText("This device no longer has access. Pair it with a new code.")
         waitForText("Pair this device")
         assertNull(runBlocking { tokens.tokens() })
+        // Its advice has been followed.
+        pair()
+        waitForHome()
+        assertAbsent("This device no longer has access.")
+    }
+
+    /** On Windows another program can hold the clipboard. */
+    @Test
+    fun a_code_that_cannot_be_copied_stays_to_be_selected() = runDesktopComposeUiTest(width = 420, height = 1100) {
+        pairAndOpen()
+        openDevices()
+        press("Create code")
+        waitForText("It works once, until")
+        clipboard.blocked = true
+        press("Copy code")
+
+        waitForText("The code could not be copied.")
+        waitForText(server.code!!)
+        assertAbsent("The code has been copied.")
     }
 
     // endregion
@@ -492,11 +523,13 @@ class DeviceSignInTest {
 @OptIn(ExperimentalComposeUiApi::class)
 private class FakeClipboard : Clipboard {
     private var entry: ClipEntry? = null
+    var blocked = false
     val text get() = (entry?.nativeClipEntry as? Transferable)?.getTransferData(DataFlavor.stringFlavor)
 
     override val nativeClipboard: NativeClipboard get() = error("Not used")
     override suspend fun getClipEntry(): ClipEntry? = entry
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        check(!blocked) { "cannot open system clipboard" }
         entry = clipEntry
     }
 }
@@ -543,6 +576,12 @@ private class FakeDeviceServer {
         devices += Device("group", name)
     }
 
+    /** It makes the open code invalid too. */
+    fun remove(device: Device) {
+        devices -= device
+        code = null
+    }
+
     val engine = MockEngine { request ->
         val path = request.url.encodedPath.removePrefix("/api/v1")
         val token = request.headers[HttpHeaders.Authorization]
@@ -578,9 +617,8 @@ private class FakeDeviceServer {
             caller !in devices -> problem(401, "devices.invalid_key")
             call == "POST /devices/pairing-codes" -> json("""{"code":"${newCode()}","expiresAt":"2026-03-09T12:10:00+00:00"}""")
             else -> {
-                code = null
-                if (devices.removeIf { it.id == path.substringAfterLast('/') }) respond("", HttpStatusCode.NoContent)
-                else problem(404, "devices.device.not_found")
+                val device = devices.find { it.id == path.substringAfterLast('/') }
+                if (device == null) problem(404, "devices.device.not_found") else respond("", HttpStatusCode.NoContent).also { remove(device) }
             }
         }
     }

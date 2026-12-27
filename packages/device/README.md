@@ -46,8 +46,8 @@ comes from a paired device. When a group has lost its last device, only the oper
 ## Rules it keeps
 
 - **The key** is shown by the server once and never changes. It is kept only in the `SecureKeyStore`, where the base keeps the refresh
-  token, and is sent only to `POST /devices/token`. It is stored as soon as it arrives, also when the user has left the
-  screen or the first access token does not come.
+  token, and is sent only to `POST /devices/token`. It is stored before anything else happens, also when the user has left the
+  screen; the first request of the app then gets the access token.
 - **Only `devices.invalid_key` deletes the key.** Any other refusal, even a 401, leaves the device paired: a server that was set up
   wrongly for an hour must not lock everybody out for good.
 - **Signing out removes the device from the group.** The app forgets the key in any case, and a device without a key would stay in the list and

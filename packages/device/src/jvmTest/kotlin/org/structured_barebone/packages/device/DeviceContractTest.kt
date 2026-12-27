@@ -33,7 +33,7 @@ class DeviceContractTest {
         val client = createHttpClient(engine, HttpClientOptions(maxRetries = 0))
         val method = DeviceSessionMethod(config)
         val tokens = InMemoryTokenProvider()
-        val devices = DeviceRepository(client, config, tokens, method, emptySet())
+        val devices = DeviceRepository(client, config, tokens, emptySet())
         val answers = mapOf(
             "register" to devices.register("Phone", "code"),
             "devices" to devices.devices(),
@@ -42,8 +42,9 @@ class DeviceContractTest {
         )
         for ((name, answer) in answers) if (answer is Result.Error) server.problems += "the answer to '$name' is not readable"
         // The contract gives every text its own field name, so this is the token the server has sent.
-        if (tokens.accessToken() != "accessToken") server.problems += "the answer to 'token' is not readable"
-        method.revoke(client, DeviceCredentials(ID, "group", "key").toSecret())
+        val secret = DeviceCredentials(ID, "group", "key").toSecret()
+        if (runCatching { method.refresh(client, secret).accessToken }.getOrNull() != "accessToken") server.problems += "the answer to 'token' is not readable"
+        method.revoke(client, secret)
         server
     }
 

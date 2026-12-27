@@ -23,10 +23,11 @@
     <string name="device_code_valid">It works once, until %1$s. Another code makes this one invalid.</string>
     <string name="device_code_copy">Copy code</string>
     <string name="device_code_copied">The code has been copied.</string>
+    <string name="device_code_not_copied">The code could not be copied. Try again, or select it and copy it yourself.</string>
     <string name="device_error_name">Use 1 to 100 characters.</string>
     <string name="device_error_code">This code does not work: it is not complete, too old, or was already used. Get a new one.</string>
     <string name="device_error_closed">This service only accepts devices with a pairing code.</string>
-    <string name="device_error_limit">There are too many paired devices. Remove one on another device and use the same code again.</string>
+    <string name="device_error_limit">There are too many paired devices. Remove one on another device, then create a new code there.</string>
     <string name="device_error_conflict">Another device made a change at the same moment. Please try again.</string>
     <string name="device_error_removed">This device no longer has access. Pair it with a new code.</string>
 </resources>

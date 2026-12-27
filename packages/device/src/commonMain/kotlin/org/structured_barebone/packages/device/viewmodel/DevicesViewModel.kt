@@ -2,6 +2,7 @@ package org.structured_barebone.packages.device.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,7 @@ import org.structured_barebone.packages.device.session.DeviceTexts
 import org.structured_barebone.shared.model.AppError
 import org.structured_barebone.shared.model.AppMessage
 import org.structured_barebone.shared.model.AppMessages
+import org.structured_barebone.shared.model.CodedText
 import org.structured_barebone.shared.model.MessageSeverity
 import org.structured_barebone.shared.model.Result
 
@@ -33,14 +35,17 @@ internal class DevicesViewModel(private val repository: DeviceRepository, privat
     private val mutableState = MutableStateFlow(DevicesState())
     val state: StateFlow<DevicesState> = mutableState.asStateFlow()
 
+    private var loading: Job? = null
+
     init {
         load()
     }
 
     /** Also shows a device that has just used the code, which stays on the page. */
     fun load() {
+        loading?.cancel()
         mutableState.update { it.copy(devices = null, error = null) }
-        viewModelScope.launch {
+        loading = viewModelScope.launch {
             when (val result = repository.devices()) {
                 is Result.Success -> mutableState.update { it.copy(devices = result.data) }
                 is Result.Error -> mutableState.update { it.copy(error = result.error) }
@@ -58,7 +63,9 @@ internal class DevicesViewModel(private val repository: DeviceRepository, privat
         }
     }
 
-    fun codeCopied() = messages.post(AppMessage.success(DeviceTexts.CODE_COPIED))
+    fun codeCopied(done: Boolean) = messages.post(
+        if (done) AppMessage.success(DeviceTexts.CODE_COPIED) else AppMessage(MessageSeverity.ERROR, CodedText(DeviceTexts.CODE_NOT_COPIED)),
+    )
 
     /** A device the server no longer knows is gone too. */
     fun remove(device: Device) {
@@ -66,12 +73,17 @@ internal class DevicesViewModel(private val repository: DeviceRepository, privat
             val error = (repository.remove(device.id) as? Result.Error)?.error
             if (error == null || error.code == DeviceErrorCodes.DEVICE_NOT_FOUND) {
                 // The server has made the open code invalid with it.
-                mutableState.update { it.copy(devices = it.devices?.minus(device), code = null) }
+                mutableState.update { state -> state.copy(devices = state.devices?.filter { it.id != device.id }, code = null) }
+                // That list was asked for before the removal and can still contain the device.
+                if (loading?.isActive == true) load()
             } else {
                 report(error)
             }
         }
     }
 
-    private fun report(error: AppError) = messages.post(AppMessage(MessageSeverity.ERROR, error))
+    /** A refused key has ended the session, which says so itself. */
+    private fun report(error: AppError) {
+        if (error.code != DeviceErrorCodes.INVALID_KEY) messages.post(AppMessage(MessageSeverity.ERROR, error))
+    }
 }

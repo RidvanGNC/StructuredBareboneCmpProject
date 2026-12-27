@@ -11,7 +11,6 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.structured_barebone.data.client.AppConfig
-import org.structured_barebone.data.client.SessionMethod
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.data.implementation.BaseRepository
@@ -35,7 +34,7 @@ internal object DeviceErrorCodes {
     const val INVALID_CODE = "devices.pairing_code.invalid"
     const val REGISTRATION_CLOSED = "devices.registration.closed"
 
-    /** The code can be used again once there is room. */
+    /** The code is not used up, but removing a device to make room makes it invalid. */
     const val LIMIT_REACHED = "devices.group.limit_reached"
 
     /** Another device changed the group at the same moment; nothing was done. */
@@ -52,13 +51,12 @@ internal class DeviceRepository(
     private val httpClient: HttpClient,
     private val config: AppConfig,
     private val tokens: TokenProvider,
-    private val method: SessionMethod,
     private val permissions: Set<String>,
 ) : BaseRepository(), UserRepository {
     /**
-     * Registers this device and opens its session. The server shows the key only in this answer, and the code is used up:
-     * leaving the screen does not stop it, and when the first access token does not arrive, the key is kept all the same and
-     * the first request of the app gets one.
+     * Registers this device and opens its session. The server shows the key only in this answer, and the code is used up, so
+     * leaving the screen does not stop it and the key is stored before anything else happens. The first request of the app
+     * gets the access token.
      *
      * @param pairingCode null starts a new group with open registration.
      */
@@ -68,13 +66,7 @@ internal class DeviceRepository(
                 contentType(ContentType.Application.Json)
                 setBody(RegisterDeviceRequest(name.trim(), pairingCode))
             }.body()
-            val secret = device.toSecret()
-            val accessToken = try {
-                method.refresh(httpClient, secret).accessToken
-            } catch (_: Exception) {
-                NO_ACCESS_TOKEN
-            }
-            tokens.save(accessToken, secret)
+            tokens.save(NO_ACCESS_TOKEN, device.toSecret())
         }
     }
 

@@ -19,7 +19,7 @@ import org.structured_barebone.packages.device.viewmodel.PairingViewModel
 
 internal fun deviceModule(options: DeviceOptions): Module = module {
     single<SessionMethod> { DeviceSessionMethod(get()) }
-    single { DeviceRepository(get(), get(), get(), get(), options.permissions) }
+    single { DeviceRepository(get(), get(), get(), options.permissions) }
     // Without a backend the sample accounts sign in, see DeviceSignIn.
     single<UserRepository> { if (get<AppConfig>().hasBackend) get<DeviceRepository>() else get<AuthRepository>() }
     single { SignInContent { DeviceSignIn(options) } }
