@@ -18,7 +18,7 @@ internal class SampleRepositoryImpl(private val guestLimit: () -> Int? = { null 
         SampleRecord(id = number, title = "Sample record $number", open = number % DONE_EVERY != 0)
     }
 
-    override suspend fun status(): Result<String> = safeCall { "Template Data" }
+    override suspend fun status(): Result<Unit> = safeCall { }
 
     override suspend fun records(query: SampleRecordQuery, cursor: String?): Result<Page<SampleRecord>> = safeCall {
         delay(ANSWER_MILLIS)

@@ -17,8 +17,11 @@ import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
@@ -33,6 +36,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.input.ImeAction
@@ -52,6 +56,7 @@ import org.structured_barebone.ui.MultilineTextField
 import org.structured_barebone.ui.NumberTextField
 import org.structured_barebone.ui.PasswordTextField
 import org.structured_barebone.ui.ScreenBody
+import org.structured_barebone.ui.SubmitButton
 import org.structured_barebone.ui.errorText
 import org.structured_barebone.ui.fieldErrorText
 import java.io.File
@@ -216,6 +221,29 @@ class FormFieldsTest {
         assertEquals(0, submitted)
         onNodeWithText("Password").performClick().performKeyInput { pressKey(Key.Enter) }
         assertEquals(1, submitted)
+    }
+
+    @Test
+    fun the_submit_button_keeps_its_focus_and_its_name_while_a_request_runs() = runDesktopComposeUiTest(width = 420, height = 800) {
+        var submitting by mutableStateOf(false)
+        var submitted = 0
+        show {
+            SubmitButton("Save", submitting) {
+                submitted++
+                submitting = true
+            }
+        }
+        val button = onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        button.requestFocus().performKeyInput { pressKey(Key.Enter) }
+
+        button.assertIsFocused().assertIsNotEnabled().assertContentDescriptionEquals("Save")
+        shot("form-submitting")
+        button.performKeyInput { pressKey(Key.Enter) }
+        button.performClick()
+        assertEquals(1, submitted)
+
+        submitting = false
+        button.assertIsFocused().assertIsEnabled().assertTextContains("Save")
     }
 
     @Test

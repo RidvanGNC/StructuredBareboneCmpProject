@@ -1,7 +1,9 @@
 package org.structured_barebone.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,12 +12,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.resources.Res
 import org.structured_barebone.ui.resources.action_cancel
 
-/** Asks the user to confirm an action. */
+/** Asks the user to confirm an action. A [message] that does not fit, as with a large font, scrolls. */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -27,7 +30,7 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(message) },
+        text = { Text(message, modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )
@@ -51,7 +54,10 @@ fun TypeToConfirmDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
                 Text(message)
                 AppTextField(value = typed, onValueChange = { typed = it }, label = fieldLabel)
             }

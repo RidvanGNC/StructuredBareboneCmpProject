@@ -2,6 +2,7 @@ package org.structured_barebone.packages.sample.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -74,8 +75,8 @@ internal fun WorkspaceScreen(onOpenRecord: (id: Int) -> Unit, onSignIn: () -> Un
                 ).joinToString("\n"),
                 onAction = viewModel::refresh,
             )
-            is WorkspaceViewModel.UiState.Success -> SampleSections(
-                overview = { WorkspaceDashboard(status = current.value) },
+            WorkspaceViewModel.UiState.Success -> SampleSections(
+                overview = { WorkspaceDashboard() },
                 records = {
                     SampleRecordList(viewModel.records, onOpenRecord, onSignIn.takeIf { preview?.maxRecords != null })
                 },
@@ -106,12 +107,12 @@ private fun SampleSections(overview: @Composable () -> Unit, records: @Composabl
 }
 
 @Composable
-private fun WorkspaceDashboard(status: String) {
+private fun WorkspaceDashboard() {
     ScreenBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(DemoFixture.WORKSPACE_NAME, style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(Res.string.workspace_description))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 AssistChip(onClick = {}, label = { Text(stringResource(Res.string.chip_multi_tenant_demo)) })
                 AssistChip(
                     onClick = {},
@@ -125,7 +126,7 @@ private fun WorkspaceDashboard(status: String) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(Res.string.card_template_state), style = MaterialTheme.typography.labelLarge)
-                Text(status, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.card_sample_data), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.card_fixture_notice))
             }
         }
@@ -182,7 +183,7 @@ private fun LanguageSelector() {
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(stringResource(UiRes.string.language_title), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             AppLanguage.entries.forEach { language ->
                 FilterChip(
                     selected = language == selected,

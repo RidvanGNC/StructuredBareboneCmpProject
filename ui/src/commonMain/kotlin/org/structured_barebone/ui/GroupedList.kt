@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.toUpperCase
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.IconSize
 import org.structured_barebone.theme.Spacing
@@ -60,12 +62,17 @@ fun RowDivider(modifier: Modifier = Modifier) {
     )
 }
 
-/** A settings-style row: optional leading and trailing content, a title and an optional subtitle. */
+/**
+ * A settings-style row: optional leading and trailing content, a title and an optional subtitle.
+ *
+ * @param titleMaxLines a longer title ends in an ellipsis; raise it where the end of the title must be readable.
+ */
 @Composable
 fun ListRow(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    titleMaxLines: Int = 2,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -82,7 +89,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 Text(
                     subtitle,
@@ -132,7 +139,7 @@ fun IconTile(
     }
 }
 
-/** A circle that shows up to two initials. */
+/** A circle that shows up to two initials, as capital letters of the language of the app: a Turkish "i" becomes "İ". */
 @Composable
 fun AvatarCircle(initials: String, modifier: Modifier = Modifier) {
     Box(
@@ -142,7 +149,7 @@ fun AvatarCircle(initials: String, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = initials.take(MAX_INITIALS).uppercase(),
+            text = initials.take(MAX_INITIALS).toUpperCase(Locale.current),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )

@@ -2,7 +2,7 @@ package org.structured_barebone.packages.sample.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -96,7 +96,8 @@ private fun RecordsHeader(
             onValueChange = { onQuery(query.copy(text = it), true) },
             label = stringResource(Res.string.records_search),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+        // With a large font not everything fits side by side; a Row would leave no width for the button.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), itemVerticalAlignment = Alignment.CenterVertically) {
             FilterChip(
                 selected = query.openOnly,
                 onClick = { onQuery(query.copy(openOnly = !query.openOnly), false) },

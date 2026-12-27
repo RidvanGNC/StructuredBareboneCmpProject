@@ -1,12 +1,12 @@
 <resources>
     <string name="nav_samples">Örnekler</string>
     <string name="app_title">Operasyon Çalışma Alanı</string>
-    <string name="loading_workspace">Demo çalışma alanı hazırlanıyor…</string>
     <string name="workspace_unavailable">Demo çalışma alanı kullanılamıyor</string>
     <string name="workspace_description">Mobil ve masaüstü şablonu için bir SaaS çalışma alanı örneği.</string>
     <string name="chip_multi_tenant_demo">Çok kiracılı demo</string>
     <string name="chip_packages_enabled">%1$d paket etkin</string>
     <string name="card_template_state">Şablon durumu</string>
+    <string name="card_sample_data">Örnek veri</string>
     <string name="card_fixture_notice">Bu veri yereldir (örnek veri); bu ekran hiçbir kiracıyı seçmez veya yetkilendirmez.</string>
     <string name="metric_open_work">Açık işler</string>
     <string name="metric_team_members">Ekip üyeleri</string>

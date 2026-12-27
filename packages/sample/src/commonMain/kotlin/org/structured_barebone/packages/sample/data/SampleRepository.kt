@@ -4,7 +4,8 @@ import org.structured_barebone.shared.model.Page
 import org.structured_barebone.shared.model.Result
 
 internal interface SampleRepository {
-    suspend fun status(): Result<String>
+    /** Whether the workspace can be shown; the fixture always can. */
+    suspend fun status(): Result<Unit>
 
     /** One page of the fixture records, paged by cursor like the backend's list endpoints. */
     suspend fun records(query: SampleRecordQuery, cursor: String?): Result<Page<SampleRecord>>

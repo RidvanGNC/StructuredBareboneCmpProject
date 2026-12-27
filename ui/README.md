@@ -2,8 +2,8 @@
 
 Reusable Compose components that use the `theme` tokens and contain no business logic.
 
-- Grouped lists: `SectionHeader`, `SectionCard`, `ListRow`, `ChoiceRow` (one option of a single choice),
-  `RowDivider`, `IconTile`, `AvatarCircle`.
+- Grouped lists: `SectionHeader`, `SectionCard`, `ListRow` (a title of up to two lines unless `titleMaxLines` allows more),
+  `ChoiceRow` (one option of a single choice), `RowDivider`, `IconTile`, `AvatarCircle`.
 - Screen parts: `ScreenHeader` (with a labelled back button when `onBack` is given, and the `LocalHeaderActions` of the app), `ScreenBody` (centered,
   width limited), `LoadingIndicator`, `StateMessage`.
 - Wide windows: `ListDetailLayout` shows a list and its detail side by side, or one at a time when narrow.
@@ -25,7 +25,7 @@ Reusable Compose components that use the `theme` tokens and contain no business 
   `org.structured_barebone.ui.resources.Res.drawable.ic_*`. Add icons here, not in a screen module.
 - Input: `AppTextField`, `PasswordTextField`, `NumberTextField`, `MultilineTextField`, `ChoiceField` (menu),
   `CheckboxField`, all with an error line; `Form`, `FormErrorLine` and `SubmitButton` around them (see "Forms"). Dialogs:
-  `ConfirmDialog`, `TypeToConfirmDialog`.
+  `ConfirmDialog`, `TypeToConfirmDialog`; their content scrolls when it does not fit.
 - `hasPermissions("notes.note.delete")` shows or enables a part of a screen for users who hold the permission and follows
   its changes. It reads `UserPermissions` from Koin, the only component here that needs more than its parameters.
 - Messages: `MessageBanner` renders an `AppMessage` (info, success, warning, error) with its localized text.
@@ -62,7 +62,8 @@ state.errors.general?.let { FormErrorLine(errorText(it)) }
 - The hardware Enter key submits from every single-line field; in `MultilineTextField` it starts a new line. Tab always
   moves on. The action key of a software keyboard goes to the next field; the last field gets `ImeAction.Done`.
 - Keep the fields enabled while a request runs and ignore a second submit instead: a disabled field loses the focus, so
-  the user could not type on after a refused request.
+  the user could not type on after a refused request. `SubmitButton` works the same way: while `submitting` it ignores a
+  press and is announced as disabled, but keeps its focus and its name.
 - `NumberTextField` keeps plain text with a point, whatever the language shows; `toDecimalOrNull()` gives the number to send.
 
 Password managers read the `contentType` of a field; `PasswordTextField` has it already (`ContentType.NewPassword`
@@ -112,8 +113,13 @@ when it can be built and tested.
 | Fields with an error | marked as invalid with the text of the error, read when the user reaches the field |
 | `FormErrorLine` | announced at once |
 | `CheckboxField`, `ChoiceField` | a checkbox with its text; a menu with its label and value |
+| `SubmitButton` | a disabled button with its label while a request runs |
 
 Compose passes this to TalkBack on Android, VoiceOver on iOS, and through Java Accessibility to VoiceOver on
 macOS and to NVDA or JAWS on Windows (only with the Java Access Bridge). Linux screen readers are not supported
 by Compose. Announcements work on Android and iOS; Compose 1.12 does not pass live regions to desktop screen
 readers, which read the text only when the user reaches it.
+
+Fonts can be twice as large on a phone. Put chips and buttons that stand side by side into a `FlowRow`: a `Row` gives the
+first ones all the width and squeezes the last one to nothing. Check a new screen at 360 dp with a font scale of 2; a
+test sets it with `LocalDensity`, as in `ScreenLayoutTest`.
