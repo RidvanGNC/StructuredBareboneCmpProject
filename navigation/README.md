@@ -47,7 +47,7 @@ modules and hooks, `App()` shows the pages of the same value. `packages/sample` 
   callbacks to the screens instead of the navigator, so they can be shown and tested alone.
 
 `AppFeatures` refuses half a registration when the app starts and in the tests: a menu entry or start page without a
-page, an unknown parent, two pages with one route, a feature id its module does not declare.
+page, an unknown parent, two pages with one route or one link, a feature id its module does not declare.
 
 ## Who sees what
 
@@ -83,6 +83,54 @@ SlotContent(AppSlot.HOME, guestContent = "notes.list") { … }
 A feature that needs a decision of the user first registers an `AppGate` in Koin. It takes the place of the pages until
 it calls them, and its `scope` names the data they belong to: when that changes, the shell drops the back stack, the view
 models and the saved state, as for another user. Only one is possible. `:packages:tenant` is the example.
+
+## Links
+
+A link in a message or on a web page can open a page of the app. Off by default: a build takes links only when it names an
+address of its own.
+
+| Setting (Gradle property, brand key) | Environment | Meaning |
+| --- | --- | --- |
+| `linkHost` | `APP_LINK_HOST` | host of the `https` links, such as `app.example.invalid`: Android App Links and iOS universal links |
+| `linkScheme` | `APP_LINK_SCHEME` | a scheme of the app's own, `exampleapp://notes/7`. For development and the desktop: any other app can claim the same one, so never let a server send such links with a secret |
+| `linkPaths` | `APP_LINK_PATHS` | Android only: which paths of the host belong to the app, `/notes,/confirm-email`; every path that begins like that. Empty: all of them |
+
+What the operator of the host has to publish is in `androidApp/README.md` and `iosApp/README.md`; for Windows see
+`desktopApp/README.md`.
+
+A page names the paths that open it. Use those of the web base where it has the same page:
+
+```kotlin
+page<NotePage>(parent = NotesPage::class, links = listOf("/notes/{id}")) { route, navigator -> … }
+```
+
+- A placeholder names a property of the route: text, a whole number, a boolean or an enum (by its name). Every property
+  without a default value needs one. `/notes/new` wins over `/notes/{id}`, and so does a path of `signInLinks`. The query and the fragment are not read.
+- `AppFeatures` refuses a path that does not fit its route, and two pages with the same path, when the app starts and in the tests.
+- **Opening a page must not change anything on the server.** Anybody can write a link. Let the user press a button.
+
+What the app does with a link (`AppLinks`):
+
+- It takes only the configured host or scheme, at most 2048 characters, a declared path and values of the right type. A
+  text that could change the address of a request (`..`, an encoded slash) is refused too. The user reads "This link cannot be
+  opened", without a reason, and stays on the page. The bare address of the host only opens the app.
+- `FeatureAccess` applies as for every navigation. A guest is asked to sign in for a closed page and continues there.
+- It waits while the session is checked, while nobody is signed in, behind an `AppGate`, and until the permissions are
+  known. A new link replaces the waiting one. A waiting page survives a restarted process: its route is in the saved state, the link itself never is.
+- **Who gets a waiting link:** the next one who signs in, also after a session that expired, because the person in front of
+  the device opened it. When a user signs out on purpose it is forgotten.
+- The page opens on top of the open one, so nothing the user has typed is lost. Back returns there; when the link has
+  started the app, to the start page.
+- The app writes no link into its log, and `AppLog` masks the values of a query and of a fragment.
+
+`AppFeature.signInLinks` names links to pages around the sign-in, for example to reset a password. The sign-in screen of
+the feature observes `AppLinks.signIn`, shows its page and takes the link over with `takeSignInLink()`. For a guest the shell opens
+the sign-in first; somebody who is signed in is asked to sign out, and the link is dropped. Such a link can contain
+a secret: keep it in memory only. `:packages:account` is the example.
+
+The deep links of navigation-compose (`navDeepLink`, `handleDeepLink`) are not used. The library opens the link of the
+Android activity by itself as soon as there is a graph, outside of the rules above, takes the path from the order of
+the properties, and reads numbers such as `0x7`. It also has nothing for a link that has to wait.
 
 ## Changing the base
 

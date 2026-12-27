@@ -26,6 +26,12 @@ object TextCodes {
     const val DELETED = "common.deleted"
     const val FIELD_REQUIRED = "field.required"
     const val FIELD_INVALID = "field.invalid"
+
+    /** The app has no page for a link, or its address is not valid. */
+    const val LINK_NOT_OPENED = "link.not_opened"
+
+    /** A link of the sign-in, for example to reset a password, was opened by somebody who is signed in. */
+    const val LINK_NEEDS_SIGN_OUT = "link.needs_sign_out"
 }
 
 /** A message for the user: an [AppError] or a [CodedText]. */

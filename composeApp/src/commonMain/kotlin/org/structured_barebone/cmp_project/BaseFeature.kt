@@ -28,7 +28,7 @@ val baseFeature = AppFeature(
     ),
     pages = listOf(
         page<Screen.Home>(guestContent = OPEN_TO_GUESTS) { _, navigator -> HomeScreen(navigator) },
-        page<Screen.Profile>(guestContent = OPEN_TO_GUESTS) { _, navigator ->
+        page<Screen.Profile>(guestContent = OPEN_TO_GUESTS, links = listOf("/account")) { _, navigator ->
             val session: SessionViewModel = koinViewModel()
             ProfileScreen(
                 onSignOut = session::signOut,

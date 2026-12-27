@@ -12,5 +12,9 @@ APP_API_BASE_URL=
 APP_UPDATE_URL=
 APP_ACCOUNT_MODE=
 APP_OFFLINE_NOTICE=false
+APP_LINK_HOST=
+APP_LINK_SCHEME=
+// Info.plist cannot leave the entry out. Without a link scheme it names one that nobody uses, and the app ignores it.
+APP_URL_SCHEME=$(APP_LINK_SCHEME:default=$(PRODUCT_BUNDLE_IDENTIFIER))
 
 #include? "Generated.xcconfig"

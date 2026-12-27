@@ -41,6 +41,8 @@
     <string name="message_saved">Saved.</string>
     <string name="message_deleted">Deleted.</string>
     <string name="message_done">Done.</string>
+    <string name="link_not_opened">This link cannot be opened.</string>
+    <string name="link_needs_sign_out">This link works only while you are signed out. Sign out and open it again.</string>
     <string name="error_email_not_confirmed">This email address has not been confirmed yet. Follow the instructions in the message we sent to it.</string>
     <string name="error_duplicate">A record with this value already exists.</string>
     <string name="time_now">just now</string>

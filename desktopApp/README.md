@@ -17,6 +17,7 @@ The build writes what the app has to know into `desktop/app.properties` inside t
 - Accounts: `-PaccountMode=none|optional|required` or `APP_ACCOUNT_MODE`; see "Data source and accounts" in
   `docs/architecture-decisions.md`. `./gradlew :desktopApp:run -PaccountMode=required` without an address opens the app
   with sample accounts. Only the Gradle run tasks allow them (`app.debugBuild`); a packaged app ignores them.
+- Links that open the app: `linkScheme`; off by default. See below.
 - Offline notice: `-PofflineNotice=true` or `APP_OFFLINE_NOTICE`; off by default.
 - Window title and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`). `desktopIcon` (.ico) is the icon of
@@ -27,6 +28,22 @@ The window opens where it was closed. When that place is on a screen that is no 
 cannot be reached, it opens centred on the primary screen (`openingBounds`, tested by `:desktopApp:jvmTest`).
 
 Escape goes back from a sub page, like its back button (`EscapeKeyTest`, which needs a display).
+
+## Links
+
+What a link opens is in `navigation/README.md`, "Links". Windows starts the app with the link as its first argument. When a
+window is open already, the new process gives the link to it and ends (`LinkHandover`, a socket file in the data
+folder); otherwise the app starts with the link. `https` links stay in the browser on a desktop system.
+
+The installer does **not** register the scheme. Until a product adds that to its installer, register it for the
+current user, here for `exampleapp`:
+
+```bat
+reg add HKCU\Software\Classes\exampleapp /v "URL Protocol" /d "" /f
+reg add HKCU\Software\Classes\exampleapp\shell\open\command /ve /d "\"C:\path\to\App.exe\" \"%1\"" /f
+```
+
+From Gradle: `gradlew.bat :desktopApp:run -PlinkScheme=exampleapp --args="exampleapp://account"`.
 
 ## Data on the computer
 

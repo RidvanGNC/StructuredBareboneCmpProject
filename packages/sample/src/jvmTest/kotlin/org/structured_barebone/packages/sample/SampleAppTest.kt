@@ -38,6 +38,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.structured_barebone.cmp_project.App
 import org.structured_barebone.cmp_project.baseFeature
+import org.structured_barebone.cmp_project.openLink
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
@@ -211,6 +212,20 @@ class SampleAppTest {
         row.performClick()
         waitForText("Record details")
         return position
+    }
+
+    @Test
+    fun a_link_opens_a_record_and_back_leads_to_the_start_page() = runDesktopComposeUiTest(width = 420, height = 800) {
+        open(AppConfig(linkHost = "app.test"))
+        waitForText("Operations Workspace")
+
+        openLink("https://app.test/samples/960")
+        waitForText("Record details")
+        onNodeWithText("Sample record 960").assertIsDisplayed()
+
+        onNodeWithContentDescription("Back").performClick()
+        waitForText("Operations Workspace")
+        onAllNodesWithText("Record details").assertCountEquals(0)
     }
 
     @Test

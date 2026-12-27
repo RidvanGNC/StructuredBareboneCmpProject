@@ -54,6 +54,10 @@ env:
   APP_ACCOUNT_MODE: ${{ vars.APP_ACCOUNT_MODE }}
   # true or false; empty means false.
   APP_OFFLINE_NOTICE: ${{ vars.APP_OFFLINE_NOTICE }}
+  # Links that open the app; empty means none. See "Links" in navigation/README.md.
+  APP_LINK_HOST: ${{ vars.APP_LINK_HOST }}
+  APP_LINK_SCHEME: ${{ vars.APP_LINK_SCHEME }}
+  APP_LINK_PATHS: ${{ vars.APP_LINK_PATHS }}
 
 jobs:
   version:

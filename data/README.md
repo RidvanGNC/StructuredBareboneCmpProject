@@ -84,8 +84,8 @@ AppLog.sink = LogSink { level, message, cause -> if (level != AppLog.Level.DEBUG
 ```
 
 Failing hooks, sign-out steps, token refreshes and secure storage arrive as `WARNING`, unexpected failures of a
-request as `ERROR`. Before an entry leaves `AppLog`, credentials, tokens, cookies, e-mail addresses and all query values
-of a URL are masked, in the causes too; a cause with a secret arrives as `RedactedException` with the masked stack trace.
+request as `ERROR`. Before an entry leaves `AppLog`, credentials, tokens, cookies, e-mail addresses and all values in
+the query and the fragment of a URL are masked, in the causes too; a cause with a secret arrives as `RedactedException` with the masked stack trace.
 The rules know shapes, not meanings: never log response bodies or personal data. Requests are logged only when
 `enableNetworkLogging` is on (`:di` ties it to `AppLog.debug`).
 

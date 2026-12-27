@@ -30,6 +30,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.structured_barebone.feature.FeatureAccess
@@ -51,6 +54,7 @@ import org.structured_barebone.ui.resources.action_sign_in
  * The open app: a bottom bar on phones, a side rail on wider windows, and the pages of [features], as far as
  * [access] lets the user or guest see them.
  *
+ * @param links the links that opened the app; without it they open nothing.
  * @param signIn the sign-in screen, which a guest can open over any page; see [AppNavigator.signIn].
  */
 @Composable
@@ -58,6 +62,7 @@ fun SetupNavGraph(
     features: AppFeatures,
     access: FeatureAccess,
     navController: NavHostController = rememberNavController(),
+    links: AppLinks? = null,
     signIn: @Composable () -> Unit = {},
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -80,6 +85,16 @@ fun SetupNavGraph(
         }
     }
     LaunchedEffect(navigator, visible.isGuest) { if (!visible.isGuest) navigator.finishSignIn() }
+    if (links != null) LaunchedEffect(links, navigator, visible) {
+        access.loading.first { !it }
+        // Another start page is about to reset the navigation. The effect starts again after that.
+        if (startPage != features.visibleStartPage(access, preferred = guestStartPage)) return@LaunchedEffect
+        launch { links.signIn.filterNotNull().collect { navigator.openSignInLink() } }
+        links.page.filterNotNull().collect { route ->
+            navigator.openLink(route)
+            links.opened(route)
+        }
+    }
     val selected = features.menuRouteOf(backStackEntry?.destination)
     val menu = if (features.showMenu) visible.menu else emptyList()
     // Behind the sign-in the menu is gone for everybody but keeps its place: a page that is resized while it leaves would

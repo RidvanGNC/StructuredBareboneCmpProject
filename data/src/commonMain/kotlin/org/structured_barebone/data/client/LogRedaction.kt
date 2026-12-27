@@ -16,8 +16,8 @@ private val rules: List<Pair<Regex, String>> = listOf(
     // Header lines: the whole value, whatever its scheme.
     Regex("""\b((?:proxy-)?authorization|(?:set-)?cookie)\b("?\s*[:=]\s*).+""", RegexOption.IGNORE_CASE) to "$1$2$MASK",
     Regex("""\b(bearer|basic)\s+[\w.~+/=-]{8,}""", RegexOption.IGNORE_CASE) to "$1 $MASK",
-    // Signed URLs, e-mail addresses, search texts and one-time codes are all query values.
-    Regex("""([?&][^=&#\s"']+)=[^&#\s"'<>\]]*""") to "$1=$MASK",
+    // Signed URLs, e-mail addresses, search texts and one-time codes are all query values, or stand behind the "#".
+    Regex("""([?&#][^=&#\s"']+)=[^&#\s"'<>\]]*""") to "$1=$MASK",
     Regex("""(://)[^/@\s"']+@""") to "$1$MASK@",
     // "password": "...", password=..., accessToken: ...
     Regex("""("?(?<![\w-])$SECRET_NAMES"?\s*[:=]\s*)(?:"[^"\\]*(?:\\.[^"\\]*)*"|[^\s,;&"'(){}\[\]]+)""", RegexOption.IGNORE_CASE) to "$1$MASK",
@@ -27,8 +27,8 @@ private val rules: List<Pair<Regex, String>> = listOf(
 )
 
 /**
- * Masks what must never reach a log: credentials, tokens, cookies, e-mail addresses and every value in the query of a
- * URL. It knows shapes, not meanings, so do not log personal data or response bodies in the first place.
+ * Masks what must never reach a log: credentials, tokens, cookies, e-mail addresses and every value in the query or
+ * the fragment of a URL. It knows shapes, not meanings, so do not log personal data or response bodies in the first place.
  */
 internal fun redactSecrets(text: String): String =
     rules.fold(text) { redacted, (pattern, replacement) -> pattern.replace(redacted, replacement) }

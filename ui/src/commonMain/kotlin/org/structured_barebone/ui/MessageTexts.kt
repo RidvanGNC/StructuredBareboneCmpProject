@@ -38,6 +38,8 @@ val BaseMessageTexts = MessageTexts(
         TextCodes.DELETED to Res.string.message_deleted,
         TextCodes.FIELD_REQUIRED to Res.string.field_required,
         TextCodes.FIELD_INVALID to Res.string.field_invalid,
+        TextCodes.LINK_NOT_OPENED to Res.string.link_not_opened,
+        TextCodes.LINK_NEEDS_SIGN_OUT to Res.string.link_needs_sign_out,
         ErrorCodes.SESSION_EXPIRED to Res.string.error_session_expired,
         ErrorCodes.GUEST_LIMIT to Res.string.error_guest_limit,
         ErrorCodes.EMAIL_NOT_CONFIRMED to Res.string.error_email_not_confirmed,

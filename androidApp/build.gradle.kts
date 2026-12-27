@@ -48,6 +48,8 @@ android {
         buildConfigField("String", "UPDATE_URL", "\"${updateUrl.get()}\"")
         buildConfigField("String", "ACCOUNT_MODE", "\"${rootProject.extra["accountMode"]}\"")
         buildConfigField("boolean", "OFFLINE_NOTICE", rootProject.extra["offlineNotice"].toString())
+        buildConfigField("String", "LINK_HOST", "\"${rootProject.extra["linkHost"]}\"")
+        buildConfigField("String", "LINK_SCHEME", "\"${rootProject.extra["linkScheme"]}\"")
     }
     buildFeatures {
         buildConfig = true
@@ -98,6 +100,51 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+/** The part of the manifest that lets links open the app. */
+abstract class WriteLinkManifest : DefaultTask() {
+    @get:Input abstract val linkHost: Property<String>
+    @get:Input abstract val linkScheme: Property<String>
+    @get:Input abstract val linkPaths: Property<String>
+    @get:OutputFile abstract val manifest: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        val paths = linkPaths.get().split(',').filter { it.isNotEmpty() }.joinToString("") { """<data android:pathPrefix="$it" />""" }
+        val https = """<data android:scheme="https" /><data android:host="${linkHost.get()}" />$paths"""
+        val filters = listOfNotNull(
+            filter(""" android:autoVerify="true"""", https).takeIf { linkHost.get().isNotEmpty() },
+            filter("", """<data android:scheme="${linkScheme.get()}" />""").takeIf { linkScheme.get().isNotEmpty() },
+        )
+        // singleTask: a link reaches the open app instead of starting a second one inside the app that shows the link.
+        manifest.get().asFile.writeText(
+            """
+            |<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            |    <application>
+            |        <activity android:name="org.structured_barebone.cmp_project.MainActivity" android:exported="true" android:launchMode="singleTask">
+            |            ${filters.joinToString("\n            ")}
+            |        </activity>
+            |    </application>
+            |</manifest>
+            |""".trimMargin(),
+        )
+    }
+
+    private fun filter(attributes: String, data: String) = "<intent-filter$attributes>" +
+        """<action android:name="android.intent.action.VIEW" />""" +
+        """<category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" />""" +
+        "$data</intent-filter>"
+}
+
+val linkSettings = listOf("linkHost", "linkScheme", "linkPaths").associateWith { rootProject.extra[it].toString() }
+if (linkSettings.getValue("linkHost").isNotEmpty() || linkSettings.getValue("linkScheme").isNotEmpty()) {
+    val writeLinkManifest = tasks.register<WriteLinkManifest>("writeLinkManifest") {
+        linkHost = linkSettings.getValue("linkHost")
+        linkScheme = linkSettings.getValue("linkScheme")
+        linkPaths = linkSettings.getValue("linkPaths")
+    }
+    androidComponents.onVariants { it.sources.manifests.addGeneratedManifestFile(writeLinkManifest, WriteLinkManifest::manifest) }
 }
 
 // Plain http is for debug builds only (src/debug). The merged manifest is checked, so a library or a later edit

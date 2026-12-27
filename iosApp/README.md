@@ -24,10 +24,31 @@ change; without it the app uses the defaults in `Configuration/Config.xcconfig` 
 | `APP_UPDATE_URL` | `AppUpdateUrl` in `Info.plist`; `-PupdateUrl`, the App Store page the "update required" screen opens (https) |
 | `APP_ACCOUNT_MODE` | `AppAccountMode` in `Info.plist`; sample accounts exist in Xcode's Debug configuration only |
 | `APP_OFFLINE_NOTICE` | `AppOfflineNotice` in `Info.plist` |
+| `APP_LINK_HOST`, `APP_LINK_SCHEME` | `AppLinkHost`, `AppLinkScheme` in `Info.plist`; `-PlinkHost`, `-PlinkScheme` or the brand file, see "Links" |
 
 `TEAM_ID` in `Config.xcconfig` is your Apple developer team. `NSAllowsLocalNetworking` in `Info.plist` lets the
 app reach a backend on the local network over plain http; addresses on the internet still need https. Unlike the
 Android setting it applies to release builds too.
+
+## Links
+
+What a link opens is in `navigation/README.md`, "Links". `onOpenURL` in `iOSApp.swift` passes every link to the shared code.
+
+- **Universal links.** With `linkHost`, `generateIosConfig` also sets `CODE_SIGN_ENTITLEMENTS` to
+  `Configuration/Links.entitlements` (`applinks:<linkHost>`). The app id needs the capability "Associated Domains" in the Apple
+  developer account, or signing fails. The operator of the host publishes
+  `https://<linkHost>/.well-known/apple-app-site-association`, without a redirect and as `application/json`. It also
+  says which paths belong to the app; `linkPaths` has no effect here:
+
+```json
+{ "applinks": { "details": [{
+  "appIDs": ["<team id>.<bundle id>"],
+  "components": [{ "/": "/confirm-email" }, { "/": "/reset-password" }]
+}] } }
+```
+
+- **Own scheme.** `linkScheme` is registered through `Info.plist`, which cannot leave the entry out. Without a scheme it
+  registers the bundle id, and the app ignores those links.
 
 ## Notes
 

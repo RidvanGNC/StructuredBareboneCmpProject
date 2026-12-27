@@ -75,6 +75,37 @@ class AppFeaturesTest {
         assertFailsWith<IllegalArgumentException> { page<NotSerializable> { _, _ -> } }
     }
 
+    @Serializable
+    data class Search(val text: String, val exact: Double = 0.0)
+
+    @Test
+    fun a_link_that_cannot_open_its_page_is_refused() {
+        fun report(vararg links: String) = AppFeature(module, listOf(page<Report>(links = links.toList()) { _, _ -> }))
+        fun search(link: String) = AppFeature(module, listOf(page<Search>(links = listOf(link)) { _, _ -> }))
+
+        for (link in listOf("reports/{id}", "/reports/{id}/", "/reports/{id", "/reports/a{id}", "/", "", "https://app.test/{id}", "/reports/{id}?a=b")) {
+            assertRefused("The link $link is not a path", report(link))
+        }
+        assertRefused("The link /reports lacks {id}", report("/reports"))
+        assertRefused("The link /reports/{id}/{page} has {page}", report("/reports/{id}/{page}"))
+        assertRefused("The link /reports/{id}/{id} names a value twice", report("/reports/{id}/{id}"))
+        assertRefused("The link /search/{text}/{exact} has {exact}", search("/search/{text}/{exact}"))
+        assertRefused("The link /reset/{id} has {id}", AppFeature(module, signInLinks = listOf("/reset/{id}")))
+        AppFeatures(base, listOf(search("/search/{text}")))
+    }
+
+    @Test
+    fun two_pages_with_the_same_link_are_refused_across_features() {
+        val reports = AppFeature(module, listOf(page<Report>(links = listOf("/reports/{id}")) { _, _ -> }))
+        val account = AppFeature(module, signInLinks = listOf("/reset"))
+        fun other(page: FeaturePage<*>) = AppFeature(FeatureModule("other", "1"), listOf(page))
+        fun search(link: String) = other(page<Search>(links = listOf(link)) { _, _ -> })
+
+        assertRefused("The link /reports/{} is declared twice", reports, search("/reports/{text}"))
+        assertRefused("The link /reset is declared twice", account, other(page<Reports>(links = listOf("/reset")) { _, _ -> }))
+        AppFeatures(base, listOf(reports, search("/reports/by-text/{text}")))
+    }
+
     private val permissions = object : UserPermissions {
         var held = emptySet<String>()
         override val changes: Flow<Unit> = emptyFlow()

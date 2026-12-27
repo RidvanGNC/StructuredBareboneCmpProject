@@ -6,6 +6,10 @@
 	<string>$(APP_ACCOUNT_MODE)</string>
 	<key>AppApiBaseUrl</key>
 	<string>$(APP_API_BASE_URL)</string>
+	<key>AppLinkHost</key>
+	<string>$(APP_LINK_HOST)</string>
+	<key>AppLinkScheme</key>
+	<string>$(APP_LINK_SCHEME)</string>
 	<key>AppUpdateUrl</key>
 	<string>$(APP_UPDATE_URL)</string>
 	<key>AppOfflineNotice</key>
@@ -14,6 +18,19 @@
 	<true/>
 	<key>CFBundleDisplayName</key>
 	<string>$(APP_DISPLAY_NAME)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(APP_URL_SCHEME)</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

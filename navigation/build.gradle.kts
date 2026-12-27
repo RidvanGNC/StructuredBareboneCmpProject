@@ -22,6 +22,8 @@ kotlin {
             // A feature module needs :navigation only: its AppFeature contains a FeatureModule and its routes are serializable.
             api(project(":feature"))
             api(libs.kotlinx.serialization.json)
+            implementation(project(":data"))
+            implementation(project(":shared"))
             implementation(project(":theme"))
             implementation(project(":ui"))
         }

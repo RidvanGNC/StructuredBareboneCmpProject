@@ -12,6 +12,7 @@
     <string name="account_register_submit">Hesabı oluştur</string>
     <string name="account_confirm_title">E-posta adresinizi onaylayın</string>
     <string name="account_confirm_text">%1$s adresine gelen iletimize bakın. Tamamını kopyalayıp buraya yapıştırın. İletide zaten bir hesabınız olduğu yazıyorsa geri dönüp giriş yapın.</string>
+    <string name="account_confirm_link_text">İletimizin içeriği bu alana gelir. Ardından adresinizi onaylamak için düğmeye basın.</string>
     <string name="account_confirm_submit">Adresi onayla</string>
     <string name="account_confirm_resent">Bu adresin hâlâ onaylanması gerekiyorsa yeni bir ileti yolda. Yalnızca en son ileti geçerlidir.</string>
     <string name="account_confirmed">E-posta adresiniz onaylandı. Artık giriş yapabilirsiniz.</string>

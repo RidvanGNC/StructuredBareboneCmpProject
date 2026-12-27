@@ -16,6 +16,8 @@
 //   vendor              publisher name shown by the Windows installer (optional)
 //   androidIconDir      directory with res-style folders (mipmap-*/ic_launcher*) that replace the
 //                       template launcher icons (optional)
+//   linkHost, linkScheme, linkPaths
+//                       address of the links that open the app (optional; see "Links" in navigation/README.md)
 //   desktopIcon         .ico file used by the Windows installer and the desktop window (optional)
 //
 // Relative paths (the brand file and the two icon paths) are resolved against the repository root.
@@ -38,7 +40,7 @@ val fileValues = Properties().apply {
 
 val brandKeys = listOf(
     "productName", "applicationId", "adoptLegacyDesktopData", "desktopPackageName", "upgradeUuid", "vendor",
-    "androidIconDir", "desktopIcon",
+    "androidIconDir", "desktopIcon", "linkHost", "linkScheme", "linkPaths",
 )
 val directoryKeys = setOf("androidIconDir")
 val fileKeys = setOf("desktopIcon")

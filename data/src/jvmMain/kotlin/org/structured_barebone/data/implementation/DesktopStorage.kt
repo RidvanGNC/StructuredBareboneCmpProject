@@ -26,6 +26,9 @@ class DesktopIdentity(val applicationId: String, val adoptsLegacyData: Boolean =
         }
     }
 
+    /** The folder for the files of this app and user. */
+    val dataDirectory: File get() = appDataDirectory(applicationId)
+
     private companion object {
         val ID_PATTERN = Regex("""[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*""")
     }

@@ -1,6 +1,7 @@
 package org.structured_barebone.cmp_project
 
 import android.app.Application
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,6 +30,8 @@ class StructuredBareboneApplication : Application() {
             debugBuild = debuggable,
             offlineNotice = BuildConfig.OFFLINE_NOTICE,
             updateUrl = BuildConfig.UPDATE_URL.ifBlank { null },
+            linkHost = BuildConfig.LINK_HOST.ifBlank { null },
+            linkScheme = BuildConfig.LINK_SCHEME.ifBlank { null },
         )
         startApp(config) {
             androidLogger(Level.INFO)
@@ -41,8 +44,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // A recreated activity, and one opened from the list of recent apps, get the intent of an earlier start again.
+        val isNewIntent = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (isNewIntent) openLinkOf(intent)
         setContent {
             App()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLinkOf(intent)
+    }
+
+    private fun openLinkOf(intent: Intent) {
+        if (intent.action == Intent.ACTION_VIEW) intent.dataString?.let(::openLink)
     }
 }

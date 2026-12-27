@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.filterNotNull
 import org.koin.compose.currentKoinScope
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -30,6 +32,7 @@ import org.structured_barebone.feature.FeatureAccess
 import org.structured_barebone.login.SignInScreen
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.navigation.AppGate
+import org.structured_barebone.navigation.AppLinks
 import org.structured_barebone.navigation.SetupNavGraph
 import org.structured_barebone.shared.model.AppMessages
 import org.structured_barebone.theme.AppTheme
@@ -55,6 +58,12 @@ fun App() {
 
     val gate = currentKoinScope().getOrNull<AppGate>().takeIf { session.state == SessionState.SIGNED_IN }
     val gateScope = gate?.scope?.collectAsStateWithLifecycle()?.value
+
+    val links: AppLinks = koinInject()
+    links.SaveWaitingPage()
+    if (session.state == SessionState.SIGNED_IN) LaunchedEffect(links) {
+        links.signIn.filterNotNull().collect { links.refuseSignInLink() }
+    }
 
     // Resources read the process locale while a composition is built: set it before anything below is built.
     remember(language) { applyAppLocale(language) }
@@ -110,5 +119,5 @@ private fun AppContent(session: SessionState, navController: NavHostController, 
 
 @Composable
 private fun Pages(features: AppFeatures, access: FeatureAccess, navController: NavHostController) {
-    SetupNavGraph(features, access, navController, signIn = { SignInScreen() })
+    SetupNavGraph(features, access, navController, koinInject<AppLinks>(), signIn = { SignInScreen() })
 }

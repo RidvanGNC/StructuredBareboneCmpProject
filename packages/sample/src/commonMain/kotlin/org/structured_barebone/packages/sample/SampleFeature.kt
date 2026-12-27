@@ -20,10 +20,14 @@ import org.structured_barebone.packages.sample.ui.WorkspaceScreen
 val sampleFeature = AppFeature(
     module = FeatureModule(id = "sample", version = "1.0.0", koinModules = listOf(sampleModule)),
     pages = listOf(
-        page<WorkspacePage>(guestContent = OPEN_TO_GUESTS) { _, navigator ->
+        page<WorkspacePage>(guestContent = OPEN_TO_GUESTS, links = listOf("/samples")) { _, navigator ->
             WorkspaceScreen(onOpenRecord = { navigator.open(SampleRecordPage(it)) }, onSignIn = navigator::signIn)
         },
-        page<SampleRecordPage>(parent = WorkspacePage::class, guestContent = SAMPLE_RECORDS) { route, navigator ->
+        page<SampleRecordPage>(
+            parent = WorkspacePage::class,
+            guestContent = SAMPLE_RECORDS,
+            links = listOf("/samples/{id}"),
+        ) { route, navigator ->
             SampleRecordScreen(route.id, onBack = navigator::back)
         },
     ),

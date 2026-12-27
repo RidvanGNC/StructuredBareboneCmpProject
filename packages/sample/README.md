@@ -8,7 +8,7 @@ default so that a new project has something to look at; a product removes it.
 | `SampleFeature.kt` | what a feature brings: pages, a menu entry, the start page, a section on the home page, a Koin module |
 | `WorkspaceScreen` ("Operations Workspace") | a page with loading and error state, cards, grouped lists and a language choice |
 | `SampleRecordList` | a list screen: search, filter, sort order, a list on phones and a grid on wider windows |
-| `SampleRecordScreen` | a sub page with a parameter and a way back to the same place in the list |
+| `SampleRecordScreen` | a sub page with a parameter, a link (`/samples/{id}`) and a way back to the same place in the list |
 | `WorkspaceViewModel`, `SampleRepository` | a `PagedList` over a repository, and a list that a guest sees in part |
 | `SampleAppTest` | testing a feature in the real app shell |
 

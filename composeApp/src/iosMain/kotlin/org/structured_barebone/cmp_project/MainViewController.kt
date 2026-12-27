@@ -23,9 +23,14 @@ fun startIosApp() {
         debugBuild = Platform.isDebugBinary,
         offlineNotice = bundleText("AppOfflineNotice").toBoolean(),
         updateUrl = bundleText("AppUpdateUrl").ifBlank { null },
+        linkHost = bundleText("AppLinkHost").ifBlank { null },
+        linkScheme = bundleText("AppLinkScheme").ifBlank { null },
     )
     startApp(config)
 }
+
+/** Swift calls it for every link the system opens the app with, after [startIosApp]. */
+fun openIosLink(link: String) = openLink(link)
 
 fun MainViewController() = ComposeUIViewController {
     App()

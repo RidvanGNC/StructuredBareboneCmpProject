@@ -22,10 +22,42 @@ Build: `gradlew.bat :androidApp:assembleDebug`.
   `docs/architecture-decisions.md`. `./gradlew :androidApp:installDebug -PaccountMode=required` without an address
   opens the app with sample accounts; a build that is not debuggable ignores them.
 - Offline notice: `-PofflineNotice=true` or `APP_OFFLINE_NOTICE`; off by default.
+- Links that open the app: `linkHost`, `linkScheme` and `linkPaths`; off by default. See below.
 - Launcher label and application id: `app.name` and `app.id` in `gradle.properties`, or `productName` and
   `applicationId` of the optional brand file (see "Branding" in `AGENTS.md`).
 - The encrypted token file (`secure_store`) is excluded from backups (`res/xml`), because its key never
   leaves the device.
+
+## Links
+
+What a link opens is in `navigation/README.md`, "Links". With `linkHost` or `linkScheme` the build adds the intent filters
+to the manifest (`WriteLinkManifest`) and makes the activity `singleTask`, so a link reaches the open app. Without them the
+manifest stays as it is in `src/main`.
+
+- Name the paths of the app in `linkPaths` when the host also has a web site. Otherwise the app opens for every page of
+  the site and says that it cannot open the link.
+- Android gives `https` links to the app only when the host confirms it. The operator publishes
+  `https://<linkHost>/.well-known/assetlinks.json`, without a redirect and as `application/json`:
+
+```json
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "<application id>",
+    "sha256_cert_fingerprints": ["<SHA-256 fingerprint of the signing certificate>"]
+  }
+}]
+```
+
+  The fingerprint is the one of the key that signs what users install; with Play App Signing the Play Console shows it. Until
+  then, and in debug builds, links open in the browser unless the user allows the app in the system settings.
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "exampleapp://account"                      # own scheme
+adb shell am start -a android.intent.action.VIEW -d "https://app.example.invalid/account" <application id>
+adb shell pm get-app-links <application id>                                                      # what the host confirmed
+```
 
 ## Backend on your computer
 

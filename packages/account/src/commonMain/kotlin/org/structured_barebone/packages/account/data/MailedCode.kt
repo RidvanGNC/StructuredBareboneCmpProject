@@ -5,7 +5,8 @@ package org.structured_barebone.packages.account.data
  * server and goes nowhere else, neither into a log nor into saved state.
  *
  * This is the one place that knows its form. Today the backend mails two values. Its gap BE-04 adds a short code, which
- * becomes a second form here and in the requests of [AccountRepository], and a link, which [read] understands already.
+ * becomes a second form here and in the requests of [AccountRepository], and a link, which [read] understands already:
+ * `https://app.example.invalid/confirm-email#userId=…&token=…`.
  */
 internal class MailedCode(val userId: String, val token: String) {
     companion object {
