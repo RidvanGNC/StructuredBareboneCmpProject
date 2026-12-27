@@ -11,10 +11,10 @@ membership on every request, derive the effective tenant context, apply authoriz
 Clients use the returned context only for navigation and experience; hiding UI never authorizes an operation.
 
 `contracts/tenant-api.openapi.yaml` is the source contract for this boundary. The backend implements it in its
-`Tenancy` module, which is **off by default**: switch it on with `Modules__tenancy__Mode=Local` and a connection string
-. While it is off, the tenant addresses answer 404 and the package shows an error page.
+`Tenancy` module, which is **off by default**: switch it on with `Modules__tenancy__Mode=Local` and a connection string.
+While it is off, the tenant addresses answer 404 and the package shows an error page.
 
-What the backend decides , and what the package does with it:
+What the backend decides, and what the package does with it:
 
 | Backend | Package |
 | --- | --- |
@@ -89,16 +89,14 @@ The web client is the separate React base; it implements the same contract in it
 
 ## Keeping the contract current
 
-The backend's generated document is generated with the module off, so the copy in `contracts/backend/v1.json` does not
+The backend generates its OpenAPI document with the module off, so the extract in `contracts/backend/v1.json` does not
 describe these addresses, and `contracts/tenant-api.openapi.yaml` is written by hand. Three things hold it to the truth:
 
 - `TenantContractTest` runs the client code of the package against the file, compares the models with its schemas in both
   directions, and reads the two answers the backend's own tests expect to the letter.
 - `RunningTenantBackendTest` does the same against a running backend, when the environment names one (below).
-- After a change in the backend's tenancy module, compare the file with
-  the backend's contracts, or with a document generated with the module on:
-  built
-  in the backend repository.
+- After a change in the backend's tenancy module, compare the file with an OpenAPI document the backend generates with the
+  module on.
 
 Once `v1.json` lists the addresses, `TenantContractTest` fails and says so; the hand-written file can go then.
 

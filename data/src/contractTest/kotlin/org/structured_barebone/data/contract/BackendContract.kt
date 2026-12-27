@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Reads an OpenAPI document as JSON, such as the copy of the backend's (`contracts/backend/v1.json`), and compares client calls with it. */
+/** Reads an OpenAPI document as JSON, such as the extract of the backend's (`contracts/backend/v1.json`), and compares client calls with it. */
 class BackendContract(text: String) {
     private val document = Json.parseToJsonElement(text).jsonObject
 

@@ -3,12 +3,11 @@
 The backend owns the API. This folder holds what the client is built against; it does not make client
 authorization authoritative.
 
-- `backend/v1.json`: extract of the backend's generated OpenAPI document (
-  its generated document). Sign-in, refresh, sign-out and the profile are defined here. Never edit it by hand.
+- `backend/v1.json`: extract of the backend's generated OpenAPI document: the operations the clients call, without its
+  texts. Sign-in, refresh, sign-out and the profile are defined here.
 <!-- setup:if device -->
-- `backend/v1.devices.json`: extract of the document of a backend that signs in devices instead of accounts
-  (made with `--auth devices`). Only
-  `:packages:device` uses it.
+- `backend/v1.devices.json`: the same for a backend that signs in devices instead of accounts. Only `:packages:device`
+  uses it.
 <!-- setup:end -->
 - `common.openapi.yaml`: the error document, the client version gate, the health probe and the guest setting, for
   contracts written in this repository. The guest setting (`GET /api/v1/guest-access`) waits for the backend (BE-01);
@@ -22,10 +21,11 @@ authorization authoritative.
   Values that differ on purpose (breakpoints, narrower content) are listed per platform; the web ignores the
   `compose` group. `DesignTokensTest` in `:theme` compares the table with the Compose code.
 
-## Keeping the copy current
+## Keeping the extract current
 
-Copy the file again when the backend changes, put the new commit in the list above and run
-`:data:jvmTest`. `BackendContractTest` runs the real client code against a server built from the copy and
+This repository is public and a backend need not be, so take over only what the client uses: when the backend changes, copy the
+operations listed in the file and the schemas they refer to from its generated document, and leave out every other operation,
+summary and description. Then run `:data:jvmTest`. `BackendContractTest` runs the real client code against a server built from the extract and
 fails when an address, a method, a request field or a response field differs. The backend refuses unknown
 request fields (`request.malformed`), so requests carry exactly the fields of the contract. Add a case there
 for every endpoint a new repository calls. `displayName` is a known gap: the client shows it when it
@@ -37,7 +37,7 @@ known gaps are `current` in `/me/sessions` and the endpoint that deletes an acco
 <!-- setup:end -->
 <!-- setup:if device -->
 `DeviceContractTest` in `:packages:device` compares the device endpoints with their own copy; run `:packages:device:jvmTest`.
-The document does not list the error codes; they are in the documentation of the backend.
+The document does not list the error codes; the documentation of the backend does.
 <!-- setup:end -->
 
 ## Trying a running backend
