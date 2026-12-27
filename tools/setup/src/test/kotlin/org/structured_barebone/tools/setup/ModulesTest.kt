@@ -170,6 +170,26 @@ class ModulesTest {
         }
     }
 
+    /** Two modules that replace the same part of the app; one of them says so. */
+    @Test
+    fun modulesThatExcludeEachOtherAreNotInstalledTogether() {
+        val badge = module("badge", "val badgeFeature = AppFeature(\n    FeatureModule(\"badge\", excludes = setOf(\"account\", \"unknown\")),\n)")
+        for ((first, second) in listOf("account" to "badge", "badge" to "account")) {
+            val files = project(more = badge).also { Modules(it).add(first) }
+            val before = files.copy()
+
+            val message = assertFailsWith<SetupError> { Modules(files).add(second) }.message!!
+
+            assertContains(message, "packages/badge and packages/account cannot be in one app")
+            assertContains(message, "module remove $first")
+            assertSame(before, files)
+            Modules(files).remove(first)
+            Modules(files).add(second)
+            assertTrue(Modules(files).isInstalled(second))
+        }
+        assertEquals(setOf("account", "sample", "tenant"), Modules(project(more = badge)).combinable().toSet())
+    }
+
     @Test
     fun anUnexpectedPlaceIsNamedWithItsLine() {
         val list = project(list = "myFeatures()")

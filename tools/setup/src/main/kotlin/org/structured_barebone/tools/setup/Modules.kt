@@ -1,7 +1,11 @@
 package org.structured_barebone.tools.setup
 
-/** A module under `packages/`. It offers one public value or function `<name>Feature`, which the app lists. */
-class Module(val name: String, val packageName: String, val feature: String, private val isFunction: Boolean) {
+/**
+ * A module under `packages/`. It offers one public value or function `<name>Feature`, which the app lists.
+ *
+ * @property excludes the modules it cannot share an app with, as its `FeatureModule` says.
+ */
+class Module(val name: String, val packageName: String, val feature: String, private val isFunction: Boolean, val excludes: Set<String>) {
     val expression get() = if (isFunction) "$feature()" else feature
     val import get() = "import $packageName.$feature"
 }
@@ -30,7 +34,22 @@ class Modules(private val files: ProjectFiles) {
             .singleOrNull { (_, text) -> declaration.containsMatchIn(text) }
             ?: throw SetupError("packages/$name/src/commonMain has no public `$feature`, the value the app installs")
         val packageName = Regex("""(?m)^package (\S+)""").find(text)?.groupValues?.get(1) ?: throw SetupError("$path has no package")
-        return Module(name, packageName, feature, isFunction = declaration.find(text)!!.groupValues[1] == "fun")
+        val excludes = Regex("""\bexcludes\s*=\s*setOf\(([^)]*)\)""").find(text)?.groupValues?.get(1).orEmpty()
+        return Module(
+            name, packageName, feature,
+            isFunction = declaration.find(text)!!.groupValues[1] == "fun",
+            excludes = Regex("\"([^\"]+)\"").findAll(excludes).map { it.groupValues[1] }.toSet(),
+        )
+    }
+
+    /** Every module that can be in one app with the others. One that excludes another is an alternative to it and not among them. */
+    fun combinable(): List<String> = names().let { all -> all.filter { name -> find(name).excludes.none { it in all } } }
+
+    /** Refuses [together] when one of them excludes another one. */
+    fun checkCombination(together: List<String>, advice: String = "") {
+        for (name in together) find(name).excludes.firstOrNull { it in together }?.let {
+            throw SetupError("packages/$name and packages/$it cannot be in one app$advice")
+        }
     }
 
     fun isInstalled(name: String): Boolean = dependencyLine(name).let { line -> appDependencies().any { line.matches(it) } } &&
@@ -39,6 +58,8 @@ class Modules(private val files: ProjectFiles) {
     /** Installs the module; places that have it already stay as they are. */
     fun add(name: String) {
         val module = find(name)
+        names().filter { it != name && isInstalled(it) }
+            .forEach { checkCombination(listOf(name, it), advice = ". Take the other one out first: module remove $it") }
         include(name)
         addDependency(name)
         addFeature(module)

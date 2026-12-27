@@ -14,6 +14,8 @@ import org.structured_barebone.data.client.runIsolated
  *
  * @property featureIds the user-facing features of the module. A module without any is infrastructure and is
  * always active.
+ * @property excludes the ids of modules that cannot be in the same app, because both replace the same part of it. An app
+ * with both does not start. Write it as `excludes = setOf("...")`: the setup tool (`tools/setup`) reads it from the source.
  * @property onStartup runs once per process.
  * @property onSignedIn runs once per session, after every [onStartup]; cancelled when the session ends. Without a
  * backend there is no sign-in and it runs once per process.
@@ -25,6 +27,7 @@ data class FeatureModule(
     val version: String,
     val featureIds: List<String> = emptyList(),
     val koinModules: List<Module> = emptyList(),
+    val excludes: Set<String> = emptySet(),
     val onStartup: suspend () -> Unit = {},
     val onSignedIn: suspend () -> Unit = {},
     val onSessionEnded: suspend () -> Unit = {},

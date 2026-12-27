@@ -59,7 +59,8 @@ class NewCommand(
     private fun ask(questions: Questions, template: ProjectFiles, folder: String?): Product {
         fun ask(key: String, text: String, default: String, read: (String) -> String) = questions.answer(Question(key, text, default, read))
 
-        val available = Modules(template).names()
+        val known = Modules(template)
+        val available = known.names()
         val hasSample = SAMPLE in available
         val languages = listOf("system", "en") + template.paths
             .mapNotNull { Regex("""^composeApp/src/commonMain/composeResources/values-([^/]+)/strings\.xml$""").find(it)?.groupValues?.get(1) }
@@ -76,7 +77,11 @@ class NewCommand(
         )
         val language = ask("language", "First language: ${languages.joinToString()} (system follows the device)", "system", Questions.readOne(languages))
         val modules = (available - SAMPLE).let { optional ->
-            ask("packages", "Optional modules, separated by commas: ${optional.joinToString()}, or all, none", "none", Questions.readSome(optional))
+            val all = known.combinable() - SAMPLE
+            val alternatives = (optional - all.toSet()).ifEmpty { null }?.let { " (without ${it.joinToString()})" }.orEmpty()
+            ask("packages", "Optional modules, separated by commas: ${optional.joinToString()}, or all$alternatives, none", "none") { text ->
+                Questions.readSome(optional, all)(text).also { answer -> known.checkCombination(answer.split(',').filter { it.isNotEmpty() }) }
+            }
         }
         val sample = ask("sample", "Keep the sample pages? yes or no", if (hasSample) "yes" else "no") { text ->
             Questions.readYesNo(text).also { if (it == "yes" && !hasSample) throw SetupError("there is no packages/$SAMPLE here") }
@@ -148,7 +153,7 @@ class NewCommand(
             "    --backend https://api.example.com       default none",
             "    --accounts auto|none|optional|required  default auto: required with a backend, none without",
             "    --language system|en|tr                 default system, the language of the device",
-            "    --packages account,tenant,images        optional modules, or all; default none",
+            "    --packages account,tenant,images        optional modules, or all that fit into one app; default none",
             "    --sample | --no-sample                  sample pages, default yes",
             "    --maintenance | --no-maintenance        weekly dependency maintenance, default yes",
             "    --no-git                                do not start a git repository",

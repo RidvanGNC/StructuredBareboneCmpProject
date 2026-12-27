@@ -50,6 +50,9 @@ class AppFeatures(
         val menuRoutes = menu.map { it.route::class }
         val parents = menuRoutes + all.flatMap { it.hiddenMenuEntries }
         modules.map { it.id }.duplicates().forEach { add("Module id $it is used twice") }
+        modules.forEach { module ->
+            modules.filter { it.id in module.excludes }.forEach { add("The modules ${module.id} and ${it.id} cannot be in one app") }
+        }
         pages.map { it.route }.duplicates().forEach { add("Two pages have the route ${it.simpleName}") }
         menuRoutes.duplicates().forEach { add("Two menu entries open ${it.simpleName}") }
         menuRoutes.filter { pageOf(it) == null }.forEach { add("The menu entry ${it.simpleName} has no page") }

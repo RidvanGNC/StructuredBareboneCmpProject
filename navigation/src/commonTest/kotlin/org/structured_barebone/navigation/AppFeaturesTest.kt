@@ -62,6 +62,16 @@ class AppFeaturesTest {
     }
 
     @Test
+    fun modules_that_exclude_each_other_are_refused_in_any_order() {
+        val account = AppFeature(FeatureModule("account", "1"))
+        val device = AppFeature(FeatureModule("device", "1", excludes = setOf("account")))
+
+        assertRefused("The modules device and account cannot be in one app", account, device)
+        assertRefused("The modules device and account cannot be in one app", device, account)
+        AppFeatures(base, listOf(device))
+    }
+
+    @Test
     fun a_feature_id_that_the_module_does_not_declare_is_refused_everywhere() {
         val expected = "Module reports does not declare the feature ids [write]"
 
