@@ -23,6 +23,16 @@ class IosHostRulesTest {
     }
 
     @Test
+    fun every_swift_file_that_calls_kotlin_imports_the_framework() {
+        val calling = iosApp.walkTopDown().filter { it.extension == "swift" && "MainViewControllerKt." in it.readText() }.toList()
+        assertTrue(calling.isNotEmpty(), "No Kotlin calls found; the scan is broken")
+
+        // An import counts for its own file only.
+        val without = calling.filter { !Regex("""(?m)^import ComposeApp\s*$""").containsMatchIn(it.readText()) }.map { it.name }
+        assertTrue(without.isEmpty(), "These files call Kotlin without `import ComposeApp`: $without")
+    }
+
+    @Test
     fun every_setting_in_the_info_plist_has_a_default() {
         val used = Regex("""\$\((APP_\w+)\)""").findAll(File(iosApp, "iosApp/Info.plist").readText()).map { it.groupValues[1] }.toSet()
         val defaults = File(iosApp, "Configuration/Config.xcconfig").readText()
