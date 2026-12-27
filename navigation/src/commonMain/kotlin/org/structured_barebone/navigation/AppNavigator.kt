@@ -58,7 +58,7 @@ class AppNavigator internal constructor(
             restoreState = !selected
         }
         // The restored pages can end with some of another entry that were opened from here. Only those go.
-        while (!isSelected(route) && !isOpen(route) && navController.popBackStack()) Unit
+        while (!isSelected(route) && !isOpen(route)) if (!navController.popBackStack()) break
     }
 
     /**
