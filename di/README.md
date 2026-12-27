@@ -1,10 +1,11 @@
 # Dependency injection
 
-The base Koin module intentionally wires only base-template dependencies. Optional capabilities
-such as `:packages:tenant` must be registered by a consuming host during its own Koin initialization.
+The base Koin module wires only what the base itself needs. An optional package is one entry in `installedFeatures`
+(`scripts/setup.* module add <name>`, see `navigation/README.md`), and `startApp` registers its Koin modules. A host passes
+only what it alone knows, such as the Android context or the `DesktopIdentity`, and never calls `initKoin` (`ModuleRulesTest`).
 
-Do not turn an optional package into a base dependency merely to simplify a demo. Decide the host's
-tenant mode and feature-package requirements first, then add the relevant module explicitly.
+Do not turn an optional package into a base dependency merely to simplify a demo: answer the decision gates in
+`AGENTS.md` first.
 
 `platformModule` provides the preferences store (`Settings`: Android SharedPreferences, JVM
 `java.util.prefs`, iOS `NSUserDefaults`) and the `SecureKeyStore` (Android Keystore, Windows DPAPI,
