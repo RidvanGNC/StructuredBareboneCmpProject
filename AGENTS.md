@@ -67,7 +67,7 @@ target. iOS sources can be type-checked without a Mac:
 
 ## Branding (removable)
 
-`gradle/brand.gradle.kts` lets one build produce differently named apps: `-PbrandFile=<properties file>` (see `gradle/brand.properties.example`) or `-Pbrand.<key>=<value>` sets `productName`, `applicationId`, `desktopPackageName`, `upgradeUuid` (for the MSI, unless `desktop.upgradeUuid` is set), `vendor`, `androidIconDir` and `desktopIcon`. A product with a single fixed identity does not need it. To remove it, delete `gradle/brand.gradle.kts` and `gradle/brand.properties.example`; the builds then use `app.name` and `app.id` from `gradle.properties`, and the `brandValues` lines in the root `build.gradle.kts` can go as well. Do not read brand values anywhere else.
+`gradle/brand.gradle.kts` lets one build produce differently named apps: `-PbrandFile=<properties file>` (see `gradle/brand.properties.example`) or `-Pbrand.<key>=<value>` sets `productName`, `applicationId`, `desktopPackageName`, `upgradeUuid` (for the MSI, unless `desktop.upgradeUuid` is set), `vendor`, `androidIconDir`, `desktopIcon` and the links `linkHost`, `linkScheme` and `linkPaths`. A product with a single fixed identity does not need it. To remove it, delete `gradle/brand.gradle.kts` and `gradle/brand.properties.example`; the builds then use `app.name` and `app.id` from `gradle.properties`, and the `brandValues` lines in the root `build.gradle.kts` can go as well. Do not read brand values anywhere else.
 
 ## Setup tool (removable)
 
@@ -95,4 +95,8 @@ Dependency and vulnerability updates are prepared once a week on the maintainer'
 
 ## Sign-in (removable)
 
-Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). `AppConfig.accountMode` (build setting `accountMode`) switches it: by default it is required with a backend and off without one. Without a backend it uses `SampleAccounts`, in debug builds only; never put a real password there and never let a release build set `debugBuild`. Another sign-in method replaces `SessionMethod`, `UserRepository` and `SignInContent` from its own package (`data/README.md`). Registration, password reset and change, the list of sessions and account deletion are the optional `:packages:account`, which the base does not install (`packages/account/README.md`). Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.
+Email and password sign-in is part of the template (`:screen:login`, the session gate in `composeApp/App.kt`, the identity endpoints in `contracts/backend/v1.json`). `AppConfig.accountMode` (build setting `accountMode`) switches it: by default it is required with a backend and off without one. Without a backend it uses `SampleAccounts`, in debug builds only; never put a real password there and never let a release build set `debugBuild`. Another sign-in method replaces `SessionMethod`, `UserRepository` and `SignInContent` from its own package (`data/README.md`).
+<!-- setup:if account -->
+Registration, password reset and change, the list of sessions and account deletion are the optional `:packages:account`, which the base does not install (`packages/account/README.md`).
+<!-- setup:end -->
+Ask the decision-gate questions before changing the authentication method; social sign-in and two-factor are not part of the template.
