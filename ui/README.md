@@ -10,7 +10,10 @@ Reusable Compose components that use the `theme` tokens and contain no business 
 - List screens: `PagedLazyList` and `PagedLazyGrid` draw a `PagedListState` completely (skeletons, empty, error
   with retry, "loading more", end) and ask for the next page when less than one screen is left. They scroll
   themselves, so they replace `ScreenBody`; put content above the items into `header`. Pass `onSignIn` while a guest sees only a part: the list then ends
-  with "Sign in to see more" instead of an end or a refused page. Example: `SampleRecordList` in `packages/sample`.
+  with "Sign in to see more" instead of an end or a refused page.
+  <!-- setup:if sample -->
+  Example: `SampleRecordList` in `packages/sample`.
+  <!-- setup:end -->
 - Skeletons: `ListRowSkeleton` is as high as the real `ListRow`; build others from `SkeletonLine` (one line of a
   text style) and `SkeletonBlock`. They stand still when `LocalReduceMotion` is true.
 - `SearchField`, `StatusBadge`.

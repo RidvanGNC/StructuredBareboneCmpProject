@@ -33,7 +33,11 @@ val notesFeature = AppFeature(
 
 Then add the Gradle dependency to `composeApp/build.gradle.kts` and the value to `installedFeatures`
 (`composeApp/.../InstalledFeatures.kt`). That is all for Android, desktop and iOS: `startApp` registers the Koin
-modules and hooks, `App()` shows the pages of the same value. `packages/sample` is a complete example.
+modules and hooks, `App()` shows the pages of the same value.
+
+<!-- setup:if sample -->
+`packages/sample` is a complete example.
+<!-- setup:end -->
 
 - **Page**: a route type and its content. The properties of the route are the parameters of the page. A page is not in
   the menu by itself. A sub page names the route of its menu entry as `parent`; that entry stays selected.

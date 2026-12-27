@@ -4,8 +4,12 @@
 application, `desktopApp` owns the desktop window and `iosApp` owns the native iOS wrapper.
 
 The base has two pages: `HomeScreen`, which shows the `AppSlot.HOME` sections of the installed features or a short note
-while there are none, and the profile page. The samples that a new project opens with are a feature,
-[`packages/sample`](../packages/sample/README.md), and can be removed.
+while there are none, and the profile page.
+
+<!-- setup:if sample -->
+The samples that a new project opens with are a feature, [`packages/sample`](../packages/sample/README.md), and can be removed.
+Their tests are there too; those of the shell pass with and without them.
+<!-- setup:end -->
 
 `App()` is the app shell: theme and language (changing the language rebuilds the UI but keeps the
 current screen and what was entered), the update gate (HTTP 426 blocks the app with `UpdateRequiredScreen`), the sign-in gate and the message strip, around
@@ -15,9 +19,7 @@ Every host starts the shared code with `startApp`, which takes its features from
 check the structure (`ModuleRulesTest`), the localization and style rules, and drive the shell with a
 fake backend (`AppFlowTest`, which also writes screenshots to `build/ui-shots`; `SessionLifecycleTest` for hooks and
 sign-out steps with the real Koin modules; `GuestAccessTest` for guests; `FeaturePagesTest` for an example feature, sub pages and the way back;
-`LinksInAppTest` for links; `InstalledPackagesTest` for the account, tenant and images packages together, which the app
-itself does not install). They bring their own small features, so they pass with and without the samples; tests of the
-samples are in `packages/sample`.
+`LinksInAppTest` for links). They bring their own small features.
 `src/appTest` holds what such a test needs, also in a package (add the folder to its `jvmTest` sources): `TestMain` as main
 dispatcher, which waits at the end until the app has let go of it, and `RecreatableHost` for rotation and process death.
 

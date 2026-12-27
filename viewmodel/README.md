@@ -12,8 +12,10 @@
   items, also when it fails. Records with the same `key` are shown once. `PagedListState` (in `:shared`, so
   `:ui` can draw it) has one `phase`: not started, first load, refreshing, loading more, loaded, end, empty, or
   a failure of the first page, the refresh or the next page (`retry()` repeats exactly that request). A view
-  model creates one with its `viewModelScope`; it is not a view model itself. Example: `WorkspaceViewModel.records`
-  in `packages/sample`.
+  model creates one with its `viewModelScope`; it is not a view model itself.
+  <!-- setup:if sample -->
+  Example: `WorkspaceViewModel.records` in `packages/sample`.
+  <!-- setup:end -->
 
 State holds data (errors are `AppError`), never formatted text; the UI maps it to localized resources.
 Testing note: `backgroundScope` coroutines did not run on `advanceUntilIdle` with the coroutines-test

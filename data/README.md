@@ -153,7 +153,9 @@ the features register for it, each under its own name:
 single(named("catalog.items")) { GuestContent("catalog.items", GuestLevel.PREVIEW, maxRecords = 40) }
 ```
 
+<!-- setup:if sample -->
 Example: `WorkspaceViewModel` in `packages/sample`.
+<!-- setup:end -->
 
 ### Hooks and sign-out steps
 

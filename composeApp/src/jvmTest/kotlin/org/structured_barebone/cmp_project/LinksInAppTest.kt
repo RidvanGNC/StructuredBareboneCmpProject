@@ -384,7 +384,7 @@ class LinksInAppTest {
 
     /** Shows its pages once [opened] is set, like the choice of a tenant. */
     private val opened = MutableStateFlow<String?>(null)
-    private val gate = AppGate(opened) { scope, pages -> if (scope == null) Text("Choose first") else pages() }
+    private val gate = AppGate(scope = opened, opened = opened) { Text("Choose first") }
 
     @Test
     fun a_link_waits_behind_a_gate() = runDesktopComposeUiTest(width = 420, height = 800) {
