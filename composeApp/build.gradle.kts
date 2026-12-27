@@ -51,16 +51,27 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
-        jvmTest.dependencies {
-            implementation(compose.desktop.currentOs)
-            implementation(libs.compose.uiTest)
-            implementation(libs.multiplatform.settings)
-            implementation(libs.multiplatform.settings.test)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.ktor.client.mock)
-            implementation(libs.navigation.event.compose)
-            implementation(project(":viewmodel"))
-            implementation(project(":packages:account")) // Only the tests install it, see packages/account/README.md.
+        jvmTest {
+            // What tests that show the app need, shared with the packages that run in it.
+            kotlin.srcDir("src/appTest/kotlin")
+            // setup:if tenant
+            // The server of InstalledPackagesTest.
+            kotlin.srcDir(rootProject.file("packages/tenant/src/appTest/kotlin"))
+            // setup:end
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(libs.compose.uiTest)
+                implementation(libs.multiplatform.settings)
+                implementation(libs.multiplatform.settings.test)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.ktor.client.mock)
+                implementation(libs.navigation.event.compose)
+                implementation(project(":viewmodel"))
+                // Optional: only the tests install them. A product adds them to commonMain, see their README.
+                implementation(project(":packages:account"))
+                implementation(project(":packages:images"))
+                implementation(project(":packages:tenant"))
+            }
         }
     }
 }

@@ -14,11 +14,6 @@ val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL").filter { it.i
     .orElse(providers.gradleProperty("apiBaseUrl"))
     .orElse("")
 
-// Download page the "update required" screen opens; https only. Without it the screen has no button.
-val updateUrl = providers.environmentVariable("APP_UPDATE_URL").filter { it.isNotEmpty() }
-    .orElse(providers.gradleProperty("updateUrl"))
-    .orElse("")
-
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
@@ -50,7 +45,7 @@ val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     // The server reads the app version from the X-Client-Version header (see AppInfo).
     property("version", desktopVersionName)
     property("apiBaseUrl", apiBaseUrl)
-    property("updateUrl", updateUrl)
+    property("updateUrl", rootProject.extra["updateUrl"].toString())
     property("accountMode", rootProject.extra["accountMode"].toString())
     property("offlineNotice", rootProject.extra["offlineNotice"].toString())
     property("linkHost", rootProject.extra["linkHost"].toString())

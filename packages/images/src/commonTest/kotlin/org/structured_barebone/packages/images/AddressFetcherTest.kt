@@ -58,7 +58,7 @@ class AddressFetcherTest {
 
 class CacheNamesTest {
     private val tokens = InMemoryTokenProvider()
-    private val names = CacheNames(tokens)
+    private val names = CacheNames(tokens, emptyList())
 
     @Test
     fun the_key_names_the_image_whatever_its_signature() {

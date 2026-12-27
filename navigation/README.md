@@ -80,9 +80,11 @@ SlotContent(AppSlot.HOME, guestContent = "notes.list") { … }
 
 ## A choice before the pages
 
-A feature that needs a decision of the user first registers an `AppGate` in Koin. It takes the place of the pages until
-it calls them, and its `scope` names the data they belong to: when that changes, the shell drops the back stack, the view
-models and the saved state, as for another user. Only one is possible. `:packages:tenant` is the example.
+A feature that needs a decision of the user first registers an `AppGate` in Koin. It stands in place of the pages until
+the `scope` it wants, which names the data they belong to, is also the `opened` one. When the scope is lost or another one
+follows, the shell drops the back stack, the view models and the saved state, as for another user. The first scope of a
+session drops nothing, so a guest who signs in finds the page again; a `SessionGate` (`:data`) keeps that page from
+loading before the choice. Only one gate is possible. `:packages:tenant` is the example.
 
 ## Links
 

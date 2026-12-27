@@ -30,13 +30,9 @@ import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.structured_barebone.cmp_project.App
+import org.structured_barebone.cmp_project.TestMain
 import org.structured_barebone.cmp_project.baseFeature
 import org.structured_barebone.cmp_project.openLink
 import org.structured_barebone.cmp_project.startApp
@@ -56,9 +52,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The samples in the real app shell. Screenshots are written to `build/ui-shots`. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class SampleAppTest {
     private val originalLocale = Locale.getDefault()
+    private val main = TestMain()
     private val viewModels = ViewModelStore()
 
     /** The samples never talk to a server. */
@@ -71,14 +68,12 @@ class SampleAppTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        viewModels.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(listOf(viewModels))
         Locale.setDefault(originalLocale)
         assertEquals(emptyList(), requests.toList())
     }

@@ -45,7 +45,7 @@ message. Until the server has answered, screens may be empty and permission-cont
 
 A line that says the server cannot be reached is available and off by default: `offlineNotice=true` (or
 `APP_OFFLINE_NOTICE`). It probes the server every 30 seconds, less often while it is unreachable, and only while the app
-is on the screen.
+is on the screen. A server that does not answer a probe within 10 seconds counts as unreachable.
 
 ### Data source and accounts
 
@@ -85,7 +85,8 @@ Off by default. It takes `accountMode=optional` and a server that answers `GET {
   A sign-out drops everything and returns to the guest state.
 - **Limits are no errors.** A list that ends at the server's record limit says "sign in to see more".
 <!-- setup:if tenant -->
-- **With `:packages:tenant`** the entitlements apply to guests too. Nobody's entitlements are empty, so features controlled
+- **With `:packages:tenant`** a guest who signs in opens or chooses a tenant first and then finds the same page. The
+  entitlements apply to guests too. Nobody's entitlements are empty, so features controlled
   by them stay closed until the backend defines guests per tenant.
 <!-- setup:end -->
 

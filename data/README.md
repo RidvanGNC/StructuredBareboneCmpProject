@@ -25,7 +25,8 @@ single-flight refresh, and a validator that turns failed responses into
 - `TokenRefresher` runs the refresh of the `SessionMethod` outside the request that needed it, on a separate client without the token,
   so it finishes when the screen is gone. A late answer changes nothing once its session is over. What ends a
   session is written in `contracts/README.md`.
-- A 426 response opens the `UpdateGate`; the app shell shows the update screen, whose button opens
+- The version goes only to addresses below the API root, not to a server that a redirect names, and only a 426 from
+  there counts. A 426 response opens the `UpdateGate`; the app shell shows the update screen, whose button opens
   `AppConfig.updateUrl`.
 - The backend sends amounts as JSON numbers. A DTO reads and writes them with `DecimalNumberSerializer`, which keeps every
   digit, and a repository makes `Money` of them.
@@ -140,6 +141,9 @@ A view model reads the limits of its content and loads again once the guest has 
 val preview = guests.previewFlow("catalog.items").stateIn(viewModelScope, SharingStarted.Eagerly, null)
 init { guests.signedIn.onEach { items.refresh() }.launchIn(viewModelScope) }
 ```
+
+A feature that has to settle something between signing in and the pages registers a `SessionGate`. Until it names the
+session, `GuestAccess` answers as for a guest, so `signedIn` means that the pages may load. `:packages:tenant` does this.
 
 `preview` is null for a signed-in user; `preview?.maxRecords != null` means that the list ends early. The server refuses a
 record beyond the limit with 401 `auth.guest_limit`. Without a backend, in debug builds only, `SampleGuestAccess` opens what

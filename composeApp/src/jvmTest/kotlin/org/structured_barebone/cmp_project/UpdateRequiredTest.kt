@@ -22,12 +22,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.structured_barebone.data.client.AppConfig
 import org.structured_barebone.data.client.HttpClientOptions
@@ -44,9 +39,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The way from a server that refuses this version (426) to the page with the new one. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class UpdateRequiredTest {
     private val originalLocale = Locale.getDefault()
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val address = "https://example.test/download"
     private val opened = mutableListOf<String>()
@@ -54,26 +50,28 @@ class UpdateRequiredTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 
     /** Shows the app, whose server answers every request with 426, and signs in. */
     private fun DesktopComposeUiTest.useOldVersion(updateUrl: String?, open: (String) -> Unit = { opened += it }) {
-        startApp(AppConfig("https://api.test", updateUrl = updateUrl), AppFeatures(baseFeature)) {
+        val config = AppConfig("https://api.test", updateUrl = updateUrl)
+        startApp(config, AppFeatures(baseFeature)) {
             modules(
                 module {
                     single<Settings> { MapSettings() }
                     single<TokenProvider> { InMemoryTokenProvider() }
                     single<HttpClient> {
-                        createHttpClient(MockEngine { respond("", HttpStatusCode.UpgradeRequired) }, HttpClientOptions(updateGate = get()))
+                        createHttpClient(
+                            MockEngine { respond("", HttpStatusCode.UpgradeRequired) },
+                            HttpClientOptions(apiBaseUrl = config.apiBaseUrl, updateGate = get()),
+                        )
                     }
                 },
             )

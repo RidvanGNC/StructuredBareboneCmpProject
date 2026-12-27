@@ -27,13 +27,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AppConfig
@@ -53,7 +48,7 @@ import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.login.SignInContent
 import org.structured_barebone.shared.model.Result
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -66,10 +61,11 @@ import kotlin.test.assertNull
  * only with the public types, against a fake of the backend's `Devices` module (`--auth devices`). The key takes the
  * place of the refresh token.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class DeviceSignInTest {
     private val config = AppConfig("https://api.test")
-    private val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val calls: MutableList<String> = CopyOnWriteArrayList()
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val originalLocale = Locale.getDefault()
 
@@ -144,7 +140,7 @@ class DeviceSignInTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
         startApp(config, AppFeatures(baseFeature, listOf(AppFeature(devicePackage)))) {
             modules(
                 module {
@@ -158,9 +154,7 @@ class DeviceSignInTest {
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

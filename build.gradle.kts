@@ -52,6 +52,11 @@ extra["defaultLanguage"] = providers.environmentVariable("APP_DEFAULT_LANGUAGE")
         require(tag.isEmpty() || tag in languages) { "defaultLanguage must be empty or one of $languages: '$tag'" }
     }
 
+// Store or download page the "update required" screen opens. Empty: the screen has no button.
+extra["updateUrl"] = providers.environmentVariable("APP_UPDATE_URL").filter { it.isNotEmpty() }
+    .orElse(providers.gradleProperty("updateUrl")).getOrElse("")
+    .also { require(it.isEmpty() || it.startsWith("https://")) { "updateUrl must be an https address: '$it'" } }
+
 // setup:if ios
 apply(from = "gradle/ios-config.gradle.kts")
 

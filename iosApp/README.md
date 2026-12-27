@@ -21,7 +21,7 @@ change; without it the app uses the defaults in `Configuration/Config.xcconfig` 
 | `PRODUCT_BUNDLE_IDENTIFIER` | the application id with `-` for `_`, which Apple does not allow |
 | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` | bundle version; the app reports it to the server (`AppInfo`) |
 | `APP_API_BASE_URL` | `AppApiBaseUrl` in `Info.plist`; read by `startIosApp()` |
-| `APP_UPDATE_URL` | `AppUpdateUrl` in `Info.plist`; `-PupdateUrl`, the App Store page the "update required" screen opens (https) |
+| `APP_UPDATE_URL` | `AppUpdateUrl` in `Info.plist`; `-PupdateUrl`, the App Store page the "update required" screen opens; https only (not `itms-apps://`), iOS opens such a page in the App Store |
 | `APP_ACCOUNT_MODE` | `AppAccountMode` in `Info.plist`; sample accounts exist in Xcode's Debug configuration only |
 | `APP_OFFLINE_NOTICE` | `AppOfflineNotice` in `Info.plist` |
 | `APP_LINK_HOST`, `APP_LINK_SCHEME` | `AppLinkHost`, `AppLinkScheme` in `Info.plist`; `-PlinkHost`, `-PlinkScheme` or the brand file, see "Links" |

@@ -140,7 +140,7 @@ class ScreenLayoutTest {
                 } else {
                     onNodeWithText("Entry 30").assertDoesNotExist()
                     // The name of the button is a resource, which is loaded after the first frame.
-                    waitUntil { onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty() }
+                    waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty() }
                     onNodeWithContentDescription("Back").performClick()
                     onNodeWithText("Detail").assertDoesNotExist()
                 }

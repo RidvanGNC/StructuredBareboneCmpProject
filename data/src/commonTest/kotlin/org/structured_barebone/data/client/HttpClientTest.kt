@@ -405,7 +405,7 @@ class HttpClientTest {
             answer.await()
             json("""{"accessToken":"new-access","refreshToken":"refresh-2"}""")
         }
-        val refresher = TokenRefresher(provider, AccountSessionMethod(AppConfig(baseUrl)), updateGate = null, scope = backgroundScope) {
+        val refresher = TokenRefresher(provider, AccountSessionMethod(AppConfig(baseUrl)), scope = backgroundScope) {
             HttpClient(engine) { installBasePlugins(options()) }
         }
 
@@ -523,6 +523,46 @@ class HttpClientTest {
             assertEquals("Bearer access", seen["$baseUrl/items"])
             assertTrue(target in seen)
             assertNull(seen[target], "token sent to $target")
+        }
+    }
+
+    @Test
+    fun the_client_version_goes_only_to_the_api() = realTime {
+        val seen = mutableMapOf<String, String?>()
+        val engine = MockEngine { request ->
+            seen[request.url.toString()] = request.headers[HttpDefaults.VERSION_HEADER]
+            when (request.url.toString()) {
+                "$baseUrl/api/file" -> respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://third-party.test/file"))
+                "$baseUrl/api/moved" -> respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "$baseUrl/api/items"))
+                else -> json("{}")
+            }
+        }
+        val client = createHttpClient(engine, options())
+        for (url in listOf("$baseUrl/api/file", "$baseUrl/api/moved", "https://other.test/data")) client.get(url)
+
+        assertEquals(
+            mapOf(
+                "$baseUrl/api/file" to AppInfo.DEV_VERSION,
+                "https://third-party.test/file" to null,
+                "$baseUrl/api/moved" to AppInfo.DEV_VERSION,
+                "$baseUrl/api/items" to AppInfo.DEV_VERSION,
+                "https://other.test/data" to null,
+            ),
+            seen,
+        )
+    }
+
+    @Test
+    fun only_the_api_itself_can_refuse_the_client_version() = realTime {
+        val gate = UpdateGate()
+        val engine = MockEngine { request ->
+            if (request.url.toString() == "$baseUrl/file") respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://third-party.test/file"))
+            else respond("", HttpStatusCode.UpgradeRequired)
+        }
+        val client = createHttpClient(engine, options(gate = gate))
+        for (url in listOf("https://other.test/data", "$baseUrl/file")) {
+            assertEquals(426, assertFailsWith<ServerException> { client.get(url) }.status)
+            assertFalse(gate.required.value, "opened by $url")
         }
     }
 

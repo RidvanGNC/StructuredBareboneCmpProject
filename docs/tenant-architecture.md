@@ -69,9 +69,14 @@ is not controlled by entitlements, and their requests carry no header.
 - No page is built before a tenant is open, so a page or view model just loads its data. `onSignedIn` runs earlier:
   what is loaded there must not belong to a tenant.
 - A change of the tenant drops the back stack, the view models and the saved state, exactly like another user. The app
-  goes back to its start page.
+  goes back to its start page. A lost membership does the same.
+- The first tenant of a session is no change: a guest who signs in finds the same page again after the choice, or the page
+  the sign-in was for. Until then the user counts as a guest (`GuestAccess`), so an open page loads its data again only
+  when requests name the tenant. A view model that asks the server by itself, for example every minute, does not wait; the
+  server refuses what belongs to a tenant.
 - A cache that lives longer than a view model (a Koin `single`, a file) must have the tenant in its key:
-  `TenantSessionStore.activeTenantId`. A sign-out clears it in `onSessionEnded` as always.
+  `TenantSessionStore.activeTenantId`. A sign-out clears it in `onSessionEnded` as always. `:packages:images` does this
+  by itself.
 - A request carries the tenant that was open when it started, also when it is repeated. Between two tenants requests
   carry none, so whatever is left of the old pages is refused instead of reaching the new tenant.
 - After a 403 to a request with the header the package asks for the memberships once. If the tenant is still there, a

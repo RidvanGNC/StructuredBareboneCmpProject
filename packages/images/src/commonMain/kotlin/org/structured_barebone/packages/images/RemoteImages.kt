@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import org.structured_barebone.data.client.AppConfig
+import org.structured_barebone.data.client.SessionHeader
 import org.structured_barebone.data.client.TokenProvider
 
 /** The one image loader of the app with its caches. */
@@ -27,8 +28,9 @@ internal class RemoteImages(
     client: HttpClient,
     config: AppConfig,
     tokens: TokenProvider,
+    headers: List<SessionHeader>,
 ) : AutoCloseable {
-    private val names = CacheNames(tokens)
+    private val names = CacheNames(tokens, headers)
 
     private val network = lazyOf(ImageNetworkClient(client, ImageServers(config)))
     private val cacheStrategy = lazyOf(ImageCacheStrategy(names))

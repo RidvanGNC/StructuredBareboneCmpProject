@@ -43,15 +43,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.context.stopKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
@@ -98,11 +93,12 @@ private class ProbeViewModel(private val onReleased: () -> Unit) : ViewModel() {
  * Drives the real app shell with a fake backend: sign-in gate, navigation, sign-out, session expiry, language
  * change and the update gate. Screenshots of the main states are written to `build/ui-shots` for review.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class AppFlowTest {
     private val originalLocale = Locale.getDefault()
     private val tokens = InMemoryTokenProvider()
     private val updateGate = UpdateGate()
+    private val main = TestMain()
     private val phone = RecreatableHost()
 
     private inner class FakeAuth : AuthRepository {
@@ -141,16 +137,12 @@ class AppFlowTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        // Lifecycle code insists on the main thread; an unconfined Main lets the test thread qualify.
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        // Clear the view models while Main still exists: cancelling their scopes dispatches to it.
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

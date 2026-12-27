@@ -29,3 +29,4 @@ current and the backend checklist.
 
 The switcher can move or go: `tenantFeature.copy(slots = …)`. `TenantAppTest` in `src/jvmTest` runs the package in the
 real app shell against a server that refuses requests as the backend does, and writes screenshots to `build/ui-shots`.
+The server is in `src/appTest`, because `InstalledPackagesTest` in `:composeApp` uses it too.

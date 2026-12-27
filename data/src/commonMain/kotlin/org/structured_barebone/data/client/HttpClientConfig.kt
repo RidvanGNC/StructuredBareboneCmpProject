@@ -3,7 +3,6 @@ package org.structured_barebone.data.client
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
@@ -11,7 +10,6 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
-import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -21,8 +19,6 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
-
-internal const val STATUS_UPGRADE_REQUIRED = 426
 
 internal val apiJson = Json {
     ignoreUnknownKeys = true
@@ -40,7 +36,7 @@ private val idempotentMethods = setOf(HttpMethod.Get, HttpMethod.Head, HttpMetho
  */
 private fun mayRepeat(method: HttpMethod, version: String?): Boolean = method in idempotentMethods && version == null
 
-/** JSON, timeouts and the client version header. Also used by the plain client that performs the token refresh. */
+/** JSON, timeouts and the client version. Also used by the plain client that performs the token refresh. */
 fun HttpClientConfig<*>.installBasePlugins(options: HttpClientOptions) {
     install(ContentNegotiation) {
         json(apiJson)
@@ -50,9 +46,7 @@ fun HttpClientConfig<*>.installBasePlugins(options: HttpClientOptions) {
         socketTimeoutMillis = options.socketTimeoutMillis
         requestTimeoutMillis = options.requestTimeoutMillis
     }
-    install(DefaultRequest) {
-        header(HttpDefaults.VERSION_HEADER, AppInfo.headerVersion())
-    }
+    if (options.apiBaseUrl != null) install(clientVersion(ApiRoot(options.apiBaseUrl), options.updateGate))
 }
 
 /**
@@ -78,7 +72,6 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
     HttpResponseValidator {
         validateResponse { response ->
             if (!response.status.isSuccess()) {
-                if (response.status.value == STATUS_UPGRADE_REQUIRED) options.updateGate?.markRequired()
                 throw response.toServerException()
             }
         }
@@ -90,7 +83,7 @@ fun HttpClientConfig<*>.installCommonPlugins(options: HttpClientOptions, refresh
     if (tokens != null && options.apiBaseUrl != null && options.sessionMethod != null) {
         install(
             sessionAuth(tokens, ApiRoot(options.apiBaseUrl), options.sessionHeaders) { client ->
-                TokenRefresher(tokens, options.sessionMethod, options.updateGate, scope = client, client = refreshClient)
+                TokenRefresher(tokens, options.sessionMethod, scope = client, client = refreshClient)
             },
         )
     }

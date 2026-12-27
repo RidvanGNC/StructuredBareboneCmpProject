@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -58,6 +59,9 @@ fun App() {
 
     val gate = currentKoinScope().getOrNull<AppGate>().takeIf { session.state == SessionState.SIGNED_IN }
     val gateScope = gate?.scope?.collectAsStateWithLifecycle()?.value
+    val openScope = gate?.opened?.collectAsStateWithLifecycle()?.value
+    // The gate stands in place of the pages until the scope they are built for is open.
+    val closedGate = gate.takeUnless { gateScope != null && gateScope == openScope }
 
     val links: AppLinks = koinInject()
     links.SaveWaitingPage()
@@ -70,8 +74,8 @@ fun App() {
 
     // Everything the user opened belongs to the session: the back stack, the view models and the saved state go when
     // the scope changes. The signed-out state is a scope too, so the sign-in form starts empty after a sign-out. A guest
-    // who signs in keeps the scope and the open page.
-    key(session.scopeId, gateScope) {
+    // who signs in keeps the scope and the open page, also through a gate; another scope of the gate drops them.
+    key(session.scopeId) { key(pageGeneration(gateScope)) {
         // Outside the language rebuild, so the user stays on the same screen when the language changes.
         val screens = rememberViewModelStoreOwner()
         val navController = rememberNavController()
@@ -79,12 +83,12 @@ fun App() {
             RebuildOnLanguageChange(language) {
                 AppTheme(mode = themeMode) {
                     ProvideMessageTexts {
-                        OfflineNotice { AppContent(session.state, navController, gate, gateScope) }
+                        OfflineNotice { AppContent(session.state, navController, closedGate, gateScope) }
                     }
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -96,6 +100,8 @@ private fun AppContent(session: SessionState, navController: NavHostController, 
     val messages: AppMessages = koinInject()
     val updateRequired by updateGate.required.collectAsStateWithLifecycle()
     val message by messages.current.collectAsStateWithLifecycle()
+    // Keeps what a guest has entered while a gate stands in place of the page.
+    val pages = rememberSaveableStateHolder()
 
     Column(modifier = Modifier.fillMaxSize()) {
         message?.let {
@@ -110,14 +116,11 @@ private fun AppContent(session: SessionState, navController: NavHostController, 
                 updateRequired -> UpdateRequiredScreen(config.updateUrl)
                 session == SessionState.CHECKING -> LoadingIndicator()
                 session == SessionState.SIGNED_OUT -> Box(modifier = Modifier.safeDrawingPadding()) { SignInScreen() }
-                gate != null -> gate.content(gateScope) { Pages(features, access, navController) }
-                else -> Pages(features, access, navController)
+                gate != null -> gate.content(gateScope)
+                else -> pages.SaveableStateProvider("pages") {
+                    SetupNavGraph(features, access, navController, koinInject<AppLinks>(), signIn = { SignInScreen() })
+                }
             }
         }
     }
-}
-
-@Composable
-private fun Pages(features: AppFeatures, access: FeatureAccess, navController: NavHostController) {
-    SetupNavGraph(features, access, navController, koinInject<AppLinks>(), signIn = { SignInScreen() })
 }

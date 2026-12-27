@@ -32,12 +32,7 @@ import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.data.client.AccountMode
@@ -70,9 +65,10 @@ import kotlin.test.assertTrue
  * The optional account package, installed the way a product does it and driven through the real start-up and app shell
  * against [FakeIdentityServer]. Screenshots of its pages are written to `build/ui-shots`.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class AccountPackageTest {
     private val originalLocale = Locale.getDefault()
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val server = FakeIdentityServer()
     private val secureStore = InMemorySecureKeyStore()
@@ -86,14 +82,12 @@ class AccountPackageTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
     }
 

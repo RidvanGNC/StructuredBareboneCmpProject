@@ -62,8 +62,11 @@ RemoteImage(
 The query of an address may be a signature, or it may say which image is meant (`?id=5`). The package cannot tell, so it
 neither stores such an address nor leaves the query out. Always give a `key` for signed addresses. The key has to change
 with the content (file id, plus a version if a file can be replaced) and must not be secret. An address with a secret in
-its path needs a key too. A tenant switch does not empty the cache: if ids repeat between tenants, put the tenant into
-the key.
+its path needs a key too.
+
+The session and its headers (`SessionHeader` in `:data`) are part of every name in the cache. So with `:packages:tenant`
+a tenant never gets an image of another one, although ids may repeat, and the images of the tenant before are still there
+when the user returns to it.
 
 A cached image is shown without asking the server again. The `Cache-Control: no-store` of an answer keeps it off the
 device; other cache headers are not read. A stored answer that turns out to be no image is deleted again, so the next
@@ -106,7 +109,8 @@ type is in the public API. Used are `coil-compose-core` and `coil-network-core`.
 cannot mark a request as an image request, which the header rule needs, and it registers a second HTTP client by itself.
 
 Coil brings its own version of Compose Multiplatform, and Gradle takes the higher one. Coil 3.6 is built with Compose
-1.12 and Coil 3.7 with 1.13, so raise `coil` and `composeMultiplatform` in `gradle/libs.versions.toml` together.
+1.12 and Coil 3.7 with 1.13, so raise `coil` and `composeMultiplatform` in `gradle/libs.versions.toml` together. The
+weekly maintenance does: an update waits for the versions it was built with (`tools/ci/README.md`).
 
 The package adds about 0.1 MB to the Android release build (R8), without any rule of its own.
 

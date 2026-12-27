@@ -21,7 +21,7 @@ tasks.register("generateIosConfig") {
         "CURRENT_PROJECT_VERSION" to providers.environmentVariable("APP_VERSION_CODE")
             .orElse(setting("GITHUB_RUN_NUMBER", "app.version.code")).get(),
         "APP_API_BASE_URL" to setting("APP_API_BASE_URL", "apiBaseUrl").getOrElse(""),
-        "APP_UPDATE_URL" to setting("APP_UPDATE_URL", "updateUrl").getOrElse(""),
+        "APP_UPDATE_URL" to rootProject.extra["updateUrl"].toString(),
         "APP_ACCOUNT_MODE" to rootProject.extra["accountMode"].toString(),
         "APP_OFFLINE_NOTICE" to rootProject.extra["offlineNotice"].toString(),
         "APP_LINK_HOST" to rootProject.extra["linkHost"].toString(),

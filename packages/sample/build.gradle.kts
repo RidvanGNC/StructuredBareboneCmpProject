@@ -33,15 +33,18 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
-        jvmTest.dependencies {
+        jvmTest {
             // SampleAppTest shows the samples in the real app shell.
-            implementation(project(":composeApp"))
-            implementation(compose.desktop.currentOs)
-            implementation(libs.compose.uiTest)
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
-            implementation(libs.ktor.client.mock)
-            implementation(libs.multiplatform.settings)
-            implementation(libs.multiplatform.settings.test)
+            kotlin.srcDir(rootProject.file("composeApp/src/appTest/kotlin"))
+            dependencies {
+                implementation(project(":composeApp"))
+                implementation(compose.desktop.currentOs)
+                implementation(libs.compose.uiTest)
+                implementation(libs.androidx.lifecycle.viewmodelCompose)
+                implementation(libs.ktor.client.mock)
+                implementation(libs.multiplatform.settings)
+                implementation(libs.multiplatform.settings.test)
+            }
         }
     }
 }

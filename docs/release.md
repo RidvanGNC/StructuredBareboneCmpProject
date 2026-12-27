@@ -62,7 +62,7 @@ Set these in the product repository (never in the template, never in files):
 | Name | Kind | Purpose |
 | --- | --- | --- |
 | `APP_API_BASE_URL` | variable | backend root URL; empty means `apiBaseUrl` in `gradle.properties`, and without that the app has no sign-in and runs on fixture data |
-| `APP_UPDATE_URL` | variable | https page the "update required" screen opens, the same for every file of the run; empty leaves the button out |
+| `APP_UPDATE_URL` | variable | https page the "update required" screen opens, the same for every file of the run; empty leaves the button out, another scheme fails the build |
 | `APP_ACCOUNT_MODE` | variable | `none`, `optional` or `required`; empty means required with a backend |
 | `APP_OFFLINE_NOTICE` | variable | `true` shows a line while the server cannot be reached; empty means `false` |
 | `APP_LINK_HOST`, `APP_LINK_SCHEME`, `APP_LINK_PATHS` | variable | Links that open the app, see "Links" in `navigation/README.md`; empty means none |

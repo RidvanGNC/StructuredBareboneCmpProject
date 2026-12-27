@@ -32,12 +32,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -86,9 +82,10 @@ data object SecretsPage
  * page, when they wait, and for whom. The rules for the link itself are in `AppLinksTest`; the links of the messages to
  * the user in [AccountPackageTest].
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class LinksInAppTest {
     private val originalLocale = Locale.getDefault()
+    private val main = TestMain()
     private val phone = RecreatableHost()
     private val settings = MapSettings()
     private val secureStore = InMemorySecureKeyStore()
@@ -165,15 +162,13 @@ class LinksInAppTest {
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
     }
 
     @AfterTest
     fun tearDown() {
         AppLog.sink = null
-        phone.viewModelStore.clear()
-        stopKoin()
-        Dispatchers.resetMain()
+        main.uninstall(phone.viewModelStores)
         Locale.setDefault(originalLocale)
         assertEquals(emptyList(), requests.toList())
     }

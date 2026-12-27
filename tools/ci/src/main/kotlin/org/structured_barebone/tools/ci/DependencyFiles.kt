@@ -24,6 +24,8 @@ object DependencyFiles {
     private val name = Regex("name\\s*=\\s*\"([^\"]+)\"")
     private val pluginId = Regex("(?:^|[{,\\s])id\\s*=\\s*\"([^\"]+)\"")
     private val distribution = Regex("(/gradle-)([0-9][0-9.]*)(-(?:bin|all)\\.zip)")
+    private val pomDependency = Regex("(?s)<dependency>.*?</dependency>")
+    private val pomManagement = Regex("(?s)<dependencyManagement>.*?</dependencyManagement>")
     private val uses = Regex("uses:\\s*([\\w.-]+/[\\w.-]+)((?:/[\\w.-]+)*)@([0-9a-f]{40})\\b")
 
     /** Catalog versions with their modules, and the entries that carry an inline version (not evaluated). */
@@ -53,6 +55,27 @@ object DependencyFiles {
         }
         return versions.map { (key, version) -> CatalogVersion(key, version, users[key].orEmpty()) } to inline
     }
+
+    /**
+     * The versions of the other catalog entries a release of [entry] was built with, by key.
+     *
+     * @param pom the published POM file of one of its modules in that release.
+     */
+    fun neededVersions(entry: CatalogVersion, catalog: Collection<CatalogVersion>, pom: (CatalogModule) -> String?): Map<String, Version> {
+        val keys = catalog.filter { it.key != entry.key }
+            .flatMap { other -> other.modules.filterNot { it.plugin }.map { it.coordinate to other.key } }.toMap()
+        return entry.modules.filterNot { it.plugin }.mapNotNull(pom).flatMap(::readPomDependencies)
+            .mapNotNull { (coordinate, version) -> keys[coordinate]?.let { it to version } }
+            .groupBy({ it.first }, { it.second }).mapValues { (_, versions) -> versions.max() }
+    }
+
+    /** Coordinate and version of what a module brings along: no test dependencies, no entries without a version of their own. */
+    private fun readPomDependencies(pom: String): List<Pair<String, Version>> =
+        pomDependency.findAll(pom.replace(pomManagement, "")).mapNotNull { match ->
+            fun tag(name: String) = Regex("<$name>\\s*([^<]+?)\\s*</$name>").find(match.value)?.groupValues?.get(1)
+            val version = tag("version")?.let(Version::parse)
+            if (version == null || tag("scope") == "test") null else "${tag("groupId")}:${tag("artifactId")}" to version
+        }.toList()
 
     fun setCatalogVersion(text: String, key: String, from: String, to: String): String =
         replaceOnce(text, Regex("(?m)^(\\s*${Regex.escape(key)}\\s*=\\s*\")${Regex.escape(from)}(\")"), to, "$key in the version catalog")

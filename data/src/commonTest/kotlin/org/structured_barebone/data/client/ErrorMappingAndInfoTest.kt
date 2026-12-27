@@ -1,11 +1,16 @@
 package org.structured_barebone.data.client
 
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.structured_barebone.data.model.ProblemDetails
 import org.structured_barebone.data.model.ServerException
@@ -163,5 +168,21 @@ class ErrorMappingAndInfoTest {
         status = HttpStatusCode.BadGateway
         assertFalse(monitor.check())
         assertEquals(false, monitor.online.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun a_server_that_does_not_answer_is_reported_after_seconds() = runTest {
+        val silent = MockEngineConfig().apply {
+            dispatcher = StandardTestDispatcher(testScheduler)
+            addHandler { awaitCancellation() }
+        }
+        val monitor = ConnectivityMonitor(createHttpClient(MockEngine(silent)), "https://api.test/health")
+
+        for ((quick, atMost) in listOf(false to 15_000L, true to 3_000L)) {
+            val start = currentTime
+            assertFalse(monitor.check(quick))
+            assertTrue(currentTime - start in 1_000..atMost, "quick=$quick took ${currentTime - start} ms")
+        }
     }
 }

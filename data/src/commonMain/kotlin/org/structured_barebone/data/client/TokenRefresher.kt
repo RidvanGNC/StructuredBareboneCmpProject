@@ -25,7 +25,6 @@ internal class RefreshFailedException(val reason: Throwable) : Exception(reason)
 internal class TokenRefresher(
     private val tokens: TokenProvider,
     private val method: SessionMethod,
-    private val updateGate: UpdateGate?,
     private val scope: CoroutineScope,
     client: () -> HttpClient,
 ) {
@@ -58,7 +57,6 @@ internal class TokenRefresher(
         val pair = try {
             method.refresh(plainClient, current.refreshToken)
         } catch (e: ServerException) {
-            if (e.status == STATUS_UPGRADE_REQUIRED) updateGate?.markRequired()
             if (!method.isRejection(e)) throw e
             tokens.clear(current.sessionId)
             return null

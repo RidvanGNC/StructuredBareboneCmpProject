@@ -84,8 +84,8 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single<HttpClient> {
         createHttpClient(
             HttpClientOptions(
-                tokenProvider = get(),
-                apiBaseUrl = config.apiBaseUrl.takeIf { hasServerSessions },
+                tokenProvider = get<TokenProvider>().takeIf { hasServerSessions },
+                apiBaseUrl = config.apiBaseUrl.takeIf { config.hasBackend },
                 sessionMethod = get(),
                 updateGate = get(),
                 enableNetworkLogging = AppLog.debug,
@@ -100,7 +100,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single { CurrentUser(get(), get(), processScope()) } onClose { it?.close() }
     single<UserPermissions> { AccountPermissions(get(), get()) }
     single<GuestAccessRepository> { if (config.usesSampleAccounts) SampleGuestAccess(getAll()) else GuestAccessRepositoryImpl(get(), get()) }
-    single { GuestAccess(get(), get(), get()) }
+    single { GuestAccess(get(), get(), get(), getOrNull()) }
     single {
         SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), processScope(), get())
     } onClose { it?.close() }

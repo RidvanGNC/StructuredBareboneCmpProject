@@ -1,12 +1,16 @@
 package org.structured_barebone.packages.tenant
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -37,22 +41,22 @@ import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
+import org.structured_barebone.cmp_project.TestMain
 import org.structured_barebone.cmp_project.baseFeature
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
+import org.structured_barebone.data.client.GuestAccess
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.data.domain.SecureKeyStore
@@ -62,6 +66,7 @@ import org.structured_barebone.feature.FeatureModule
 import org.structured_barebone.navigation.AppFeature
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.navigation.MenuEntry
+import org.structured_barebone.navigation.SignInButton
 import org.structured_barebone.navigation.page
 import org.structured_barebone.packages.tenant.FakeTenantBackend.Companion.ACME
 import org.structured_barebone.packages.tenant.FakeTenantBackend.Companion.GLOBEX
@@ -92,12 +97,13 @@ data class LampPage(val name: String)
 @Serializable
 data object ReportsPage
 
-/** Loads the tenant-owned catalog when it is created, and asks for more once the first answer is there. */
-class CatalogViewModel(private val client: HttpClient, private val config: AppConfig) : ViewModel() {
+/** Loads the catalog when it is created and again when a guest signs in, and asks for more once an answer is there. */
+class CatalogViewModel(private val client: HttpClient, private val config: AppConfig, guests: GuestAccess) : ViewModel() {
     val text = MutableStateFlow("Loading")
 
     init {
         if (config.hasBackend) load("/catalog/items")
+        guests.signedIn.onEach { load("/catalog/items") }.launchIn(viewModelScope)
     }
 
     fun load(path: String) {
@@ -116,7 +122,7 @@ class CatalogViewModel(private val client: HttpClient, private val config: AppCo
  * The installed package in the real app shell with the real Koin modules and HTTP client, against a server that refuses
  * requests as the backend does.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 class TenantAppTest {
     private val backend = FakeTenantBackend()
     private val originalLocale = Locale.getDefault()
@@ -130,7 +136,7 @@ class TenantAppTest {
         pages = listOf(
             page<CatalogPage>(guestContent = "catalog.items") { _, navigator ->
                 val koin = KoinPlatform.getKoin()
-                val viewModel = viewModel { CatalogViewModel(koin.get(), koin.get()) }
+                val viewModel = viewModel { CatalogViewModel(koin.get(), koin.get(), koin.get()) }
                 val text by viewModel.text.collectAsStateWithLifecycle()
                 val name = Regex("Lamp of \\w+").find(text)?.value
                 Column {
@@ -138,12 +144,16 @@ class TenantAppTest {
                     TextButton(onClick = { name?.let { navigator.open(LampPage(it)) } }) { Text(name ?: text) }
                     TextButton(onClick = { viewModel.load("/catalog/items") }) { Text("Reload") }
                     TextButton(onClick = { viewModel.load("/catalog/export") }) { Text("Export") }
+                    SignInButton(continueAt = LampPage("the user"))
                 }
             },
-            page<LampPage> { route, navigator ->
+            page<LampPage>(guestContent = "catalog.items") { route, navigator ->
+                var note by rememberSaveable { mutableStateOf("") }
                 Column {
                     ScreenHeader("Lamp", onBack = navigator::back)
                     Text("Details of ${route.name}")
+                    OutlinedTextField(note, { note = it }, label = { Text("Note") })
+                    SignInButton()
                 }
             },
         ),
@@ -175,19 +185,22 @@ class TenantAppTest {
         stopKoin()
     }
 
+    private val main = TestMain()
+    private val viewModelStores = mutableListOf<ViewModelStore>()
+
     @BeforeTest
     fun setUp() {
         Locale.setDefault(Locale.ENGLISH)
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        main.install()
         backend.reports[ACME] = listOf("read")
         start()
     }
 
     @AfterTest
     fun tearDown() {
-        stop()
+        KoinPlatform.getKoin().get<HttpClient>().close()
         backend.close()
-        Dispatchers.resetMain()
+        main.uninstall(viewModelStores)
         Locale.setDefault(originalLocale)
     }
 
@@ -195,6 +208,7 @@ class TenantAppTest {
         savedState: Map<String, List<Any?>> = emptyMap(),
         viewModels: ViewModelStore = ViewModelStore(),
     ): SaveableStateRegistry {
+        viewModelStores += viewModels
         val host = Host(savedState, viewModels)
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides host, LocalSaveableStateRegistry provides host.savedState) { App() }
@@ -214,6 +228,14 @@ class TenantAppTest {
 
     /** The user is signed in already, as after a restart. */
     private fun signedIn(user: String) = runBlocking { KoinPlatform.getKoin().get<TokenProvider>().save(user, "refresh-$user") }
+
+    /** The app starts without anybody signed in and with guest access. */
+    private fun startAsGuest() {
+        stop()
+        start(AppConfig(backend.address, accountMode = AccountMode.OPTIONAL))
+    }
+
+    private fun DesktopComposeUiTest.openSignIn() = onNode(hasText("Sign in") and hasClickAction()).performClick()
 
     private fun DesktopComposeUiTest.signOut() {
         onNode(hasText("Profile") and hasClickAction()).performClick()
@@ -503,6 +525,108 @@ class TenantAppTest {
             }
         }
         assertTrue(backend.requests("/client/tenant-bootstrap").isEmpty())
+    }
+
+    @Test
+    fun a_guest_who_signs_in_goes_on_where_they_were_and_a_change_of_the_organization_still_drops_everything() {
+        startAsGuest()
+        backend.memberships["ada"] = listOf(ACME, GLOBEX)
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            show()
+            waitForText("Lamp of everybody")
+            onNodeWithText("Lamp of everybody").performClick()
+            waitForText("Details of Lamp of everybody")
+            onNodeWithText("Note").performTextInput("my own words")
+            openSignIn()
+            signIn("ada")
+            waitForText("Choose an organization")
+            waitForIdle()
+            assertEquals(1, backend.requests("/catalog/items").size, "the page of the guest waits for the choice too")
+
+            onNodeWithText("Acme").performClick()
+            waitForText("Details of Lamp of everybody")
+            onNodeWithText("my own words").assertExists()
+            onNodeWithContentDescription("Back").performClick()
+            waitForText("Lamp of Acme")
+            assertEquals(listOf(null to null, "ada" to ACME), backend.requests("/catalog/items").map { it.user to it.tenant })
+
+            onNodeWithText("Lamp of Acme").performClick()
+            waitForText("Details of Lamp of Acme")
+            onNodeWithText("Note").performTextInput("about Acme")
+            switch(from = "Acme", to = "Globex")
+            waitForText("Lamp of Globex")
+            assertGone("Details of Lamp of Acme")
+            onNodeWithText("Lamp of Globex").performClick()
+            waitForText("Details of Lamp of Globex")
+            assertGone("about Acme")
+            assertEquals(listOf(null, ACME, GLOBEX), catalogTenants())
+        }
+    }
+
+    @Test
+    fun a_guest_reaches_the_page_the_sign_in_was_for() {
+        startAsGuest()
+        backend.memberships["ada"] = listOf(ACME)
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            show()
+            waitForText("Lamp of everybody")
+            openSignIn()
+            signIn("ada")
+
+            waitForText("Details of the user")
+            onNodeWithContentDescription("Back").performClick()
+            waitForText("Lamp of Acme")
+            assertEquals(listOf(null, ACME), catalogTenants())
+        }
+    }
+
+    @Test
+    fun a_restart_during_the_choice_changes_nothing_for_the_one_who_was_a_guest() {
+        startAsGuest()
+        backend.memberships["ada"] = listOf(ACME, GLOBEX)
+        var saved: Map<String, List<Any?>> = emptyMap()
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            val state = show()
+            waitForText("Lamp of everybody")
+            openSignIn()
+            signIn("ada")
+            waitForText("Choose an organization")
+            saved = runOnIdle { state.performSave() }
+        }
+        startAsGuest()
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            show(saved)
+            waitForText("Choose an organization")
+            onNodeWithText("Globex").performClick()
+            waitForText("Details of the user")
+            onNodeWithContentDescription("Back").performClick()
+            waitForText("Lamp of Globex")
+            assertEquals(listOf(null, GLOBEX), catalogTenants())
+        }
+    }
+
+    @Test
+    fun a_restarted_app_shows_nothing_of_an_organization_that_was_lost_meanwhile() {
+        backend.memberships["ada"] = listOf(ACME)
+        signedIn("ada")
+        var saved: Map<String, List<Any?>> = emptyMap()
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            val state = show()
+            waitForText("Lamp of Acme")
+            onNodeWithText("Lamp of Acme").performClick()
+            waitForText("Details of Lamp of Acme")
+            saved = runOnIdle { state.performSave() }
+        }
+        stop()
+        backend.memberships["ada"] = listOf(GLOBEX, INITECH)
+        start()
+        runDesktopComposeUiTest(width = 420, height = 800) {
+            show(saved)
+            waitForText("Choose an organization")
+            onNodeWithText("Globex").performClick()
+            waitForText("Lamp of Globex")
+            assertGone("Details of Lamp of Acme")
+        }
     }
 
     @Test
