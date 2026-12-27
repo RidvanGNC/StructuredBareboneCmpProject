@@ -1,7 +1,6 @@
 <resources>
     <string name="nav_samples">Samples</string>
     <string name="app_title">Operations Workspace</string>
-    <string name="loading_workspace">Preparing the demo workspace…</string>
     <string name="workspace_unavailable">The demo workspace is unavailable</string>
     <string name="workspace_description">A SaaS workspace fixture for the mobile and desktop template.</string>
     <string name="chip_multi_tenant_demo">Multi-tenant demo</string>

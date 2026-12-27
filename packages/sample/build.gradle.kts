@@ -20,7 +20,6 @@ kotlin {
             implementation(libs.compose.components.resources)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.koin.compose.viewmodel)
-            implementation(libs.navigation.compose)
             // AppFeature is what the host gets from this package.
             api(project(":navigation"))
             implementation(project(":data"))

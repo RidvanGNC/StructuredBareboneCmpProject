@@ -1,7 +1,6 @@
 <resources>
     <string name="nav_samples">Örnekler</string>
     <string name="app_title">Operasyon Çalışma Alanı</string>
-    <string name="loading_workspace">Demo çalışma alanı hazırlanıyor…</string>
     <string name="workspace_unavailable">Demo çalışma alanı kullanılamıyor</string>
     <string name="workspace_description">Mobil ve masaüstü şablonu için bir SaaS çalışma alanı örneği.</string>
     <string name="chip_multi_tenant_demo">Çok kiracılı demo</string>

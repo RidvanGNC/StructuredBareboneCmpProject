@@ -26,7 +26,6 @@ kotlin {
             implementation(libs.multiplatform.settings)
             implementation(libs.ktor.client.logging)
             implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.client.serialization)
             implementation(libs.ktor.serialization.kotlinx.json)
             // AppConfig names an AppLanguage.
             api(project(":shared"))
