@@ -1,16 +1,18 @@
 # Release
 
-`.github/workflows/release.yml` builds the Android APK and AAB and the Windows MSI, writes SHA-256 sums
+`.github/workflows/release.yml` builds the files listed under "Produced files", writes SHA-256 sums
 and opens a **draft** GitHub release. A person reads the draft and publishes it. iOS is not part
 of it.
 
-The template does not say where an app is distributed or where it downloads updates from; the workflow
-only produces files. Hosting, store upload and any update address belong to the product repository.
+The workflow only produces files. Where an app is distributed and where it downloads updates from, hosting and store
+upload belong to the product repository.
 
 ## How a product uses it
 
-A product repository is created with `scripts/setup.* new` and keeps its own secrets. A brand file is needed only when one
-repository builds several products.
+<!-- setup:if template -->
+A product repository is created with `scripts/setup.* new`.
+<!-- setup:end -->
+The product repository keeps its own secrets. A brand file is needed only when one repository builds several products.
 It can run the workflow directly (tag or manual run) or call it from its own workflow:
 
 ```yaml
@@ -51,9 +53,15 @@ product adds one, for example for error reports (`data/README.md`).
 
 Pass the path of a properties file as `brand_file` (relative to the repository root); without it the
 defaults in `gradle.properties` are used. Keys are listed in `gradle/brand.gradle.kts` and
-`gradle/brand.properties.example`. The MSI needs `upgradeUuid`, here or as `desktop.upgradeUuid` in
-`gradle.properties`: generate one UUID per product and never change it, or Windows treats later releases as a different product. The application id and the Android
-signing key also belong together for the life of the app.
+`gradle/brand.properties.example`.
+
+<!-- setup:if desktop -->
+The MSI needs `desktop.upgradeUuid` in `gradle.properties`, or `upgradeUuid` here when the brand has an `applicationId` of its own:
+generate one UUID per product and never change it, or Windows treats later releases as a different product.
+<!-- setup:end -->
+<!-- setup:if android -->
+The application id and the Android signing key belong together for the life of the app.
+<!-- setup:end -->
 
 ## Secrets and variables
 
@@ -80,6 +88,7 @@ The MSI is not code-signed; Windows SmartScreen warns about unsigned installers 
 workflow.
 <!-- setup:end -->
 
+<!-- setup:if template -->
 ## Verified and not verified
 
 Checked locally: the signed release APK and AAB (application id, version, label, signature, icons from the
@@ -87,3 +96,4 @@ brand directory); the release app on an Android 14 emulator against a mock backe
 password, profile, language change) with R8 on; the MSI properties (product name, version, publisher,
 upgrade code, per-user, shortcuts); the packaged desktop app starting; the MSI refusing to build without
 `upgradeUuid`. Not checked: the workflow itself on GitHub, installing the MSI, a Play Store upload, iOS.
+<!-- setup:end -->

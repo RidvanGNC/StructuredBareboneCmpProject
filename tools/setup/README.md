@@ -17,7 +17,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 
 | Option | Default | |
 | --- | --- | --- |
-| folder | beside this repository, named after the product | must be new or empty |
+| folder | beside this repository, named after the product | must be new or empty, and outside this repository |
 | `--name` | from the folder, or `My App` | shown to people; also gives the name in the code (`FieldNotes`) |
 | `--id` | `com.example.` and the name | application id on every platform **and** base package of the code. It never changes after the first release |
 | `--platforms` | `all` | `android`, `desktop`, `ios`, separated by commas |

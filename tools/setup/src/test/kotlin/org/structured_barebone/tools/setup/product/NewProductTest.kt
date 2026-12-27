@@ -1,5 +1,6 @@
 package org.structured_barebone.tools.setup.product
 
+import org.structured_barebone.tools.setup.FeatureTemplate
 import org.structured_barebone.tools.setup.Modules
 import org.structured_barebone.tools.setup.ProjectFiles
 import org.structured_barebone.tools.setup.Regions
@@ -104,6 +105,8 @@ class NewProductTest {
         val workflows = files.text(".github/workflows/ci.yml") + files.text(".github/workflows/release.yml")
         listOf("androidApp", "xcodebuild", "variants", "KEYSTORE", "- android").forEach { assertFalse(it in workflows, it) }
         assertContains(workflows, ":desktopApp:compileKotlinJvm")
+        listOf("APK", "keystore", "signing key").forEach { assertFalse(it in files.text("docs/release.md") + files.text(".github/workflows/release.yml"), it) }
+        assertEquals(emptyList(), files.texts().filter { Regex("""setup\S* new\b""").containsMatchIn(it.second) }.map { it.first }, "a product has no `new`")
     }
 
     @Test
@@ -142,6 +145,42 @@ class NewProductTest {
         }
         val executable = git(File(folder, "notes"), "ls-files", "--stage").orEmpty().lines().filter { it.startsWith("100755") }.map { it.substringAfter('\t') }
         assertEquals(listOf("gradlew", "scripts/setup.sh"), executable)
+    }
+
+    /** Git would leave the code out of the repository, and the commands would not see it. */
+    @Test
+    fun noPartOfAPackageIsAFolderGitIgnores() {
+        val ignored = File(root, ".gitignore").readLines().mapNotNull { Regex("""(?:\*\*/)?([A-Za-z0-9_]+)/?""").matchEntire(it.trim())?.groupValues?.get(1) }
+        assertContains(ignored, "build")
+        for (name in ignored.map { it.lowercase() }) {
+            assertFailsWith<SetupError>(name) { Questions.readId("com.example.$name") }
+            assertFailsWith<SetupError>(name) { FeatureTemplate.checkName(name) }
+        }
+    }
+
+    @Test
+    fun aNameThatIsNoPackageHasADefaultIdAllTheSame() {
+        for (name in listOf("New", "Build")) assertEquals("com.example.app", properties(createIn(name, "--no-git"))["app.id"])
+    }
+
+    @Test
+    fun everyFileOfTheProductIsStaged() {
+        createIn("notes")
+        val target = File(folder, "notes")
+        val written = target.walkTopDown().onEnter { it.name != ".git" }.filter { it.isFile }.map { it.relativeTo(target).invariantSeparatorsPath }
+        assertEquals(written.toSet(), git(target, "ls-files", "-z").orEmpty().split('\u0000').filter { it.isNotEmpty() }.toSet())
+    }
+
+    /** The rule tests of the template read every source below its folder. */
+    @Test
+    fun aProductInsideTheTemplateIsRefused() {
+        val inside = File(root, "build/new-product-test")
+        try {
+            assertContains(assertFailsWith<SetupError> { create(inside.path, "--yes") }.message!!, "inside")
+            assertFalse(inside.exists())
+        } finally {
+            inside.deleteRecursively()
+        }
     }
 
     @Test

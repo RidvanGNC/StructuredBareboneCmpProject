@@ -65,7 +65,7 @@ class NewCommand(
             .mapNotNull { Regex("""^composeApp/src/commonMain/composeResources/values-([^/]+)/strings\.xml$""").find(it)?.groupValues?.get(1) }
 
         val name = ask("name", "Name people see", defaultName(folder), Questions::readName)
-        val id = ask("id", "Application id and base package", "com.example." + Product.slug(name).replace('-', '_').ifEmpty { "app" }, Questions::readId)
+        val id = ask("id", "Application id and base package", defaultId(name), Questions::readId)
         val platforms = ask("platforms", "Platforms, separated by commas: android, desktop, ios", "all") { text ->
             Questions.readSome(Platform.entries.map { it.key })(text).ifEmpty { throw SetupError("at least one platform") }
         }
@@ -99,7 +99,12 @@ class NewCommand(
         .split('-', '_', ' ').filter { it.isNotEmpty() }.joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
         .let { words -> words.takeIf { runCatching { Questions.readName(it) }.isSuccess } ?: "My App" }
 
+    private fun defaultId(name: String): String = "com.example.${Product.slug(name).replace('-', '_')}"
+        .takeIf { runCatching { Questions.readId(it) }.isSuccess } ?: "com.example.app"
+
     private fun refuseFolder(folder: File) {
+        // The rule tests read every source below this folder, and its git would see a repository inside.
+        if (folder.startsWith(root)) throw SetupError("$folder is inside this repository. A product needs a folder outside, for example ${File(root.parentFile, folder.name)}")
         if (folder.exists() && !folder.isDirectory) throw SetupError("$folder is a file")
         if (folder.list().orEmpty().isNotEmpty()) throw SetupError("$folder is not empty. A product needs a new folder.")
     }
@@ -122,7 +127,8 @@ class NewCommand(
     private fun startRepository(folder: File) {
         val scripts = listOf("gradlew", "scripts/setup.sh")
         val done = git(folder, "init", "--quiet", "--initial-branch=main") != null &&
-            git(folder, "add", "--all") != null &&
+            // The user's own git settings may ignore a file, but all of these belong to the product.
+            git(folder, "add", "--all", "--force") != null &&
             git(folder, "update-index", "--chmod=+x", *scripts.toTypedArray()) != null
         out(
             if (done) "A git repository was started and everything is staged; commit it when you like."

@@ -14,7 +14,8 @@
 // setup:end
 //   desktopPackageName  name of the desktop installer package
 //   upgradeUuid         Windows installer upgrade code; unique per product and never changed afterwards.
-//                       Without it desktop.upgradeUuid in gradle.properties counts; the MSI needs one of them.
+//                       Required to build the MSI; only a brand without an applicationId of its own may use
+//                       desktop.upgradeUuid in gradle.properties instead.
 //   vendor              publisher name shown by the Windows installer (optional)
 //   androidIconDir      directory with res-style folders (mipmap-*/ic_launcher*) that replace the
 //                       template launcher icons (optional)

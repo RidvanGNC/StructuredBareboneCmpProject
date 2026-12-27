@@ -68,7 +68,7 @@ Gradle, not exercised), and its token file is not encrypted (`data/README.md`).
 
 `gradlew.bat :desktopApp:packageReleaseMsi` builds a per-user installer (no install directory page, Start
 menu and desktop shortcuts). It needs WiX 3 on the machine (present on GitHub's Windows runners) and
-refuses to run without `desktop.upgradeUuid` in `gradle.properties` or the brand key `upgradeUuid`: Windows tells releases of one product apart by that
+refuses to run without `desktop.upgradeUuid` in `gradle.properties` or, for a brand with an `applicationId` of its own, the brand key `upgradeUuid`: Windows tells releases of one product apart by that
 code, so generate one UUID per product and never change it. `vendor` (publisher) and `desktopIcon` are
 optional brand keys. ProGuard stays off in the release build because it removed the Ktor
 service providers. The MSI is not code-signed; Windows SmartScreen warns about unsigned installers.

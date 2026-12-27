@@ -204,7 +204,7 @@ class ModulesTest {
 
     @Test
     fun namesThatCannotBeAPackageAreRefused() {
-        listOf("", "Notes", "2nd", "a--b", "a-", "new", "object", "android", "template", "../x", "a".repeat(41)).forEach { name ->
+        listOf("", "Notes", "2nd", "a--b", "a-", "new", "object", "android", "template", "../x", "a".repeat(41), "build", "con").forEach { name ->
             assertFailsWith<SetupError>("name '$name'") { FeatureTemplate.checkName(name) }
         }
         listOf("notes", "field-notes", "notes2").forEach(FeatureTemplate::checkName)
