@@ -2,6 +2,7 @@ package org.structured_barebone.data.implementation
 
 import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -54,6 +55,28 @@ class JvmSecureKeyStoreTest {
         entryFile.writeBytes(byteArrayOf(9, 9, 9, 9))
 
         assertNull(store.load("session"))
+    }
+
+    /** It can be the only copy of a device key. */
+    @Test
+    fun a_failed_save_leaves_the_entry_from_before() = runBlocking {
+        store.save("session", byteArrayOf(1, 2, 3))
+        val inTheWay = File(root, "TestApp/session.tmp/file")
+        inTheWay.parentFile.mkdirs()
+        inTheWay.createNewFile()
+
+        assertFailsWith<IOException> { store.save("session", byteArrayOf(4)) }
+
+        assertContentEquals(byteArrayOf(1, 2, 3), store.load("session"))
+    }
+
+    @Test
+    fun a_save_leaves_only_the_entry() = runBlocking {
+        store.save("session", byteArrayOf(1))
+        store.save("session", byteArrayOf(2))
+
+        assertContentEquals(byteArrayOf(2), store.load("session"))
+        assertEquals(listOf("session.bin"), entryFile.parentFile.list()?.toList())
     }
 
     @Test

@@ -5,7 +5,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.structured_barebone.data.domain.SecureKeyStore
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.PosixFilePermissions
 
 /**
@@ -31,22 +38,43 @@ class JvmSecureKeyStore(
         }
     }
 
+    /**
+     * The new content is complete on the disk before it takes the place of the old one. The entry can be the only copy of a
+     * key the server never shows again, so neither a full disk nor a power failure may leave half of it.
+     */
     override suspend fun save(key: String, bytes: ByteArray) {
         withContext(Dispatchers.IO) {
             val file = fileFor(key)
             file.parentFile.mkdirs()
-            file.writeBytes(if (isWindows) Crypt32Util.cryptProtectData(bytes) else bytes)
-            if (!isWindows) {
-                runCatching { Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString("rw-------")) }
+            val next = nextFileOf(file)
+            try {
+                Files.deleteIfExists(next)
+                write(next, if (isWindows) Crypt32Util.cryptProtectData(bytes) else bytes)
+                Files.move(next, file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+            } finally {
+                runCatching { Files.deleteIfExists(next) }
             }
+        }
+    }
+
+    private fun write(path: Path, bytes: ByteArray) {
+        FileChannel.open(path, CREATE_NEW, WRITE).use { channel ->
+            if (!isWindows) runCatching { Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-------")) }
+            val content = ByteBuffer.wrap(bytes)
+            while (content.hasRemaining()) channel.write(content)
+            channel.force(true)
         }
     }
 
     override suspend fun clear(key: String) {
         withContext(Dispatchers.IO) {
-            fileFor(key).delete()
+            val file = fileFor(key)
+            file.delete()
+            nextFileOf(file).toFile().delete()
         }
     }
+
+    private fun nextFileOf(file: File): Path = File(file.parentFile, "${file.nameWithoutExtension}.tmp").toPath()
 
     private fun fileFor(key: String): File {
         val safeName = key.filter { it.isLetterOrDigit() || it == '-' || it == '_' }

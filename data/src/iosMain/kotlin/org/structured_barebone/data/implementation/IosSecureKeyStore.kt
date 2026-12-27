@@ -11,6 +11,7 @@ import kotlinx.cinterop.value
 import org.structured_barebone.data.domain.SecureKeyStore
 import platform.CoreFoundation.CFDictionaryAddValue
 import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFMutableDictionaryRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.Foundation.CFBridgingRelease
@@ -20,6 +21,8 @@ import platform.Foundation.dataWithBytes
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
+import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleWhenUnlockedThisDeviceOnly
@@ -51,12 +54,17 @@ class IosSecureKeyStore(private val service: String = DEFAULT_SERVICE) : SecureK
     }
 
     override suspend fun save(key: String, bytes: ByteArray) {
-        clear(key)
-        val query = baseQuery(key)
         val data = bytes.usePinned { NSData.dataWithBytes(it.addressOf(0), bytes.size.toULong()) }
-        CFDictionaryAddValue(query, kSecValueData, CFBridgingRetain(data))
-        CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
-        check(SecItemAdd(query, null) == errSecSuccess) { "The secure entry could not be written." }
+        // Changed in place: the entry can be the only copy of a key, so it is never deleted before the new one is written.
+        val content = CFDictionaryCreateMutable(null, 0, null, null).also { it.addContent(data) }
+        var status = SecItemUpdate(baseQuery(key), content)
+        if (status == errSecItemNotFound) status = SecItemAdd(baseQuery(key).also { it.addContent(data) }, null)
+        check(status == errSecSuccess) { "The secure entry could not be written." }
+    }
+
+    private fun CFMutableDictionaryRef?.addContent(data: NSData) {
+        CFDictionaryAddValue(this, kSecValueData, CFBridgingRetain(data))
+        CFDictionaryAddValue(this, kSecAttrAccessible, kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
     }
 
     override suspend fun clear(key: String) {
