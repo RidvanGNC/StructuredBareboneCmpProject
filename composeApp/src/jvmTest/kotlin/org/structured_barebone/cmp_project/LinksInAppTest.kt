@@ -284,6 +284,30 @@ class LinksInAppTest {
         waitForText("All letters")
     }
 
+    /** The server is slow and the app has opened without the permissions. */
+    @Test
+    fun a_link_waits_for_the_permissions_only_when_its_page_needs_one() = runDesktopComposeUiTest(width = 420, height = 800) {
+        profileAnswer = CompletableDeferred()
+        start(server.copy(sessionCheckWaitMillis = 300))
+        runBlocking { koin<TokenProvider>().save("a", "a") }
+        show()
+        waitForHome()
+        open("https://app.test/letters/7")
+        assertAbsent("Letter number 7")
+
+        // It replaces the waiting one.
+        open("https://app.test/account")
+        waitForText("Appearance")
+
+        profileAnswer.complete(Unit)
+        waitUntil("the permissions are known", timeoutMillis = 5_000) {
+            onAllNodes(isSelectable() and hasText("Refresh")).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForIdle()
+        onNodeWithText("Appearance").assertExists()
+        assertAbsent("Letter number 7")
+    }
+
     @Test
     fun a_link_that_the_app_does_not_open_says_so_and_changes_nothing() = runDesktopComposeUiTest(width = 420, height = 800) {
         val log = mutableListOf<String>()

@@ -35,6 +35,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -105,13 +106,15 @@ fun SetupNavGraph(
     }
     LaunchedEffect(navigator, visible.isGuest) { if (!visible.isGuest) navigator.finishSignIn() }
     if (links != null) LaunchedEffect(links, navigator, visible) {
-        access.loading.first { !it }
-        // Another start page is about to reset the navigation. The effect starts again after that.
-        if (startPage != features.visibleStartPage(access, preferred = keptStartPage)) return@LaunchedEffect
-        launch { links.signIn.filterNotNull().collect { navigator.openSignInLink() } }
-        links.page.filterNotNull().collect { route ->
-            navigator.openLink(route)
-            links.opened(route)
+        // Otherwise another start page is about to reset the navigation. The effect starts again after that.
+        fun settled() = startPage == features.visibleStartPage(access, preferred = keptStartPage)
+        launch { links.signIn.filterNotNull().collect { if (settled()) navigator.openSignInLink() } }
+        links.page.filterNotNull().collectLatest { route ->
+            if (!features.isPageVisible(route, access)) access.loading.first { !it }
+            if (settled()) {
+                navigator.openLink(route)
+                links.opened(route)
+            }
         }
     }
     val selected = features.menuRouteOf(backStackEntry?.destination)

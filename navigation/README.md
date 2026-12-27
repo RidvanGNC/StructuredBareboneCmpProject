@@ -126,8 +126,8 @@ What the app does with a link (`AppLinks`):
   text that could change the address of a request (`..`, an encoded slash) is refused too. The user reads "This link cannot be
   opened", without a reason, and stays on the page. The bare address of the host only opens the app.
 - `FeatureAccess` applies as for every navigation. A guest is asked to sign in for a closed page and continues there.
-- It waits while the session is checked, while nobody is signed in, behind an `AppGate`, and until the permissions are
-  known. A new link replaces the waiting one. A waiting page survives a restarted process: its route is in the saved state, the link itself never is.
+- It waits while the session is checked, while nobody is signed in, and behind an `AppGate`. A page
+  the user may not see yet also waits for the answer to the permission request; any other opens at once. A new link replaces the waiting one. A waiting page survives a restarted process: its route is in the saved state, the link itself never is.
 - **Who gets a waiting link:** the next one who signs in, also after a session that expired, because the person in front of
   the device opened it. When a user signs out on purpose it is forgotten.
 - The page opens on top of the open one, so nothing the user has typed is lost. Back returns there; when the link has
