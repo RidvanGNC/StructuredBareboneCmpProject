@@ -521,7 +521,7 @@ class AccountPackageTest {
         openSessionsWithLargestFont()
         listOf(AppLanguage.TURKISH to "Sonlandır", AppLanguage.ENGLISH to "End").forEach { (language, end) ->
             select(language)
-            press(end)
+            onNode(hasText(end) and hasClickAction()).performScrollTo().performClick()
             shot("account-session-end-large-font-${language.tag}")
             val message = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyAncestor(isDialog()))
             message.performTouchInput { swipeUp() }
