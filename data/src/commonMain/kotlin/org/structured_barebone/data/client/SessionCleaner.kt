@@ -19,6 +19,7 @@ fun interface SignOutStep {
  * Signs the user out. Steps run first, in order, while the tokens still exist (server calls need them); a
  * step that fails or exceeds [stepTimeoutMillis] is skipped so an offline device is never stuck, and the rest are
  * skipped when the session ends on the way. The tokens are cleared last and always, even when the caller is cancelled.
+ * When the app is closed before that, it starts signed out all the same.
  */
 class SessionCleaner(
     private val tokens: TokenProvider,
@@ -28,6 +29,7 @@ class SessionCleaner(
     suspend fun signOut() {
         val session = tokens.sessionId.value ?: return
         try {
+            tokens.beginSignOut(session)
             for (step in steps.sortedBy { it.order }) {
                 if (tokens.sessionId.value != session) break
                 runIsolated("Sign-out step", stepTimeoutMillis) { step.run() }

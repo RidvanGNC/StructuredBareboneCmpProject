@@ -73,6 +73,10 @@ class TokenStorage(
         true
     }
 
+    override suspend fun beginSignOut(sessionId: Long) {
+        mutex.withLock { if (sessionId == mutableSessionId.value) forgetStored() }
+    }
+
     override suspend fun clear(sessionId: Long?) {
         mutex.withLock {
             if (sessionId != null && sessionId != mutableSessionId.value) return@withLock
@@ -83,12 +87,17 @@ class TokenStorage(
     }
 
     private fun forget() {
-        // A session stored by a version without this number has none yet.
-        settings.putLong(SESSION_ID_KEY, lastSessionId)
-        settings.remove(HAS_SESSION_KEY)
+        forgetStored()
         cached = null
         loaded = true
         mutableSessionId.value = null
+    }
+
+    /** The flag is read only when the app starts, so the session of this process goes on. */
+    private fun forgetStored() {
+        // A session stored by a version without this number has none yet.
+        settings.putLong(SESSION_ID_KEY, lastSessionId)
+        settings.remove(HAS_SESSION_KEY)
     }
 
     private suspend fun store(accessToken: String, refreshToken: String) {

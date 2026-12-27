@@ -165,7 +165,10 @@ so a hook has to return: work that goes on belongs in a scope of the feature. Th
 A sign-out first runs every `SignOutStep`: server calls that need a valid session, such as unregistering a device.
 They run in ascending `order` (default 0; steps with the same number in no particular order), the base's own
 `RevokeSessionStep` last; each is time-limited, so an offline device is never stuck. Then the tokens are cleared,
-always, and `onSessionEnded` follows. A session that expires or is rejected skips the steps. Koin replaces a
+always, and `onSessionEnded` follows. The sign-out counts from its first moment: an app that is closed while the steps
+run starts signed out (`TokenProvider.beginSignOut`). The server may then not have been told, and `onSessionEnded` is
+not repeated, so a feature names what it keeps on the device after the session number, which is never used again. A
+session that expires or is rejected skips the steps. Koin replaces a
 definition of the same type, so register every step under its own name:
 
 ```kotlin

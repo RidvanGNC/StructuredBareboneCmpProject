@@ -30,6 +30,12 @@ interface TokenProvider {
     /** Replaces the token pair of a running session. Returns false and changes nothing when that session is over. */
     suspend fun renew(tokens: SessionTokens): Boolean
 
+    /**
+     * The user signs out of the session [sessionId], and its tokens are needed for a moment longer. From now on a restart
+     * of the app does not restore it; in this process it goes on until [clear].
+     */
+    suspend fun beginSignOut(sessionId: Long)
+
     /** Ends the session; with a [sessionId] only when that session is still the current one. */
     suspend fun clear(sessionId: Long? = null)
 }
@@ -56,6 +62,9 @@ class InMemoryTokenProvider(accessToken: String? = null, refreshToken: String? =
         current = tokens
         return true
     }
+
+    /** A restart restores nothing anyway. */
+    override suspend fun beginSignOut(sessionId: Long) = Unit
 
     override suspend fun clear(sessionId: Long?) {
         if (sessionId != null && sessionId != current?.sessionId) return
