@@ -40,7 +40,9 @@ include(":theme")
 include(":ui")
 include(":feature")
 
-// Optional product capabilities. Apps opt in explicitly; the base template has no tenancy dependency.
+// Packages that a product adds or removes. The app contains those that composeApp names in its build file and in
+// InstalledFeatures.kt; the base modules depend on none of them.
+include(":packages:sample")
 include(":packages:tenant")
 include(":packages:account")
 include(":packages:images")
@@ -50,6 +52,5 @@ include(":tools:ci")
 
 //Screens
 include(":data")
-include(":screen:template")
 include(":screen:login")
 include(":screen:profile")

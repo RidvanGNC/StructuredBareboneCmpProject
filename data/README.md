@@ -142,9 +142,14 @@ init { guests.signedIn.onEach { items.refresh() }.launchIn(viewModelScope) }
 ```
 
 `preview` is null for a signed-in user; `preview?.maxRecords != null` means that the list ends early. The server refuses a
-record beyond the limit with 401 `auth.guest_limit`. Without a backend, in debug builds only, `SampleGuestAccess` opens the
-fixture records; register another `GuestAccessRepository` in Koin to try the content of a feature. Example:
-`TemplateViewModel.records`.
+record beyond the limit with 401 `auth.guest_limit`. Without a backend, in debug builds only, `SampleGuestAccess` opens what
+the features register for it, each under its own name:
+
+```kotlin
+single(named("catalog.items")) { GuestContent("catalog.items", GuestLevel.PREVIEW, maxRecords = 40) }
+```
+
+Example: `WorkspaceViewModel` in `packages/sample`.
 
 ### Hooks and sign-out steps
 

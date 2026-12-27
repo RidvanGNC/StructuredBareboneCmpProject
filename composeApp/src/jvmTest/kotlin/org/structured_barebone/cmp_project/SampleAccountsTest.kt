@@ -98,7 +98,7 @@ class SampleAccountsTest {
 
         onNodeWithText("member@example.test").performClick()
         onNode(hasText("Sign in") and hasClickAction()).performClick()
-        waitForText("Operations Workspace")
+        waitForHome()
         onNodeWithText("Profile").performClick()
         waitForText("Sample Member")
 
@@ -114,7 +114,7 @@ class SampleAccountsTest {
     fun a_release_build_opens_without_accounts_and_shows_no_sample_password() = runDesktopComposeUiTest(width = 420, height = 800) {
         open(AppConfig(accountMode = AccountMode.REQUIRED, debugBuild = false))
 
-        waitForText("Operations Workspace")
+        waitForHome()
         onAllNodesWithText("Sample accounts").assertCountEquals(0)
     }
 
@@ -130,7 +130,7 @@ class SampleAccountsTest {
     fun an_app_with_optional_accounts_opens_for_everybody() = runDesktopComposeUiTest(width = 420, height = 800) {
         open(AppConfig(accountMode = AccountMode.OPTIONAL, debugBuild = true))
 
-        waitForText("Operations Workspace")
+        waitForHome()
     }
 
     /** The rule itself is tested in `AccountModeTest`; it is only as good as what each host says about its build. */

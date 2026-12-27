@@ -154,7 +154,7 @@ class AccountPackageTest {
     }
 
     private fun DesktopComposeUiTest.openFromProfile(row: String) {
-        waitForText("Operations Workspace")
+        waitForHome()
         press("Profile")
         waitForText("Account security")
         onNode(hasText(row) and hasClickAction()).performScrollTo().performClick()
@@ -193,7 +193,7 @@ class AccountPackageTest {
         waitForText("Sign in to continue.")
         shot("account-confirmed-compact")
         signIn(NEW_USER, NEW_PASSWORD)
-        waitForText("Operations Workspace")
+        waitForHome()
         assertAbsent("You can sign in now.")
     }
 
@@ -255,7 +255,7 @@ class AccountPackageTest {
         press("Confirm address")
         waitForText("Your email address is confirmed.")
         signIn(NEW_USER, NEW_PASSWORD)
-        waitForText("Operations Workspace")
+        waitForHome()
     }
 
     @Test
@@ -280,7 +280,7 @@ class AccountPackageTest {
 
         waitForText("Your password has been changed. Sign in with the new one.")
         signIn(password = NEW_PASSWORD)
-        waitForText("Operations Workspace")
+        waitForHome()
     }
 
     @Test
@@ -377,7 +377,7 @@ class AccountPackageTest {
         assertNull(tokens())
         assertEquals(1, cleanUps)
         signIn(password = NEW_PASSWORD)
-        waitForText("Operations Workspace")
+        waitForHome()
         assertAbsent("Your password has been changed.")
     }
 
@@ -493,7 +493,7 @@ class AccountPackageTest {
         waitForText("Sign out?")
         onNode(hasText("Sign out") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
         signIn(NEW_USER, NEW_PASSWORD)
-        waitForText("Operations Workspace")
+        waitForHome()
         val answered = server.engine.responseHistory.size
 
         answer.complete(Unit)
@@ -522,7 +522,7 @@ class AccountPackageTest {
         waitForText("Sign in to continue.")
         signedOutTraces.forEach { assertAbsent(it) }
         signIn()
-        waitForText("Operations Workspace")
+        waitForHome()
         press("Profile")
         waitForText("Appearance")
         assertAbsent("Account security")
@@ -548,7 +548,7 @@ class AccountPackageTest {
             signedOutTraces.forEach { assertAbsent(it) }
             press("member@example.test")
             press("Sign in")
-            waitForText("Operations Workspace")
+            waitForHome()
             press("Profile")
             waitForText("Sample Member")
             assertAbsent("Account security")
@@ -557,7 +557,7 @@ class AccountPackageTest {
         setUp()
         runDesktopComposeUiTest(width = 420, height = 800) {
             open(backend.copy(accountMode = AccountMode.OPTIONAL))
-            waitForText("Operations Workspace")
+            waitForHome()
             press("Profile")
             waitForText("Appearance")
             assertAbsent("Account security")

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
@@ -31,7 +32,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -187,9 +187,13 @@ class AppFlowTest {
         start(AppConfig())
         show()
 
-        waitForText("Operations Workspace")
+        waitForHome()
+        onNodeWithText("There is nothing here yet.").assertExists()
         onAllNodesWithText("Email").assertCountEquals(0)
         shot("home-compact")
+
+        runOnIdle { KoinPlatform.getKoin().get<LanguageRepository>().select(AppLanguage.TURKISH) }
+        waitForText("Burada henüz bir şey yok.")
     }
 
     @Test
@@ -198,7 +202,7 @@ class AppFlowTest {
             runDesktopComposeUiTest(width = width, height = 800) {
                 start(AppConfig())
                 show()
-                waitForText("Operations Workspace")
+                waitForHome()
 
                 val menuEntry = onNode(hasText("Profile") and hasClickAction()).fetchSemanticsNode().boundsInRoot
                 if (width == 420) assertTrue(menuEntry.top > 700, "Phones have a bottom bar") else assertTrue(menuEntry.right < 100, "Wider windows have a side rail")
@@ -217,7 +221,7 @@ class AppFlowTest {
         waitForText("Email")
         shot("login-compact")
         signIn()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         onNodeWithText("Profile").performClick()
         waitForText("Appearance")
@@ -248,7 +252,7 @@ class AppFlowTest {
         show()
         waitForText("Email")
         signIn()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         runOnIdle { runBlocking { tokens.clear() } }
 
@@ -262,7 +266,7 @@ class AppFlowTest {
     fun changing_the_language_keeps_the_user_on_the_same_screen() = runDesktopComposeUiTest(width = 1100, height = 800) {
         start(AppConfig())
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         onNodeWithText("Profile").performClick()
         waitForText("Appearance")
@@ -270,7 +274,7 @@ class AppFlowTest {
         onNode(hasText("Türkçe") and hasClickAction()).performClick()
 
         waitForText("Görünüm")
-        onAllNodesWithText("Operations Workspace").assertCountEquals(0)
+        onAllNodes(isHeading() and hasText("Ana sayfa")).assertCountEquals(0)
         shot("profile-turkish")
     }
 
@@ -280,7 +284,7 @@ class AppFlowTest {
         show()
         waitForText("Email")
         signIn()
-        waitForText("Operations Workspace")
+        waitForHome()
         onNodeWithText("Profile").performClick()
         waitForText("Sample User")
 
@@ -289,7 +293,7 @@ class AppFlowTest {
         onAllNodesWithText("user@example.test").assertCountEquals(0)
         shot("login-after-sign-out")
         signIn(email = "other@example.test")
-        waitForText("Operations Workspace")
+        waitForHome()
         onNodeWithText("Profile").performClick()
         waitForText("Other User")
         onAllNodesWithText("Sample User").assertCountEquals(0)
@@ -302,8 +306,8 @@ class AppFlowTest {
         show()
         waitForText("Email")
         signIn()
-        waitForText("Operations Workspace")
-        onAllNodesWithText("Home")[1].performClick()
+        waitForHome()
+        onAllNodes(isSelectable() and hasText("Home"))[1].performClick()
         waitForIdle()
 
         runOnIdle { runBlocking { tokens.clear() } }
@@ -328,8 +332,8 @@ class AppFlowTest {
             ),
         )
         show()
-        waitForText("Operations Workspace")
-        onAllNodesWithText("Home")[1].performClick()
+        waitForHome()
+        onAllNodes(isSelectable() and hasText("Home"))[1].performClick()
         waitForText("empty")
         onNodeWithText("empty").performClick()
         waitForText("typed")
@@ -360,8 +364,8 @@ class AppFlowTest {
         waitForText("user@example.test")
         onNodeWithText("Password").performTextInput("secret")
         onNode(hasText("Sign in") and hasClickAction()).performClick()
-        waitForText("Operations Workspace")
-        onAllNodesWithText("Home")[1].performClick()
+        waitForHome()
+        onAllNodes(isSelectable() and hasText("Home"))[1].performClick()
         waitForText("empty")
         onNodeWithText("empty").performClick()
         waitForText("typed")
@@ -419,7 +423,7 @@ class AppFlowTest {
 
         onNodeWithText("Password").performKeyInput { pressKey(Key.Enter) }
 
-        waitForText("Operations Workspace")
+        waitForHome()
     }
 
     @Test
@@ -470,7 +474,7 @@ class AppFlowTest {
     fun a_success_message_changes_with_the_language() = runDesktopComposeUiTest(width = 420, height = 800) {
         start(AppConfig())
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         runOnIdle { KoinPlatform.getKoin().get<AppMessages>().post(AppMessage.success()) }
         waitForText("Saved.")
@@ -488,7 +492,7 @@ class AppFlowTest {
             listOf(module { single(named("notes")) { MessageTexts(mapOf("notes.archived" to Res.string.update_required_title)) } }),
         )
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         runOnIdle { KoinPlatform.getKoin().get<AppMessages>().post(AppMessage.success("notes.archived")) }
 
@@ -502,7 +506,7 @@ class AppFlowTest {
     fun the_chosen_theme_and_language_are_announced_as_selected() = runDesktopComposeUiTest(width = 420, height = 800) {
         start(AppConfig())
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
         onNodeWithText("Profile").performClick()
         waitForText("Appearance")
 
@@ -517,7 +521,7 @@ class AppFlowTest {
         onNode(choices and hasText("Light")).performClick().assertIsSelected()
         shot("profile-light")
         onNode(hasText("Home") and hasClickAction()).performClick()
-        waitForText("Operations Workspace")
+        waitForHome()
         shot("home-light")
     }
 
@@ -528,7 +532,7 @@ class AppFlowTest {
         waitForText("Email")
         onAllNodes(isHeading()).assertCountEquals(1)
         signIn()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         onNodeWithText("Profile").performClick()
         waitForText("Sample User")
@@ -539,7 +543,7 @@ class AppFlowTest {
     fun an_unsupported_version_blocks_the_app() = runDesktopComposeUiTest(width = 420, height = 800) {
         start(AppConfig())
         show()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         runOnIdle { updateGate.markRequired() }
 
@@ -555,8 +559,8 @@ class AppFlowTest {
             override val systemBars = statusBars
         }
         setContent { CompositionLocalProvider(LocalPlatformWindowInsets provides phoneInsets) { phone.Content { App() } } }
-        waitForText("Operations Workspace")
-        fun titleTop() = onNodeWithText("Operations Workspace").fetchSemanticsNode().boundsInRoot.top
+        waitForHome()
+        fun titleTop() = onNode(homeTitle).fetchSemanticsNode().boundsInRoot.top
         val withoutMessage = titleTop()
         assertTrue(withoutMessage > STATUS_BAR, "The title is below the status bar")
 
@@ -569,40 +573,6 @@ class AppFlowTest {
         assertTrue(banner.top > STATUS_BAR, "The message is below the status bar")
         // Below the message the title keeps the distance it has below the status bar.
         assertTrue(titleTop() - banner.bottom < withoutMessage, "The title starts at ${titleTop()}, the message ends at ${banner.bottom}")
-    }
-
-    @Test
-    fun the_sample_list_loads_searches_and_filters_on_a_phone() = runDesktopComposeUiTest(width = 420, height = 800) {
-        sampleList("records-compact")
-    }
-
-    @Test
-    fun the_sample_list_loads_searches_and_filters_in_a_wide_window() = runDesktopComposeUiTest(width = 1100, height = 800) {
-        sampleList("records-wide")
-    }
-
-    private fun DesktopComposeUiTest.sampleList(shotName: String) {
-        start(AppConfig())
-        show()
-        waitForText("Operations Workspace")
-
-        onNodeWithText("Sample records").performClick()
-        waitForIdle()
-        shot("$shotName-loading")
-        waitForText("Sample record 1000")
-        shot(shotName)
-
-        onNodeWithText("Search records").performTextInput("record 99")
-        onAllNodesWithText("Sample record 1000").assertCountEquals(0)
-        waitForText("Sample record 999")
-
-        onNodeWithText("Open only").performClick()
-        waitForText("Sample record 998")
-        onAllNodesWithText("Sample record 999").assertCountEquals(0)
-        shot("$shotName-filtered")
-
-        onNodeWithContentDescription("Clear").performClick()
-        waitForText("Sample record 1000")
     }
 
     private companion object {

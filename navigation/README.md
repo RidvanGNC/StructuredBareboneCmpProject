@@ -33,7 +33,7 @@ val notesFeature = AppFeature(
 
 Then add the Gradle dependency to `composeApp/build.gradle.kts` and the value to `installedFeatures`
 (`composeApp/.../InstalledFeatures.kt`). That is all for Android, desktop and iOS: `startApp` registers the Koin
-modules and hooks, `App()` shows the pages of the same value.
+modules and hooks, `App()` shows the pages of the same value. `packages/sample` is a complete example.
 
 - **Page**: a route type and its content. The properties of the route are the parameters of the page. A page is not in
   the menu by itself. A sub page names the route of its menu entry as `parent`; that entry stays selected.
@@ -41,7 +41,8 @@ modules and hooks, `App()` shows the pages of the same value.
 - **Start page**: replaces the one of the base; one feature may name one. While the user may not see it, the app starts
   on the first menu entry. When that changes, the app goes to the new start page.
 - **Slots** (`AppSlot`): `TOP_BAR` beside the actions of every `ScreenHeader`, `HOME` and `PROFILE` as sections. A
-  product page that replaces one of these shows them with `FeatureSlot(AppSlot.HOME, navigator)`.
+  product page that replaces one of these shows them with `FeatureSlot(AppSlot.HOME, navigator)`, which can also show
+  something else while there is nothing (`empty`).
 - **`AppNavigator`**: `open(route)`, `back()`, and `openTopLevel(route)`, which does the same as a click in the menu. Pass
   callbacks to the screens instead of the navigator, so they can be shown and tested alone.
 

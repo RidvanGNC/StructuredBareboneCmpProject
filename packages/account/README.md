@@ -11,12 +11,15 @@ it nothing of it is visible.
 ## Installing it
 
 1. `implementation(project(":packages:account"))` in the `commonMain` dependencies of `composeApp/build.gradle.kts`.
-2. One entry in `installedFeatures` (`composeApp/.../InstalledFeatures.kt`):
+2. One more entry in `installedFeatures` (`composeApp/.../InstalledFeatures.kt`):
 
 ```kotlin
 val installedFeatures = AppFeatures(
     base = baseFeature,
-    features = listOf(accountFeature()),
+    features = listOf(
+        // the features that are already there
+        accountFeature(),
+    ),
 )
 ```
 

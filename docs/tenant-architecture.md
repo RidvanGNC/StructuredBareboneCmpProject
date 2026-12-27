@@ -44,7 +44,10 @@ the value to `installedFeatures` (`composeApp/.../InstalledFeatures.kt`), so tha
 ```kotlin
 val installedFeatures = AppFeatures(
     base = baseFeature,
-    features = listOf(tenantFeature),
+    features = listOf(
+        // the features that are already there
+        tenantFeature,
+    ),
 )
 ```
 

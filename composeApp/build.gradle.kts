@@ -34,7 +34,6 @@ kotlin {
             //Project
             // Part of the signature of startApp, which the hosts call.
             api(project(path = ":navigation"))
-            implementation(project(path = ":screen:template"))
             implementation(project(path = ":screen:profile"))
             implementation(project(path = ":di"))
             implementation(project(path = ":data"))
@@ -46,6 +45,8 @@ kotlin {
             implementation(project(path = ":screen:login"))
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
+            // The installed features, see InstalledFeatures.kt.
+            implementation(project(":packages:sample"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -69,6 +70,7 @@ kotlin {
 tasks.named<Test>("jvmTest") {
     inputs.files(rootProject.fileTree("iosApp") { include("**/*.swift", "**/Info.plist", "Configuration/Config.xcconfig") })
     inputs.files(rootProject.fileTree("androidApp/src/main/kotlin"), rootProject.fileTree("desktopApp/src/jvmMain/kotlin"))
+    inputs.files(rootProject.file("settings.gradle.kts"), rootProject.subprojects.map { it.buildFile })
 }
 
 compose.resources {

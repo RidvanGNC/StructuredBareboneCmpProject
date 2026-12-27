@@ -3,10 +3,11 @@ package org.structured_barebone.cmp_project
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,10 +35,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -60,13 +66,20 @@ import org.structured_barebone.navigation.MenuEntry
 import org.structured_barebone.navigation.SlotContent
 import org.structured_barebone.navigation.page
 import org.structured_barebone.navigation.route.Screen
+import org.structured_barebone.shared.model.Page
+import org.structured_barebone.shared.model.Result
+import org.structured_barebone.theme.LayoutSize
+import org.structured_barebone.theme.LocalLayoutSize
 import org.structured_barebone.ui.ListRow
+import org.structured_barebone.ui.PagedLazyGrid
+import org.structured_barebone.ui.PagedLazyList
 import org.structured_barebone.ui.SafeArea
 import org.structured_barebone.ui.ScreenHeader
 import org.structured_barebone.ui.SectionCard
 import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.action_refresh
 import org.structured_barebone.ui.resources.ic_refresh
+import org.structured_barebone.viewmodel.PagedList
 import java.io.File
 import java.util.Locale
 import javax.imageio.ImageIO
@@ -123,12 +136,28 @@ class FeaturePagesTest {
         ),
     )
 
+    private class NotesViewModel : ViewModel() {
+        val notes = PagedList(Unit, viewModelScope, key = { id: Int -> id }) { _, cursor ->
+            delay(50)
+            val start = cursor?.toInt() ?: 0
+            Result.Success(Page((start until start + 20).toList(), nextCursor = "${start + 20}".takeIf { start < 80 }))
+        }
+    }
+
+    /** 100 notes in pages of 20: a list on phones and a grid on wider windows, as a real feature has it. */
     @Composable
     private fun NoteList(navigator: AppNavigator) = Column {
+        val notes = viewModel { NotesViewModel() }.notes
+        val state by notes.state.collectAsStateWithLifecycle()
+        LaunchedEffect(notes) { notes.start() }
+        val scrollState = rememberLazyGridState()
+        val row = @Composable { id: Int -> ListRow("Note $id", onClick = { navigator.open(NotePage(id)) }) }
         ScreenHeader("All notes")
         SafeArea {
-            LazyColumn {
-                items(100) { ListRow("Note $it", onClick = { navigator.open(NotePage(it)) }) }
+            if (LocalLayoutSize.current == LayoutSize.Compact) {
+                PagedLazyList(state, { it }, "No notes", notes::loadMore, notes::retry, scrollState = scrollState, row = row)
+            } else {
+                PagedLazyGrid(state, { it }, "No notes", notes::loadMore, notes::retry, scrollState = scrollState, cell = row)
             }
         }
     }
@@ -201,7 +230,7 @@ class FeaturePagesTest {
             start()
             show()
 
-            waitForText("All notes")
+            waitForText("Note 3")
             onNodeWithText("Newest note").assertIsDisplayed()
             menuEntry("Refresh").assertIsSelected()
             fun left(entry: String) = menuEntry(entry).fetchSemanticsNode().boundsInRoot.left
@@ -216,7 +245,7 @@ class FeaturePagesTest {
             shot("feature-detail")
 
             menuEntry("Home").performClick()
-            waitForText("Operations Workspace")
+            waitForHome()
             onNodeWithText("Second home section").performScrollTo()
             shot("feature-home-sections")
             val first = onNodeWithText("First home section").fetchSemanticsNode().positionInRoot.y
@@ -249,7 +278,7 @@ class FeaturePagesTest {
 
             // Without the feature its start page goes too and the app starts on the first entry that is left.
             runOnIdle { visibleFeatures.value = emptySet() }
-            waitForText("Operations Workspace")
+            waitForHome()
             onAllNodesWithText("Newest note").assertCountEquals(0)
             assertEquals(listOf("Home", "Profile"), menuLabels())
 
@@ -262,9 +291,9 @@ class FeaturePagesTest {
     fun a_product_replaces_a_base_page_and_draws_no_menu() = runDesktopComposeUiTest(width = 420, height = 800) {
         val product = AppFeature(
             FeatureModule("product", "1.0.0"),
-            pages = listOf(page<Screen.Template> { _, navigator -> TextButton({ navigator.open(Screen.Profile) }) { Text("Own home") } }),
+            pages = listOf(page<Screen.Home> { _, navigator -> TextButton({ navigator.open(Screen.Profile) }) { Text("Own home") } }),
         )
-        start(AppFeatures(baseFeature.withoutPage(Screen.Template::class), listOf(product), showMenu = false))
+        start(AppFeatures(baseFeature.withoutPage(Screen.Home::class), listOf(product), showMenu = false))
         show()
 
         waitForText("Own home")
@@ -279,7 +308,7 @@ class FeaturePagesTest {
         show()
         waitForText("All notes")
         menuEntry("Home").performClick()
-        waitForText("Operations Workspace")
+        waitForHome()
 
         mainClock.autoAdvance = false
         repeat(2) { onNodeWithText("Newest note").performClick() }
@@ -290,42 +319,39 @@ class FeaturePagesTest {
         repeat(2) { back.performClick() }
         mainClock.autoAdvance = true
 
-        waitForText("Operations Workspace")
+        waitForHome()
         onAllNodesWithText("All notes").assertCountEquals(0)
     }
 
-    /** From the start to a record on the third page of the list. Returns where its row was. */
-    private fun DesktopComposeUiTest.openRecord960(): Rect {
-        waitForText("Operations Workspace")
-        onNodeWithText("Sample records").performClick()
-        waitForText("Sample record 1000")
+    /** From the start to a note on the third page of the list. Returns where its row was. */
+    private fun DesktopComposeUiTest.openNote45(): Rect {
+        waitForText("Note 0")
         // Every search that fails ends at the last loaded row, which loads the next page.
         waitUntil(timeoutMillis = 10_000) {
-            runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sample record 960")) }.isSuccess
+            runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Note 45")) }.isSuccess
         }
-        val row = onNodeWithText("Sample record 960")
+        val row = onNodeWithText("Note 45")
         val position = row.fetchSemanticsNode().boundsInRoot
         row.performClick()
-        waitForText("Record details")
+        waitForText("Text of note 45")
         return position
     }
 
     @Test
-    fun back_from_a_record_returns_to_the_same_place_in_the_list() {
+    fun back_from_a_sub_page_returns_to_the_same_place_in_the_list() {
         listOf(420, 700, 1100).forEach { width ->
             runDesktopComposeUiTest(width = width, height = 800) {
-                start(AppFeatures(baseFeature))
+                start()
                 show()
-                val before = openRecord960()
-                waitForText("Sample record 960")
-                menuEntry("Home").assertIsSelected()
-                shot("record-detail-$width")
+                val before = openNote45()
+                menuEntry("Refresh").assertIsSelected()
+                shot("feature-detail-$width")
 
                 onNodeWithContentDescription("Back").performClick()
                 waitForIdle()
 
-                onAllNodesWithText("Record details").assertCountEquals(0)
-                assertEquals(before, onNodeWithText("Sample record 960").fetchSemanticsNode().boundsInRoot, "width $width")
+                onAllNodesWithText("Text of note 45").assertCountEquals(0)
+                assertEquals(before, onNodeWithText("Note 45").fetchSemanticsNode().boundsInRoot, "width $width")
             }
             tearDown()
             setUp()
@@ -336,20 +362,20 @@ class FeaturePagesTest {
     @Test
     fun a_resized_window_keeps_the_page_and_its_place_in_the_list() = runDesktopComposeUiTest(width = 1100, height = 800) {
         var width by mutableStateOf(420.dp)
-        start(AppFeatures(baseFeature))
+        start()
         setContent { Box(Modifier.width(width)) { phone.Content { App() } } }
-        val before = openRecord960()
+        val before = openNote45()
 
         width = 700.dp
-        waitForText("Record details")
+        waitForText("Text of note 45")
         width = 420.dp
-        waitForText("Record details")
+        waitForText("Text of note 45")
         onNodeWithContentDescription("Back").performClick()
-        waitForText("Sample record 960")
-        assertEquals(before, onNodeWithText("Sample record 960").fetchSemanticsNode().boundsInRoot)
+        waitForText("Note 45")
+        assertEquals(before, onNodeWithText("Note 45").fetchSemanticsNode().boundsInRoot)
 
         width = 700.dp
-        waitForText("Sample record 960")
+        waitForText("Note 45")
     }
 
     @Test
@@ -371,7 +397,7 @@ class FeaturePagesTest {
             )
             start(features())
             show()
-            waitForText("All notes")
+            waitForText("Note 3")
             onNodeWithText("Note 3").performClick()
             waitForText("Text of note 3")
             onNodeWithText("Count 0").performClick()
@@ -391,31 +417,47 @@ class FeaturePagesTest {
 
     @Test
     fun a_product_hides_the_entry_of_a_base_page_that_has_sub_pages() = runDesktopComposeUiTest(width = 420, height = 800) {
-        start(AppFeatures(baseFeature.withoutMenuEntry(Screen.Template::class)))
+        val rows = AppFeature(
+            FeatureModule("rows", "1.0.0"),
+            pages = listOf(
+                page<NotePage>(parent = Screen.Home::class) { route, navigator -> ScreenHeader("Row page ${route.id}", onBack = navigator::back) },
+            ),
+            slots = listOf(
+                SlotContent(AppSlot.HOME) { navigator ->
+                    SectionCard { repeat(40) { ListRow("Row $it", onClick = { navigator.open(NotePage(it)) }) } }
+                },
+            ),
+        )
+        start(AppFeatures(baseFeature.withoutMenuEntry(Screen.Home::class), listOf(rows)))
         show()
-        openRecord960()
+        waitForHome()
+        val before = onNodeWithText("Row 35").performScrollTo().fetchSemanticsNode().boundsInRoot
+        onNodeWithText("Row 35").performClick()
+        waitForText("Row page 35")
 
         assertEquals(listOf("Profile"), menuLabels())
         onNodeWithContentDescription("Back").performClick()
-        waitForText("Sample record 960")
+        waitForHome()
+        waitForIdle()
+        assertEquals(before, onNodeWithText("Row 35").fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
     fun a_menu_entry_keeps_its_pages_and_a_second_click_returns_to_the_first_one() =
         runDesktopComposeUiTest(width = 420, height = 800) {
-            start(AppFeatures(baseFeature))
+            start()
             show()
-            val before = openRecord960()
+            val before = openNote45()
 
             menuEntry("Profile").performClick()
             waitForText("Appearance")
-            menuEntry("Home").performClick()
-            waitForText("Record details")
+            menuEntry("Refresh").performClick()
+            waitForText("Text of note 45")
 
-            menuEntry("Home").performClick()
+            menuEntry("Refresh").performClick()
             waitForIdle()
-            onAllNodesWithText("Record details").assertCountEquals(0)
-            assertEquals(before, onNodeWithText("Sample record 960").fetchSemanticsNode().boundsInRoot)
+            onAllNodesWithText("Text of note 45").assertCountEquals(0)
+            assertEquals(before, onNodeWithText("Note 45").fetchSemanticsNode().boundsInRoot)
         }
 
     @Test
@@ -423,7 +465,7 @@ class FeaturePagesTest {
         runDesktopComposeUiTest(width = 420, height = 800) {
             start(AppFeatures(baseFeature, listOf(notes.copy(startPage = null))))
             show()
-            waitForText("Operations Workspace")
+            waitForHome()
             menuEntry("Profile").performClick()
             waitForText("Appearance")
             onNodeWithText("Newest note").performClick()
@@ -438,7 +480,7 @@ class FeaturePagesTest {
             onNodeWithText("Newest note").performClick()
             waitForText("Text of note 7")
             menuEntry("Home").performClick()
-            waitForText("Operations Workspace")
+            waitForHome()
             menuEntry("Profile").performClick()
             waitForText("Appearance")
             menuEntry("Profile").assertIsSelected()

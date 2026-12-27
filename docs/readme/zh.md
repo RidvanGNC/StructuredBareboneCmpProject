@@ -30,7 +30,8 @@ gradlew.bat :desktopApp:run
 
 请使用 JDK 17+。
 
-Operations Workspace 演示仅使用本地 fixture 数据。基础项目是 single-tenant；如需
+Operations Workspace 演示仅使用本地 fixture 数据。所有示例都在一个模块中：
+[`packages/sample`](../../packages/sample/README.md)，其中说明了如何移除；没有它，应用和测试仍可正常运行。基础项目是 single-tenant；如需
 multi-tenant，显式接入 `:packages:tenant`。请先阅读 [tenant 架构](../tenant-architecture.md)
 和 [API 契约](../../contracts/README.md)。演示界面可在英语和土耳其语之间切换，所选语言保存在设备上
 （见架构决策中的本地化部分）。

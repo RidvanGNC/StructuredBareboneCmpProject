@@ -1,7 +1,11 @@
 # CMP application guide
 
 `composeApp` is the shared Compose library (Android, JVM, iOS). `androidApp` owns the Android
-application, `desktopApp` owns the desktop window and `iosApp` owns the native iOS wrapper. The Operations Workspace screen is fixture content only.
+application, `desktopApp` owns the desktop window and `iosApp` owns the native iOS wrapper.
+
+The base has two pages: `HomeScreen`, which shows the `AppSlot.HOME` sections of the installed features or a short note
+while there are none, and the profile page. The samples that a new project opens with are a feature,
+[`packages/sample`](../packages/sample/README.md), and can be removed.
 
 `App()` is the app shell: theme and language (changing the language rebuilds the UI but keeps the
 current screen and what was entered), the update gate (HTTP 426 blocks the app with `UpdateRequiredScreen`), the sign-in gate and the message strip, around
@@ -11,6 +15,7 @@ Every host starts the shared code with `startApp`, which takes its features from
 check the structure (`ModuleRulesTest`), the localization and style rules, and drive the shell with a
 fake backend (`AppFlowTest`, which also writes screenshots to `build/ui-shots`; `SessionLifecycleTest` for hooks and
 sign-out steps with the real Koin modules; `GuestAccessTest` for guests; `FeaturePagesTest` for an example feature, sub pages and the way back).
+They bring their own small features, so they pass with and without the samples; tests of the samples are in `packages/sample`.
 
 The back stack, the view models and the saved state of the screens belong to `Session.scopeId`, and to the scope of the
 `AppGate` if a feature registers one: they are dropped when either changes (sign-out, another user, another tenant) and

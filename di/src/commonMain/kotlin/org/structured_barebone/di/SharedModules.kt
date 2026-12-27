@@ -31,7 +31,6 @@ import org.structured_barebone.data.domain.AppearanceRepository
 import org.structured_barebone.data.domain.AuthRepository
 import org.structured_barebone.data.domain.GuestAccessRepository
 import org.structured_barebone.data.domain.LanguageRepository
-import org.structured_barebone.data.domain.TemplateRepository
 import org.structured_barebone.data.domain.UserRepository
 import org.structured_barebone.data.implementation.AppearanceRepositoryImpl
 import org.structured_barebone.data.implementation.AuthRepositoryImpl
@@ -40,7 +39,6 @@ import org.structured_barebone.data.implementation.LanguageRepositoryImpl
 import org.structured_barebone.data.implementation.SampleAccounts
 import org.structured_barebone.data.implementation.SampleAuthRepository
 import org.structured_barebone.data.implementation.SampleGuestAccess
-import org.structured_barebone.data.implementation.TemplateRepositoryImpl
 import org.structured_barebone.feature.AccountPermissions
 import org.structured_barebone.feature.AllFeaturesVisible
 import org.structured_barebone.feature.FeatureAccess
@@ -53,9 +51,7 @@ import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.viewmodel.LoginViewModel
 import org.structured_barebone.viewmodel.ProfileViewModel
-import org.structured_barebone.viewmodel.SampleRecordViewModel
 import org.structured_barebone.viewmodel.SessionViewModel
-import org.structured_barebone.viewmodel.TemplateViewModel
 
 /**
  * Starts Koin with the base module. [config] carries the deployment settings of the host and [features] the
@@ -103,7 +99,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
     single { SessionCleaner(get(), getAll<SignOutStep>()) }
     single { CurrentUser(get(), get(), processScope()) } onClose { it?.close() }
     single<UserPermissions> { AccountPermissions(get(), get()) }
-    single<GuestAccessRepository> { if (config.usesSampleAccounts) SampleGuestAccess() else GuestAccessRepositoryImpl(get(), get()) }
+    single<GuestAccessRepository> { if (config.usesSampleAccounts) SampleGuestAccess(getAll()) else GuestAccessRepositoryImpl(get(), get()) }
     single { GuestAccess(get(), get(), get()) }
     single {
         SessionManager(get(), get(), get(), get(), get<FeatureRegistry>().asSessionHooks(), get(), processScope(), get())
@@ -113,14 +109,8 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         if (config.usesSampleAccounts) SampleAuthRepository(get(), get()) else AuthRepositoryImpl(get(), get(), get())
     }
     single<UserRepository> { get<AuthRepository>() }
-    single<TemplateRepository> {
-        val guests = get<GuestAccess>()
-        TemplateRepositoryImpl(guestLimit = { guests.preview(SampleGuestAccess.SAMPLE_RECORDS)?.maxRecords })
-    }
     single<LanguageRepository> { LanguageRepositoryImpl(get()) }
     single<AppearanceRepository> { AppearanceRepositoryImpl(get()) }
-    factory { TemplateViewModel(get(), get()) }
-    factory { (id: Int) -> SampleRecordViewModel(id, get()) }
     factory { LanguageViewModel(get()) }
     factory { AppearanceViewModel(get()) }
     factory { LoginViewModel(get(), if (config.usesSampleAccounts) get<SampleAccounts>().all else emptyList()) }
