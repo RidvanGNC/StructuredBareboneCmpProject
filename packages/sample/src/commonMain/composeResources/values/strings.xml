@@ -7,6 +7,7 @@
     <string name="chip_multi_tenant_demo">Multi-tenant demo</string>
     <string name="chip_packages_enabled">%1$d packages enabled</string>
     <string name="card_template_state">Template state</string>
+    <string name="card_sample_data">Sample data</string>
     <string name="card_fixture_notice">This is local fixture data; no tenant is selected or authorized by this screen.</string>
     <string name="metric_open_work">Open work</string>
     <string name="metric_team_members">Team members</string>

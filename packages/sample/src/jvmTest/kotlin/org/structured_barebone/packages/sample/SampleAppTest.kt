@@ -153,6 +153,8 @@ class SampleAppTest {
 
         waitForText("Operasyon Çalışma Alanı")
         menuEntry("Örnekler").assertIsSelected()
+        waitForText("Örnek veri")
+        onAllNodesWithText("Template Data").assertCountEquals(0)
         shot("workspace-turkish")
     }
 

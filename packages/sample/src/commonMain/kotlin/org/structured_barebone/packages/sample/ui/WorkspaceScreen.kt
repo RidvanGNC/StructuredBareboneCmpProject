@@ -75,8 +75,8 @@ internal fun WorkspaceScreen(onOpenRecord: (id: Int) -> Unit, onSignIn: () -> Un
                 ).joinToString("\n"),
                 onAction = viewModel::refresh,
             )
-            is WorkspaceViewModel.UiState.Success -> SampleSections(
-                overview = { WorkspaceDashboard(status = current.value) },
+            WorkspaceViewModel.UiState.Success -> SampleSections(
+                overview = { WorkspaceDashboard() },
                 records = {
                     SampleRecordList(viewModel.records, onOpenRecord, onSignIn.takeIf { preview?.maxRecords != null })
                 },
@@ -107,7 +107,7 @@ private fun SampleSections(overview: @Composable () -> Unit, records: @Composabl
 }
 
 @Composable
-private fun WorkspaceDashboard(status: String) {
+private fun WorkspaceDashboard() {
     ScreenBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(DemoFixture.WORKSPACE_NAME, style = MaterialTheme.typography.headlineSmall)
@@ -126,7 +126,7 @@ private fun WorkspaceDashboard(status: String) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(Res.string.card_template_state), style = MaterialTheme.typography.labelLarge)
-                Text(status, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.card_sample_data), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.card_fixture_notice))
             }
         }

@@ -25,7 +25,7 @@ internal class WorkspaceViewModel(
 ) : ViewModel() {
     sealed interface UiState {
         data object Loading : UiState
-        data class Success(val value: String) : UiState
+        data object Success : UiState
         data class Error(val error: AppError) : UiState
     }
 
@@ -53,9 +53,9 @@ internal class WorkspaceViewModel(
     fun refresh() {
         viewModelScope.launch {
             _uiState.value = UiState.Loading
-            when (val result = repository.status()) {
-                is Result.Success -> _uiState.value = UiState.Success(result.data)
-                is Result.Error -> _uiState.value = UiState.Error(result.error)
+            _uiState.value = when (val result = repository.status()) {
+                is Result.Success -> UiState.Success
+                is Result.Error -> UiState.Error(result.error)
             }
         }
     }

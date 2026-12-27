@@ -7,6 +7,7 @@
     <string name="chip_multi_tenant_demo">Çok kiracılı demo</string>
     <string name="chip_packages_enabled">%1$d paket etkin</string>
     <string name="card_template_state">Şablon durumu</string>
+    <string name="card_sample_data">Örnek veri</string>
     <string name="card_fixture_notice">Bu veri yereldir (örnek veri); bu ekran hiçbir kiracıyı seçmez veya yetkilendirmez.</string>
     <string name="metric_open_work">Açık işler</string>
     <string name="metric_team_members">Ekip üyeleri</string>
