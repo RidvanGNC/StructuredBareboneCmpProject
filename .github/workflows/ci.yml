@@ -53,12 +53,15 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # One after another: in the local CI both share one Gradle folder, whose locks do not work across containers.
+      # One after another: in the local CI they share one Gradle folder, whose locks do not work across containers.
       max-parallel: 1
       matrix:
         include:
           - variant: everything
             options: --name "Field Notes" --id com.example.field_notes --packages all --backend https://api.example.com --accounts optional
+            tests: jvmTest test testAndroidHostTest :androidApp:assembleDebug :desktopApp:compileKotlinJvm
+          - variant: devices
+            options: --name Kiosk --id org.example.kiosk --platforms android,desktop --packages device,images,tenant --backend https://api.example.com --accounts required
             tests: jvmTest test testAndroidHostTest :androidApp:assembleDebug :desktopApp:compileKotlinJvm
           - variant: small
             options: --name Ledger --id net.example.ledger --platforms desktop,ios --language tr --packages none --no-sample --no-maintenance

@@ -2,6 +2,7 @@ package org.structured_barebone.packages.account.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,13 +54,16 @@ internal class SessionsViewModel(
     private val mutableState = MutableStateFlow(SessionsState())
     val state: StateFlow<SessionsState> = mutableState.asStateFlow()
 
+    private var loading: Job? = null
+
     init {
         load()
     }
 
     fun load() {
+        loading?.cancel()
         mutableState.value = SessionsState()
-        viewModelScope.launch {
+        loading = viewModelScope.launch {
             mutableState.value = when (val result = accounts.sessions()) {
                 is Result.Success -> SessionsState(sessions = result.data)
                 is Result.Error -> SessionsState(error = result.error)
@@ -72,7 +76,9 @@ internal class SessionsViewModel(
         viewModelScope.launch {
             val error = (accounts.endSession(session.id) as? Result.Error)?.error
             if (error == null || error.code == AccountErrorCodes.SESSION_NOT_FOUND) {
-                mutableState.update { it.copy(sessions = it.sessions?.minus(session)) }
+                mutableState.update { state -> state.copy(sessions = state.sessions?.filter { it.id != session.id }) }
+                // That list was asked for before the end and can still contain the session.
+                if (loading?.isActive == true) load()
             } else {
                 messages.post(AppMessage(MessageSeverity.ERROR, error))
             }

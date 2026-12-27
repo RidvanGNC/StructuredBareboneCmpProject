@@ -79,6 +79,7 @@ kotlin {
 // Rule tests read these files; without this a change in them alone would not run the tests again.
 tasks.named<Test>("jvmTest") {
     inputs.files(rootProject.fileTree("iosApp") { include("**/*.swift", "**/Info.plist", "Configuration/Config.xcconfig") })
+    inputs.files(rootProject.fileTree("androidApp/src/main") { include("AndroidManifest.xml", "res/xml/*.xml") })
     inputs.files(rootProject.fileTree("androidApp/src/main/kotlin"), rootProject.fileTree("desktopApp/src/jvmMain/kotlin"))
     inputs.files(rootProject.file("settings.gradle.kts"), rootProject.subprojects.map { it.buildFile })
 }
