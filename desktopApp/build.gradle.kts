@@ -25,10 +25,12 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val desktopApplicationId: String = brand["applicationId"] ?: providers.gradleProperty("app.id").get()
+
+// The code in gradle.properties belongs to the id there. With it, the installer of a brand with another id would replace that app.
 val desktopUpgradeUuid: String? = brand["upgradeUuid"]
     ?: providers.gradleProperty("desktop.upgradeUuid").orNull?.ifBlank { null }?.also { UUID.fromString(it) }
-
-val desktopApplicationId: String = brand["applicationId"] ?: providers.gradleProperty("app.id").get()
+        ?.takeIf { desktopApplicationId == providers.gradleProperty("app.id").get() }
 
 // setup:if template
 // Only the template itself takes over the data under the old shared names unasked (see README.md); an app with an
@@ -136,7 +138,7 @@ tasks.matching { it.name.startsWith("package") && it.name.endsWith("Msi") }.conf
     val upgradeUuidPresent = hasUpgradeUuid
     doFirst {
         check(upgradeUuidPresent) {
-            "MSI packaging needs desktop.upgradeUuid in gradle.properties or the brand key upgradeUuid (see gradle/brand.properties.example)."
+            "MSI packaging needs desktop.upgradeUuid in gradle.properties or, for a brand with an id of its own, the brand key upgradeUuid (see gradle/brand.properties.example)."
         }
     }
 }

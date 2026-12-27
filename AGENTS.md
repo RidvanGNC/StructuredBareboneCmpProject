@@ -67,7 +67,7 @@ target. iOS sources can be type-checked without a Mac:
 
 ## Branding (removable)
 
-`gradle/brand.gradle.kts` lets one build produce differently named apps: `-PbrandFile=<properties file>` (see `gradle/brand.properties.example`) or `-Pbrand.<key>=<value>` sets `productName`, `applicationId`, `desktopPackageName`, `upgradeUuid` (for the MSI, unless `desktop.upgradeUuid` is set), `vendor`, `androidIconDir` and `desktopIcon`. A product with a single fixed identity does not need it. To remove it, delete `gradle/brand.gradle.kts` and `gradle/brand.properties.example`; the builds then use `app.name` and `app.id` from `gradle.properties`, and the `brandValues` lines in the root `build.gradle.kts` can go as well. Do not read brand values anywhere else.
+`gradle/brand.gradle.kts` lets one build produce differently named apps: `-PbrandFile=<properties file>` (see `gradle/brand.properties.example`) or `-Pbrand.<key>=<value>` sets `productName`, `applicationId`, `desktopPackageName`, `upgradeUuid` (for the MSI; a brand with its own `applicationId` cannot use `desktop.upgradeUuid`), `vendor`, `androidIconDir` and `desktopIcon`. A product with a single fixed identity does not need it. To remove it, delete `gradle/brand.gradle.kts` and `gradle/brand.properties.example`; the builds then use `app.name` and `app.id` from `gradle.properties`, and the `brandValues` lines in the root `build.gradle.kts` can go as well. Do not read brand values anywhere else.
 
 ## Setup tool (removable)
 

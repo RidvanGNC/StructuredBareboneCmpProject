@@ -56,8 +56,8 @@ defaults in `gradle.properties` are used. Keys are listed in `gradle/brand.gradl
 `gradle/brand.properties.example`.
 
 <!-- setup:if desktop -->
-The MSI needs `upgradeUuid`, here or as `desktop.upgradeUuid` in `gradle.properties`: generate one UUID per product and never
-change it, or Windows treats later releases as a different product.
+The MSI needs `desktop.upgradeUuid` in `gradle.properties`, or `upgradeUuid` here when the brand has an `applicationId` of its own:
+generate one UUID per product and never change it, or Windows treats later releases as a different product.
 <!-- setup:end -->
 <!-- setup:if android -->
 The application id and the Android signing key belong together for the life of the app.
