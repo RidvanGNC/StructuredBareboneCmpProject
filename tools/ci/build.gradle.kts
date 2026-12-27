@@ -16,8 +16,10 @@ kotlin {
 }
 
 dependencies {
+    // setup:if maintenance
     // JsonElement API only, so the serialization compiler plugin is not needed.
     implementation(libs.kotlinx.serialization.json)
+    // setup:end
     testImplementation(libs.kotlin.testJunit)
 }
 

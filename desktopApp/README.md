@@ -51,12 +51,15 @@ Desktop systems do not separate the data of two apps, so the token folder (`%APP
 preferences node are named after the application id. Two products on one computer keep separate sessions; never
 change the id of a released product.
 
+<!-- setup:if template -->
 Versions before this rule wrote to fixed names (`StructuredBarebone`, `org/structured_barebone/app`) that every
 product shared. That data does not say whose it is, so by default only the template under its own id adopts it. An
 app with another id, from a brand file or from `app.id`, does not. A product that was already installed at its users
 sets the brand key `adoptLegacyDesktopData=true`; do that for one product only, because on a computer with two of
 them the first one started gets the session. Without the key its users sign in once more. The data is moved on the
 first start under the new id, never copied and never looked for again.
+A product made with `tools/setup` has no such installations, so none of this is in it.
+<!-- setup:end -->
 
 ## Release build (MSI)
 
@@ -65,7 +68,7 @@ Gradle, not exercised), and its token file is not encrypted (`data/README.md`).
 
 `gradlew.bat :desktopApp:packageReleaseMsi` builds a per-user installer (no install directory page, Start
 menu and desktop shortcuts). It needs WiX 3 on the machine (present on GitHub's Windows runners) and
-refuses to run without the brand key `upgradeUuid`: Windows tells releases of one product apart by that
+refuses to run without `desktop.upgradeUuid` in `gradle.properties` or the brand key `upgradeUuid`: Windows tells releases of one product apart by that
 code, so generate one UUID per product and never change it. `vendor` (publisher) and `desktopIcon` are
 optional brand keys. ProGuard stays off in the release build because it removed the Ktor
 service providers. The MSI is not code-signed; Windows SmartScreen warns about unsigned installers.

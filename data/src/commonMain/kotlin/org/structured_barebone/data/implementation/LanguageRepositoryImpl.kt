@@ -7,8 +7,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.structured_barebone.data.domain.LanguageRepository
 import org.structured_barebone.shared.model.AppLanguage
 
-class LanguageRepositoryImpl(private val settings: Settings) : LanguageRepository {
-    private val mutableLanguage = MutableStateFlow(AppLanguage.fromStorage(settings.getStringOrNull(KEY_LANGUAGE)))
+/** @param default the language until the user picks one. */
+class LanguageRepositoryImpl(
+    private val settings: Settings,
+    default: AppLanguage = AppLanguage.SYSTEM,
+) : LanguageRepository {
+    private val mutableLanguage = MutableStateFlow(AppLanguage.fromStorage(settings.getStringOrNull(KEY_LANGUAGE), default))
     override val language: StateFlow<AppLanguage> = mutableLanguage.asStateFlow()
 
     override fun select(language: AppLanguage) {

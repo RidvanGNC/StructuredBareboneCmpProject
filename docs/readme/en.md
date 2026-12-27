@@ -24,6 +24,16 @@ dependency injection, or data code.
 A product for macOS or Linux users needs its own installer and an encrypted token store first; see the
 [data guide](../../data/README.md) and the [desktop guide](../../desktopApp/README.md).
 
+## A new product
+
+```bash
+scripts\setup.cmd new          # Windows: asks everything, writes a new folder
+scripts/setup.sh new           # Linux, macOS
+scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
+```
+
+Needs git and JDK 17+. The same tool installs, removes and creates modules; see [its guide](../../tools/setup/README.md).
+
 ## Quick start
 
 ```bash

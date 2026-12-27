@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.UUID
 
 val desktopVersionName = providers.environmentVariable("APP_VERSION_NAME")
     .orElse(providers.gradleProperty("app.version.name"))
@@ -9,12 +10,12 @@ val desktopVersionName = providers.environmentVariable("APP_VERSION_NAME")
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
 // Backend root URL. Without it the app runs on fixture data.
-val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL")
+val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL").filter { it.isNotEmpty() }
     .orElse(providers.gradleProperty("apiBaseUrl"))
     .orElse("")
 
 // Download page the "update required" screen opens; https only. Without it the screen has no button.
-val updateUrl = providers.environmentVariable("APP_UPDATE_URL")
+val updateUrl = providers.environmentVariable("APP_UPDATE_URL").filter { it.isNotEmpty() }
     .orElse(providers.gradleProperty("updateUrl"))
     .orElse("")
 
@@ -24,20 +25,27 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val desktopUpgradeUuid: String? = brand["upgradeUuid"]
+    ?: providers.gradleProperty("desktop.upgradeUuid").orNull?.ifBlank { null }?.also { UUID.fromString(it) }
+
 val desktopApplicationId: String = brand["applicationId"] ?: providers.gradleProperty("app.id").get()
 
+// setup:if template
 // Only the template itself takes over the data under the old shared names unasked (see README.md); an app with an
 // id of its own, from a brand file or from gradle.properties, would get the session of another product.
 val adoptsLegacyData = desktopApplicationId == "org.structured_barebone.cmp_project" ||
     brand["adoptLegacyDesktopData"].toBoolean()
 
+// setup:end
 // What the app has to know about its build. A file in the jar rather than system properties, so it is there
 // for every way to start the app (Gradle, IDE, installer).
 val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     destinationFile.set(layout.buildDirectory.file("app-properties/app.properties"))
     encoding = "UTF-8"
     property("applicationId", desktopApplicationId)
+    // setup:if template
     property("adoptsLegacyData", adoptsLegacyData.toString())
+    // setup:end
     property("name", brand["productName"] ?: providers.gradleProperty("app.name").get())
     // The server reads the app version from the X-Client-Version header (see AppInfo).
     property("version", desktopVersionName)
@@ -47,6 +55,7 @@ val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     property("offlineNotice", rootProject.extra["offlineNotice"].toString())
     property("linkHost", rootProject.extra["linkHost"].toString())
     property("linkScheme", rootProject.extra["linkScheme"].toString())
+    property("defaultLanguage", rootProject.extra["defaultLanguage"].toString())
     property("windowSize", providers.gradleProperty("desktop.window.size"))
     property("windowMinSize", providers.gradleProperty("desktop.window.minSize"))
 }
@@ -100,7 +109,7 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
-            packageName = brand["desktopPackageName"] ?: "StructuredBareboneCmpProject"
+            packageName = brand["desktopPackageName"] ?: rootProject.name
             packageVersion = desktopVersionName.get()
             brand["vendor"]?.let { vendor = it }
             windows {
@@ -109,7 +118,7 @@ compose.desktop {
                 dirChooser = false
                 shortcut = true
                 menu = true
-                brand["upgradeUuid"]?.let { upgradeUuid = it }
+                desktopUpgradeUuid?.let { upgradeUuid = it }
                 brand["desktopIcon"]?.let { iconFile.set(File(it)) }
             }
         }
@@ -122,14 +131,14 @@ tasks.withType<JavaExec>().configureEach {
     if ("Release" !in name) systemProperty("app.debugBuild", "true")
 }
 
-// The upgrade code ties every release of a product together; an installer without a brand-specific one
+// The upgrade code ties every release of a product together; an installer without one of its own
 // would replace or conflict with other products, so the MSI build refuses to run without it.
-val hasUpgradeUuid = brand["upgradeUuid"] != null
+val hasUpgradeUuid = desktopUpgradeUuid != null
 tasks.matching { it.name.startsWith("package") && it.name.endsWith("Msi") }.configureEach {
     val upgradeUuidPresent = hasUpgradeUuid
     doFirst {
         check(upgradeUuidPresent) {
-            "MSI packaging needs the brand key upgradeUuid (see gradle/brand.properties.example)."
+            "MSI packaging needs desktop.upgradeUuid in gradle.properties or the brand key upgradeUuid (see gradle/brand.properties.example)."
         }
     }
 }

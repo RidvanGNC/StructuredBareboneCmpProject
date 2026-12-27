@@ -30,8 +30,12 @@ dependencyResolutionManagement {
 }
 
 include(":composeApp")
+// setup:if android
 include(":androidApp")
+// setup:end
+// setup:if desktop
 include(":desktopApp")
+// setup:end
 include(":shared")
 include(":navigation")
 include(":viewmodel")
@@ -40,15 +44,16 @@ include(":theme")
 include(":ui")
 include(":feature")
 
-// Packages that a product adds or removes. The app contains those that composeApp names in its build file and in
-// InstalledFeatures.kt; the base modules depend on none of them.
+// Packages that a product adds or removes: scripts/setup.* module add <name>. The app contains those that composeApp names
+// in its build file and in InstalledFeatures.kt; the base modules depend on none of them.
 include(":packages:sample")
 include(":packages:tenant")
 include(":packages:account")
 include(":packages:images")
 
-// Developer tooling (not shipped): local CI and the weekly maintenance (tools/ci/README.md).
+// Developer tooling (not shipped): local CI and the weekly maintenance (tools/ci/README.md), scripts/setup.* (tools/setup/README.md).
 include(":tools:ci")
+include(":tools:setup")
 
 //Screens
 include(":data")

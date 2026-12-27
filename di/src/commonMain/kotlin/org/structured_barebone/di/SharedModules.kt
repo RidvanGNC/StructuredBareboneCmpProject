@@ -109,7 +109,7 @@ fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> 
         if (config.usesSampleAccounts) SampleAuthRepository(get(), get()) else AuthRepositoryImpl(get(), get(), get())
     }
     single<UserRepository> { get<AuthRepository>() }
-    single<LanguageRepository> { LanguageRepositoryImpl(get()) }
+    single<LanguageRepository> { LanguageRepositoryImpl(get(), config.defaultLanguage) }
     single<AppearanceRepository> { AppearanceRepositoryImpl(get()) }
     factory { LanguageViewModel(get()) }
     factory { AppearanceViewModel(get()) }

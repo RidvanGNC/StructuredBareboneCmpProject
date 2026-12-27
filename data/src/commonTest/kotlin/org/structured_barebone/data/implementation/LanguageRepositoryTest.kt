@@ -12,6 +12,15 @@ class LanguageRepositoryTest {
     }
 
     @Test
+    fun the_language_of_the_product_applies_until_one_is_picked() {
+        val settings = MapSettings()
+        assertEquals(AppLanguage.TURKISH, LanguageRepositoryImpl(settings, AppLanguage.TURKISH).language.value)
+
+        LanguageRepositoryImpl(settings, AppLanguage.TURKISH).select(AppLanguage.SYSTEM)
+        assertEquals(AppLanguage.SYSTEM, LanguageRepositoryImpl(settings, AppLanguage.TURKISH).language.value)
+    }
+
+    @Test
     fun picked_language_is_saved_and_restored() {
         val settings = MapSettings()
         LanguageRepositoryImpl(settings).select(AppLanguage.TURKISH)

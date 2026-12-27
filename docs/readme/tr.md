@@ -23,6 +23,16 @@ başlayın; bu şablonla UI, navigasyon, DI veya data kodunu değil, yalnızca b
 macOS ya da Linux kullanıcılarına çıkacak bir ürün önce kendi kurulum paketini ve şifreli token saklamasını
 eklemelidir; [data rehberi](../../data/README.md) ve [masaüstü rehberi](../../desktopApp/README.md).
 
+## Yeni ürün
+
+```bash
+scripts\setup.cmd new          # Windows: soruları sorar, yeni bir klasöre yazar
+scripts/setup.sh new           # Linux, macOS
+scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
+```
+
+git ve JDK 17+ gerekir. Aynı araç modül kurar, kaldırır ve yeni modül oluşturur; [rehberi](../../tools/setup/README.md).
+
 ## Hızlı başlangıç
 
 ```bash

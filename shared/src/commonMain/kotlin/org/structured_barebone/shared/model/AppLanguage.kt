@@ -14,6 +14,7 @@ enum class AppLanguage(val tag: String?, val storageValue: String) {
     ;
 
     companion object {
-        fun fromStorage(value: String?): AppLanguage = entries.firstOrNull { it.storageValue == value } ?: SYSTEM
+        fun fromStorage(value: String?, default: AppLanguage = SYSTEM): AppLanguage =
+            entries.firstOrNull { it.storageValue == value } ?: default
     }
 }

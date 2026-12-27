@@ -15,5 +15,7 @@ vendor=Example Vendor
 #linkHost=app.example.invalid
 #linkScheme=exampleproduct
 #linkPaths=/confirm-email,/reset-password
+# setup:if template
 # Only for the one product whose desktop installations are older than the per-product data folders.
 #adoptLegacyDesktopData=true
+# setup:end

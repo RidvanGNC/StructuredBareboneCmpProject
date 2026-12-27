@@ -101,7 +101,15 @@ class ModuleRulesTest {
 
         assertEquals(listOf("composeApp/src/commonMain"), callers("initKoin"), "Koin is started by startApp only")
         assertEquals(
-            setOf("androidApp/src/main", "composeApp/src/iosMain", "desktopApp/src/jvmMain"),
+            setOf(
+                // setup:if android
+                "androidApp/src/main",
+                // setup:end
+                // setup:if desktop
+                "desktopApp/src/jvmMain",
+                // setup:end
+                "composeApp/src/iosMain",
+            ),
             callers("startApp").toSet(),
         )
     }

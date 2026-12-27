@@ -21,7 +21,9 @@ navigationCompose = "2.10.0" #Navigation
 navigationEvent = "1.1.0" #Back events in tests; Compose brings the same module
 coroutines = "1.11.0" #Kotlinx Coroutines
 ktor = "3.6.3" #Ktor
+# setup:if images
 coil = "3.6.3" #Images (packages/images). Brings its own Compose version: 3.6 is built with 1.12, 3.7 with 1.13
+# setup:end
 jna = "5.19.1" #Windows DPAPI access for the desktop secure store
 
 [libraries]
@@ -75,10 +77,12 @@ koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 multiplatform-settings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
 multiplatform-settings-test = { module = "com.russhwolf:multiplatform-settings-test", version.ref = "multiplatformSettings" }
 
+# setup:if images
 #Images
 coil-compose-core = { module = "io.coil-kt.coil3:coil-compose-core", version.ref = "coil" }
 coil-network-core = { module = "io.coil-kt.coil3:coil-network-core", version.ref = "coil" }
 
+# setup:end
 #Desktop secure store
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 
@@ -86,7 +90,9 @@ jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 kotlinx-serialization-json ={ module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
 [plugins]
+# setup:if android
 androidApplication = { id = "com.android.application", version.ref = "agp" }
+# setup:end
 androidKotlinMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

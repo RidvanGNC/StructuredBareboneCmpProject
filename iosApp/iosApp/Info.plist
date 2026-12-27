@@ -14,6 +14,8 @@
 	<string>$(APP_UPDATE_URL)</string>
 	<key>AppOfflineNotice</key>
 	<string>$(APP_OFFLINE_NOTICE)</string>
+	<key>AppDefaultLanguage</key>
+	<string>$(APP_DEFAULT_LANGUAGE)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>

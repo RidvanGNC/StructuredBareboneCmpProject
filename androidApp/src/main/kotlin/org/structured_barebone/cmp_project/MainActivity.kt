@@ -29,6 +29,7 @@ class StructuredBareboneApplication : Application() {
             accountMode = AccountMode.fromSetting(BuildConfig.ACCOUNT_MODE),
             debugBuild = debuggable,
             offlineNotice = BuildConfig.OFFLINE_NOTICE,
+            defaultLanguage = AppConfig.languageFromSetting(BuildConfig.DEFAULT_LANGUAGE),
             updateUrl = BuildConfig.UPDATE_URL.ifBlank { null },
             linkHost = BuildConfig.LINK_HOST.ifBlank { null },
             linkScheme = BuildConfig.LINK_SCHEME.ifBlank { null },

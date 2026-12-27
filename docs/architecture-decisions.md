@@ -60,6 +60,8 @@ Two separate build settings, the same on Android, desktop and iOS, end up in `Ap
 | Backend | no sign-in, no token is sent | guests see what the server opens to them; `required` while it opens nothing | only the sign-in screen until signed in |
 | Local | no sign-in | a sample guest setting and sample accounts | as above, with sample accounts |
 
+Both can stand in `gradle.properties`, together with the language the app starts in (`defaultLanguage`).
+
 Sample accounts (`SampleAccounts`) are made up, need no network and live in memory; the sign-in screen lists them with
 their passwords. They exist in debug builds only: a release build without a backend has no accounts, whatever the
 setting says. "Debug" is what the build itself reports: the debuggable flag on Android, a start from Gradle on
@@ -82,8 +84,10 @@ Off by default. It takes `accountMode=optional` and a server that answers `GET {
   back stack, and what was loaded for the guest is loaded again. The start page of the guest stays until the next start.
   A sign-out drops everything and returns to the guest state.
 - **Limits are no errors.** A list that ends at the server's record limit says "sign in to see more".
+<!-- setup:if tenant -->
 - **With `:packages:tenant`** the entitlements apply to guests too. Nobody's entitlements are empty, so features controlled
   by them stay closed until the backend defines guests per tenant.
+<!-- setup:end -->
 
 In code: `GuestAccess` in `data/README.md`, "Guests" in `navigation/README.md`.
 
@@ -126,7 +130,7 @@ next to the module that uses it).
 Only values that do not change with the language (keys, ids, header names, timeouts) are `const val`.
 
 - The language choice (`AppLanguage`: system default, English, Turkish) is stored in the device
-  preferences. Changing it sets the process locale and rebuilds the root composition (`key(language)`), so
+  preferences. Until the user picks one, `defaultLanguage` (or `APP_DEFAULT_LANGUAGE`) decides; empty follows the device. Changing it sets the process locale and rebuilds the root composition (`key(language)`), so
   nothing keeps text in the previous language and the app does not restart. State never holds formatted
   text: errors are `AppError` data, other messages a code with arguments (`CodedText`), and the UI maps both to
   resources (`ui/README.md`, "Texts by code").

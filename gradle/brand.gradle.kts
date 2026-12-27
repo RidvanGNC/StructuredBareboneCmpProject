@@ -7,12 +7,14 @@
 //   applicationId       Android application id, iOS bundle id (with '-' for '_', which Apple does not allow)
 //                       and name of the desktop data folder and preferences; never changed after the first
 //                       release, or the users' settings and sessions stay behind
+// setup:if template
 //   adoptLegacyDesktopData
 //                       true lets this product take over desktop data written before the storage names
 //                       followed the applicationId (see desktopApp/README.md). At most one product may set it.
+// setup:end
 //   desktopPackageName  name of the desktop installer package
 //   upgradeUuid         Windows installer upgrade code; unique per product and never changed afterwards.
-//                       Required to build the MSI, optional otherwise.
+//                       Without it desktop.upgradeUuid in gradle.properties counts; the MSI needs one of them.
 //   vendor              publisher name shown by the Windows installer (optional)
 //   androidIconDir      directory with res-style folders (mipmap-*/ic_launcher*) that replace the
 //                       template launcher icons (optional)
@@ -39,7 +41,10 @@ val fileValues = Properties().apply {
 }
 
 val brandKeys = listOf(
-    "productName", "applicationId", "adoptLegacyDesktopData", "desktopPackageName", "upgradeUuid", "vendor",
+    // setup:if template
+    "adoptLegacyDesktopData",
+    // setup:end
+    "productName", "applicationId", "desktopPackageName", "upgradeUuid", "vendor",
     "androidIconDir", "desktopIcon", "linkHost", "linkScheme", "linkPaths",
 )
 val directoryKeys = setOf("androidIconDir")

@@ -1,5 +1,7 @@
 package org.structured_barebone.data.client
 
+import org.structured_barebone.shared.model.AppLanguage
+
 /** Whether the app has user accounts. Independent of where its data comes from, see [AppConfig.apiBaseUrl]. */
 enum class AccountMode {
     /** Nobody signs in and the app sends no token. */
@@ -42,6 +44,7 @@ enum class AccountMode {
  * @property linkHost the host name whose `https` links open pages of the app, such as `app.example.invalid`.
  * @property linkScheme a scheme of the app's own, whose links do the same. Any other app can claim the same one, so it is
  * for development and the desktop. Without both the app takes no links.
+ * @property defaultLanguage the language until the user picks one.
  */
 data class AppConfig(
     val apiBaseUrl: String? = null,
@@ -54,6 +57,7 @@ data class AppConfig(
     val offlineNotice: Boolean = false,
     val linkHost: String? = null,
     val linkScheme: String? = null,
+    val defaultLanguage: AppLanguage = AppLanguage.SYSTEM,
 ) {
     init {
         // Without the slash the prefix would become part of the host name, which then receives the credentials.
@@ -97,10 +101,15 @@ data class AppConfig(
     private fun root(): String =
         requireNotNull(apiBaseUrl?.takeIf { it.isNotBlank() }) { "The API base URL is not configured." }.trimEnd('/')
 
-    private companion object {
-        val HOST = Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")
-        val SCHEME = Regex("[a-z][a-z0-9+.-]*")
-        val WEB_SCHEMES = setOf("http", "https")
+    companion object {
+        private val HOST = Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")
+        private val SCHEME = Regex("[a-z][a-z0-9+.-]*")
+        private val WEB_SCHEMES = setOf("http", "https")
+
+        /** Reads the build setting `defaultLanguage`: the tag of an [AppLanguage], or blank for the system language. */
+        fun languageFromSetting(text: String): AppLanguage = if (text.isBlank()) AppLanguage.SYSTEM else {
+            requireNotNull(AppLanguage.entries.find { it.tag == text.trim() }) { "Unknown language: '$text'" }
+        }
     }
 }
 

@@ -16,5 +16,6 @@ APP_LINK_HOST=
 APP_LINK_SCHEME=
 // Info.plist cannot leave the entry out. Without a link scheme it names one that nobody uses, and the app ignores it.
 APP_URL_SCHEME=$(APP_LINK_SCHEME:default=$(PRODUCT_BUNDLE_IDENTIFIER))
+APP_DEFAULT_LANGUAGE=
 
 #include? "Generated.xcconfig"

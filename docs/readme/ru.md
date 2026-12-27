@@ -23,6 +23,16 @@ desktop.
 Продукту для пользователей macOS или Linux сначала нужны свой установщик и шифрованное хранилище токенов: см.
 [руководство data](../../data/README.md) и [руководство desktop](../../desktopApp/README.md).
 
+## Новый продукт
+
+```bash
+scripts\setup.cmd new          # Windows: задаёт вопросы и пишет в новую папку
+scripts/setup.sh new           # Linux, macOS
+scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
+```
+
+Нужны git и JDK 17+. Тот же инструмент устанавливает, убирает и создаёт модули: [руководство](../../tools/setup/README.md).
+
 ## Быстрый старт
 
 ```bash

@@ -22,6 +22,7 @@ fun startIosApp() {
         // Xcode's Release configuration links the release framework, where this is false.
         debugBuild = Platform.isDebugBinary,
         offlineNotice = bundleText("AppOfflineNotice").toBoolean(),
+        defaultLanguage = AppConfig.languageFromSetting(bundleText("AppDefaultLanguage")),
         updateUrl = bundleText("AppUpdateUrl").ifBlank { null },
         linkHost = bundleText("AppLinkHost").ifBlank { null },
         linkScheme = bundleText("AppLinkScheme").ifBlank { null },

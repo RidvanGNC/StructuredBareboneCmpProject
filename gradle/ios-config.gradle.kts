@@ -6,7 +6,7 @@
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
 fun setting(environmentVariable: String, gradleProperty: String): Provider<String> =
-    providers.environmentVariable(environmentVariable).orElse(providers.gradleProperty(gradleProperty))
+    providers.environmentVariable(environmentVariable).filter { it.isNotEmpty() }.orElse(providers.gradleProperty(gradleProperty))
 
 tasks.register("generateIosConfig") {
     group = "build setup"
@@ -28,6 +28,7 @@ tasks.register("generateIosConfig") {
         "APP_LINK_SCHEME" to rootProject.extra["linkScheme"].toString(),
         // Only a team whose app id has the capability "Associated Domains" can sign with it.
         "CODE_SIGN_ENTITLEMENTS" to if (rootProject.extra["linkHost"] == "") "" else "Configuration/Links.entitlements",
+        "APP_DEFAULT_LANGUAGE" to rootProject.extra["defaultLanguage"].toString(),
     )
     val file = rootProject.file("iosApp/Configuration/Generated.xcconfig")
     inputs.property("settings", settings)
