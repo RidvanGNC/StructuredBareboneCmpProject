@@ -6,7 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.structured_barebone.packages.account.data.AccountErrorCodes
 import org.structured_barebone.packages.account.data.AccountRepository
@@ -76,9 +76,9 @@ internal class SessionsViewModel(
         viewModelScope.launch {
             val error = (accounts.endSession(session.id) as? Result.Error)?.error
             if (error == null || error.code == AccountErrorCodes.SESSION_NOT_FOUND) {
-                mutableState.update { state -> state.copy(sessions = state.sessions?.filter { it.id != session.id }) }
-                // That list was asked for before the end and can still contain the session.
-                if (loading?.isActive == true) load()
+                val now = mutableState.updateAndGet { state -> state.copy(sessions = state.sessions?.filter { it.id != session.id }) }
+                // A list that is still on its way was asked for before the end and can contain the session.
+                if (now.sessions == null && now.error == null) load()
             } else {
                 messages.post(AppMessage(MessageSeverity.ERROR, error))
             }

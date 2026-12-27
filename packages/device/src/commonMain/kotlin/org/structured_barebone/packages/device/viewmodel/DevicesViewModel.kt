@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.structured_barebone.packages.device.data.Device
 import org.structured_barebone.packages.device.data.DeviceErrorCodes
@@ -73,9 +74,9 @@ internal class DevicesViewModel(private val repository: DeviceRepository, privat
             val error = (repository.remove(device.id) as? Result.Error)?.error
             if (error == null || error.code == DeviceErrorCodes.DEVICE_NOT_FOUND) {
                 // The server has made the open code invalid with it.
-                mutableState.update { state -> state.copy(devices = state.devices?.filter { it.id != device.id }, code = null) }
-                // That list was asked for before the removal and can still contain the device.
-                if (loading?.isActive == true) load()
+                val now = mutableState.updateAndGet { state -> state.copy(devices = state.devices?.filter { it.id != device.id }, code = null) }
+                // A list that is still on its way was asked for before the removal and can contain the device.
+                if (now.devices == null && now.error == null) load()
             } else {
                 report(error)
             }
