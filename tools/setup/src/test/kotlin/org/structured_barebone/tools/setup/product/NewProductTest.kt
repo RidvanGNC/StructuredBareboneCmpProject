@@ -81,6 +81,31 @@ class NewProductTest {
         val modules = Modules(files)
         assertEquals(modules.names(), modules.names().filter(modules::isInstalled))
         assertTrue(modules.names().containsAll(listOf("account", "images", "tenant")))
+        // It signs in another way than the account module, so an app has one of them.
+        assertFalse("device" in modules.names())
+        assertFalse("contracts/backend/v1.devices.json" in files.paths)
+    }
+
+    @Test
+    fun aProductWithDevicesInsteadOfAccounts() {
+        val files = createIn("kiosk", "--packages", "device,images,tenant", "--backend", "https://api.example.com", "--no-git")
+
+        assertWhole(files)
+        val modules = Modules(files)
+        assertEquals(listOf("device", "images", "sample", "tenant"), modules.names().filter(modules::isInstalled).sorted())
+        assertEquals(4, modules.names().size)
+        assertContains(files.paths, "contracts/backend/v1.devices.json")
+        val tests = files.paths.filter { it.startsWith("composeApp/src/jvmTest/") }.map { it.substringAfterLast('/') }
+        assertContains(tests, "DeviceSignInTest.kt")
+        assertFalse("AccountPackageTest.kt" in tests)
+    }
+
+    @Test
+    fun aProductWithTwoWaysToSignInIsRefused() {
+        val target = File(folder, "both")
+        val error = assertFailsWith<SetupError> { create(target.path, "--yes", "--packages", "account,device") }
+        assertContains(error.message!!, "--packages: packages/device and packages/account cannot be in one app")
+        assertFalse(target.exists())
     }
 
     @Test

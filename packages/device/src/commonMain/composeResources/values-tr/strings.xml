@@ -1,0 +1,32 @@
+<resources>
+    <string name="device_pair_title">Bu cihazı eşleştirin</string>
+    <string name="device_pair_text">Bir eşleştirme kodu girin. Kodu, daha önce eşleştirilmiş bir cihazda bu uygulamanın Profil sayfasından oluşturabilir ya da hizmeti işletenden alabilirsiniz.</string>
+    <string name="device_name">Bu cihazın adı</string>
+    <string name="device_code">Eşleştirme kodu</string>
+    <string name="device_pair_submit">Cihazı eşleştir</string>
+    <string name="device_open_text">Kodunuz yoksa kodsuz da başlayabilirsiniz. Bu cihaz o zaman verisiz başlar; sonradan başka cihazlar ekleyebilirsiniz.</string>
+    <string name="device_open_submit">Kodsuz başla</string>
+    <string name="device_section">Cihazlar</string>
+    <string name="device_sign_out_text">Çıkış yaparsanız bu cihaz kaldırılır ve geri dönmek için yeni bir eşleştirme kodu ister. Tek cihazınız buysa verilerinize kendi başınıza ulaşamazsınız.</string>
+    <string name="device_list_title">Eşleştirilmiş cihazlar</string>
+    <string name="device_list_text">Bu cihazların hepsi aynı verileri görür. Kaldırdığınız cihaz en çok 15 dakika daha kullanılabilir.</string>
+    <string name="device_last_seen">Son etkinlik: %1$s</string>
+    <string name="device_registered">Eşleştirme: %1$s</string>
+    <string name="device_current">Bu cihaz</string>
+    <string name="device_remove">Kaldır</string>
+    <string name="device_remove_title">Cihaz kaldırılsın mı?</string>
+    <string name="device_remove_text">%1$s erişimini kaybeder ve geri dönmek için yeni bir eşleştirme kodu ister.</string>
+    <string name="device_add_title">Cihaz ekle</string>
+    <string name="device_add_text">Bir kod oluşturun ve yeni cihaza girin. Kodu bilen herkes verilerinizi görebilir; kodu başkasına vermeyin.</string>
+    <string name="device_code_create">Kod oluştur</string>
+    <string name="device_code_create_another">Başka bir kod oluştur</string>
+    <string name="device_code_valid">Bir kez kullanılabilir, son geçerlilik: %1$s. Yeni bir kod bunu geçersiz kılar.</string>
+    <string name="device_code_copy">Kodu kopyala</string>
+    <string name="device_code_copied">Kod kopyalandı.</string>
+    <string name="device_error_name">1 ile 100 karakter arasında olmalı.</string>
+    <string name="device_error_code">Bu kod geçersiz: eksik girilmiş, süresi dolmuş ya da daha önce kullanılmış. Yeni bir kod alın.</string>
+    <string name="device_error_closed">Bu hizmet yalnızca eşleştirme koduyla cihaz kabul ediyor.</string>
+    <string name="device_error_limit">Çok fazla eşleştirilmiş cihaz var. Başka bir cihazdan birini kaldırın ve aynı kodu yeniden kullanın.</string>
+    <string name="device_error_conflict">Aynı anda başka bir cihaz değişiklik yaptı. Lütfen yeniden deneyin.</string>
+    <string name="device_error_removed">Bu cihazın artık erişimi yok. Yeni bir kodla eşleştirin.</string>
+</resources>

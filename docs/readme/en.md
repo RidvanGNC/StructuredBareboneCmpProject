@@ -62,6 +62,7 @@ between English and Turkish; the choice is saved on the device (see the localiza
 | Web client | Separate React base (`BaseReactFrontendProject`) | [contracts guide](../../contracts/README.md) |
 | Feature delivery | Locally compiled packages enabled by server entitlements | [tenant package guide](../../packages/tenant/README.md) |
 | Registration, password and sessions | Optional package, not installed | [account package guide](../../packages/account/README.md) |
+| Sign-in with a device key instead of an account | Optional package, not installed; excludes the account package | [device package guide](../../packages/device/README.md) |
 | Links that open the app | Off until the build names a host or scheme | [navigation guide](../../navigation/README.md) |
 | Images from a server | Optional `:packages:images`, not installed | [images package](../../packages/images/README.md) |
 | Shared boundary | OpenAPI contract, not shared client code | [contracts guide](../../contracts/README.md) |

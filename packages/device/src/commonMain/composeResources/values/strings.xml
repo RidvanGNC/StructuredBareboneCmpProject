@@ -1,0 +1,32 @@
+<resources>
+    <string name="device_pair_title">Pair this device</string>
+    <string name="device_pair_text">Enter a pairing code. You can create one in this app on a device that is already paired, under Profile, or get one from the operator of the service.</string>
+    <string name="device_name">Name of this device</string>
+    <string name="device_code">Pairing code</string>
+    <string name="device_pair_submit">Pair device</string>
+    <string name="device_open_text">If you have no code, you can start without one. This device then begins without data, and you can add others to it later.</string>
+    <string name="device_open_submit">Start without a code</string>
+    <string name="device_section">Devices</string>
+    <string name="device_sign_out_text">Signing out removes this device, and it needs a new pairing code to come back. If it is the only one, you can no longer reach your data by yourself.</string>
+    <string name="device_list_title">Paired devices</string>
+    <string name="device_list_text">All of these devices see the same data. A device you remove can be used for up to 15 minutes more.</string>
+    <string name="device_last_seen">Last active: %1$s</string>
+    <string name="device_registered">Paired: %1$s</string>
+    <string name="device_current">This device</string>
+    <string name="device_remove">Remove</string>
+    <string name="device_remove_title">Remove the device?</string>
+    <string name="device_remove_text">%1$s loses access and needs a new pairing code to come back.</string>
+    <string name="device_add_title">Add a device</string>
+    <string name="device_add_text">Create a code and enter it on the new device. Whoever has the code can see your data, so do not give it to anybody else.</string>
+    <string name="device_code_create">Create code</string>
+    <string name="device_code_create_another">Create another code</string>
+    <string name="device_code_valid">It works once, until %1$s. Another code makes this one invalid.</string>
+    <string name="device_code_copy">Copy code</string>
+    <string name="device_code_copied">The code has been copied.</string>
+    <string name="device_error_name">Use 1 to 100 characters.</string>
+    <string name="device_error_code">This code does not work: it is not complete, too old, or was already used. Get a new one.</string>
+    <string name="device_error_closed">This service only accepts devices with a pairing code.</string>
+    <string name="device_error_limit">There are too many paired devices. Remove one on another device and use the same code again.</string>
+    <string name="device_error_conflict">Another device made a change at the same moment. Please try again.</string>
+    <string name="device_error_removed">This device no longer has access. Pair it with a new code.</string>
+</resources>

@@ -32,7 +32,7 @@ val installedFeatures = AppFeatures(
 
 It needs a backend. With the sample accounts of a debug build the sign-in screen stays as it is, and a guest sees nothing on
 the profile page. It registers the `SignInContent` of `:screen:login`; a product with a sign-in screen of its own cannot
-use both.
+use both. An app with the device package beside it does not start.
 
 ## What waits for the backend
 

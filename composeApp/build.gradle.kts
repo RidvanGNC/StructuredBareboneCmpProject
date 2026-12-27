@@ -69,6 +69,7 @@ kotlin {
                 implementation(project(":viewmodel"))
                 // Optional: only the tests install them. A product adds them to commonMain, see their README.
                 implementation(project(":packages:account"))
+                implementation(project(":packages:device"))
                 implementation(project(":packages:images"))
                 implementation(project(":packages:tenant"))
             }

@@ -24,7 +24,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 | `--backend` | `none` | root address, `https`; `http` for this computer only |
 | `--accounts` | `auto` | `auto`, `none`, `optional`, `required`; see "Data source and accounts" in `docs/architecture-decisions.md` |
 | `--language` | `system` | the language until the user picks one: `system`, `en`, `tr` |
-| `--packages` | `none` | modules under `packages/`, or `all`. One that is not chosen is not in the product |
+| `--packages` | `none` | modules under `packages/`. `all` is every one that fits into one app with the others: without `device`, which excludes `account`. One that is not chosen is not in the product |
 | `--sample`, `--no-sample` | with it, when there is a `packages/sample` | the sample pages |
 | `--maintenance`, `--no-maintenance` | with it | the weekly maintenance of `tools/ci` |
 | `--no-git` | | no git repository in the new folder |
@@ -81,6 +81,8 @@ Three places know it, and the tool edits them line by line:
 
 - Adding twice changes nothing, and removing brings the files back to what they were before adding. Settings you wrote into the entry
   yourself, such as `accountFeature(AccountOptions(deletion = true))`, go with it.
+- Two modules that replace the same part of the app are not installed together. One of them says so in its `<name>Feature`, with
+  `excludes = setOf("account")` in its `FeatureModule`; `add` then names the module to take out first, and an app with both does not start.
 - When a place does not look as expected, nothing is changed and the message names the file, the line and what to write by hand.
 - `remove` refuses while other code of the app uses the module. `--delete` also refuses while another module depends on it or git
   has not recorded its files, and it lists the documents that still mention it.

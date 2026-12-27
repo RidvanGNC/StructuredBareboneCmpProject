@@ -19,7 +19,8 @@ To build an app without sign-in, remove `:screen:login` and `:screen:profile`'s 
 
 ## Pages around it
 
-Registration, confirming an address and resetting a password are in the optional package `:packages:account`. Social sign-in
+Registration, confirming an address and resetting a password are in the optional package `:packages:account`, pairing a device
+instead of signing in with an account in `:packages:device`. Social sign-in
 and two-factor are not part of the template. A `SignInContent` that keeps this form and adds pages uses its two parameters:
 
 - `links` stands below the button and gets the address typed so far.

@@ -35,7 +35,8 @@ The shell (`composeApp/App.kt`) decides what the user sees: the update screen wh
 a loading state while a stored session is checked, the sign-in screen while signed out and not let in as a guest,
 otherwise the navigation. A guest opens the sign-in screen over the navigation (see "Guest access"). Sign-in is email
 and password (`contracts/backend/v1.json`); whether there is one is described below. Registration, password reset and
-the account pages are the optional package `:packages:account`.
+the account pages are the optional package `:packages:account`. For a backend that knows devices instead of accounts,
+`:packages:device` replaces the sign-in screen with a pairing screen; an app has one of the two.
 A session that ends by itself returns the user to sign-in with a message; a sign-out chosen by the user does not show
 one. The back stack and the state of the screens belong to the session and are gone for the next user.
 

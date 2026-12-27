@@ -185,8 +185,10 @@ sign-in, such as a device key, replaces these definitions in its Koin module and
 
 The "refresh token" is a secret only the method understands. The backend's `Devices` module (`--auth devices`) has no
 refresh token but a device key that `POST /devices/token` exchanges for an access token: such a method stores device id
-and key as the refresh token and returns it unchanged. `DeviceSignInTest` in `:composeApp` is a complete example with a
-fake server; the package itself is not part of the template.
+and key as the refresh token and returns it unchanged.
+<!-- setup:if device -->
+The optional package `:packages:device` does exactly that and is the example to read (`packages/device/README.md`).
+<!-- setup:end -->
 
 ## Errors
 
