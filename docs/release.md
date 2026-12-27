@@ -9,8 +9,10 @@ upload belong to the product repository.
 
 ## How a product uses it
 
-A product repository is created with `scripts/setup.* new` and keeps its own secrets. A brand file is needed only when one
-repository builds several products.
+<!-- setup:if template -->
+A product repository is created with `scripts/setup.* new`.
+<!-- setup:end -->
+The product repository keeps its own secrets. A brand file is needed only when one repository builds several products.
 It can run the workflow directly (tag or manual run) or call it from its own workflow:
 
 ```yaml
