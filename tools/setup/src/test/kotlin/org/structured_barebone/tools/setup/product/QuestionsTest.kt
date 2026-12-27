@@ -25,10 +25,10 @@ class QuestionsTest {
         fun refused(read: (String) -> String, vararg texts: String) =
             texts.forEach { assertFailsWith<SetupError>("'$it'") { read(it) } }
 
-        refused(Questions::readName, "", " \n", "a\"b", "a\\b", "\$a", "<a>", "Tom & Ann", "x".repeat(41), "Structured Barebone CMP", "my cmp-project")
+        refused(Questions::readName, "", " \n", "a\"b", "a\\b", "\$a", "<a>", "Tom & Ann", "x".repeat(41), "Structured Barebone CMP", "my cmp-project", "...", "- -")
         refused(
             Questions::readId, "", "notes", "com.Example.app", "com..app", "com.example.", "com.2go.app", "com.my-app.x", "com.new.app", "com.example.object",
-            "org.structured_barebone.cmp_project", "a." + "b".repeat(80),
+            "org.structured_barebone.cmp_project", "a." + "b".repeat(80), "com.example.build", "com.aux.app",
         )
         refused(
             Questions::readBackend, "api.example.com", "ftp://example.com", "http://example.com", "https://user:secret@example.com", "https://example.com?key=1",

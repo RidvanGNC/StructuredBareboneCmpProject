@@ -40,6 +40,7 @@ class Questions(private val options: Map<String, String>, private val readLine: 
         fun readName(text: String): String = when {
             text.length !in 1..40 -> throw SetupError("a name has 1 to 40 characters")
             !text.all { it.isLetterOrDigit() || it in " .-_+" } -> throw SetupError("a name has letters, digits, spaces and . - _ + only")
+            text.none { it.isLetterOrDigit() } -> throw SetupError("a name needs a letter or a digit")
             TemplateNames.isIn(text) -> throw SetupError("that is the name of the template")
             else -> text
         }
@@ -49,7 +50,7 @@ class Questions(private val options: Map<String, String>, private val readLine: 
             return when {
                 text.length > 80 || parts.size < 2 || !parts.all { Regex("[a-z][a-z0-9_]*").matches(it) } ->
                     throw SetupError("an id looks like com.example.notes: two or more parts of small letters, digits and _, each starting with a letter, 80 characters at most")
-                parts.any { it in FeatureTemplate.KEYWORDS } -> throw SetupError("'${parts.first { it in FeatureTemplate.KEYWORDS }}' cannot be part of a package name")
+                parts.any { it in FeatureTemplate.UNUSABLE } -> throw SetupError("'${parts.first { it in FeatureTemplate.UNUSABLE }}' cannot be part of a package name")
                 TemplateNames.isIn(text) -> throw SetupError("that is the id of the template")
                 else -> text
             }

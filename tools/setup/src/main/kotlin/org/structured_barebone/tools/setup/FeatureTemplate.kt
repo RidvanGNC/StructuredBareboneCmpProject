@@ -229,15 +229,20 @@ class FeatureTemplate(private val name: String, basePackage: String) {
             if (!Regex("""[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*""").matches(name) || name.length > 40) {
                 throw SetupError("'$name' is not a module name: small letters, digits and single '-' between words, 40 characters at most")
             }
-            if (name in KEYWORDS || name in Regions.RESERVED) throw SetupError("'$name' cannot be the name of a module")
+            if (name in UNUSABLE || name in Regions.RESERVED) throw SetupError("'$name' cannot be the name of a module")
         }
 
-        /** Words that cannot be part of a package name in Kotlin or Java. */
-        val KEYWORDS = (
+        /**
+         * Words that cannot be part of a package name: those of Kotlin and Java, names of folders that `.gitignore` leaves out,
+         * and names Windows keeps for devices.
+         */
+        val UNUSABLE = (
             "abstract as assert boolean break byte case catch char class const continue default do double else enum extends " +
                 "false final finally float for fun goto if implements import in instanceof int interface is long native new null " +
                 "object package private protected public return short static strictfp super switch synchronized this throw " +
-                "throws transient true try typealias typeof val var void volatile when while"
+                "throws transient true try typealias typeof val var void volatile when while " +
+                "build captures deriveddata pods xcuserdata " +
+                "aux con nul prn com1 com2 com3 com4 com5 com6 com7 com8 com9 lpt1 lpt2 lpt3 lpt4 lpt5 lpt6 lpt7 lpt8 lpt9"
             ).split(" ").toSet()
     }
 }
