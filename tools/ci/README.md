@@ -132,7 +132,9 @@ The `BAKIM_DIZIN` environment variable moves the folder for a trial.
 
 <!-- setup:if maintenance -->
 - Weekly maintenance only: delete `scripts/maintenance.cmd`, `.claude/skills/cmp-maintenance/`, the "Weekly maintenance" section
-  of `AGENTS.md` and, in this module, everything except `Main.kt`, `LocalCi.kt`, `Processes.kt` and `runner/`.
+  of `AGENTS.md` and, in this module, `gradle/`, the `maintenance` lines in `Main.kt`, the sources `ClaudeResult`, `DependencyFiles`, `Http`,
+  `Maintenance`, `MaintenanceRecord`, `MaintenanceReport`, `Osv`, `ResolvedModules`, `UpdatePolicy`, `UpdateScanner` and `Version`, and the
+  tests `DependencyFilesTest`, `MaintenanceFilesTest` and `UpdatePolicyTest`.
 <!-- setup:end -->
 - The whole module: also delete `tools/ci/` and the `include(":tools:ci")` line in `settings.gradle.kts`. When `tools/setup` goes
   too, the `kotlinJvm` plugin line in `gradle/libs.versions.toml` and its `apply false` line in the root `build.gradle.kts`.

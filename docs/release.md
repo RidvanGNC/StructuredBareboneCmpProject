@@ -88,6 +88,9 @@ are built unsigned (the run prints a warning); an unsigned APK cannot be install
 <!-- setup:end -->
 
 <!-- setup:if desktop -->
+Windows sees a pre-release and its final version (`1.2.3-rc.1` and `1.2.3`) as the same version: uninstall the first before
+installing the second, or give the final one a higher number.
+
 The MSI is not code-signed; Windows SmartScreen warns about unsigned installers until a signing certificate is added to the
 workflow.
 <!-- setup:end -->
