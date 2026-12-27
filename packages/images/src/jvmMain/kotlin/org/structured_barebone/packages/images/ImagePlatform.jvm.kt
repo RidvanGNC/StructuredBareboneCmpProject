@@ -13,8 +13,8 @@ import java.nio.channels.OverlappingFileLockException
 internal actual fun Scope.imagePlatform(): ImagePlatform = desktopPlatform(get<DesktopIdentity>(), userCachesDirectory())
 
 /**
- * The folder is named after the application id, so two products do not share it. The desktop app can be open twice, and
- * two caches in one folder would damage each other: only the first one gets the folder.
+ * The folder is named after the application id, so two products do not share it. Two caches in one folder would damage each
+ * other, so only the first one gets it. `:desktopApp` is open only once, but another host may not keep to that.
  */
 internal fun desktopPlatform(identity: DesktopIdentity, caches: File): ImagePlatform {
     val appFolder = File(caches, identity.applicationId)

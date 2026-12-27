@@ -72,6 +72,10 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.dependencies {
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.components.resources)
+        }
         jvmMain {
             resources.srcDir(appResources)
         }
@@ -84,6 +88,8 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.multiplatform.settings)
         }
+        // The in-memory preferences of the :data tests.
+        jvmTest { kotlin.srcDir(rootProject.file("data/src/preferencesTest/kotlin")) }
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.multiplatform.settings.test)
@@ -93,6 +99,10 @@ kotlin {
             implementation(project(":theme"))
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "org.structured_barebone.desktop.resources"
 }
 
 compose.desktop {

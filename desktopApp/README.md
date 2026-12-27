@@ -27,6 +27,22 @@ The build writes what the app has to know into `desktop/app.properties` inside t
 The window opens where it was closed. When that place is on a screen that is no longer connected, or its title bar
 cannot be reached, it opens centred on the primary screen (`openingBounds`, tested by `:desktopApp:jvmTest`).
 
+The app is open only once per application id and user account. A second start brings the open window to the front, also a
+minimised one, hands over its link if it has one, and ends. Two processes would share one session, and the server ends a
+session whose refresh token is used twice. `SingleWindow` decides with the lock of the file `.<applicationId>.lock` beside
+the data folder; the system releases it when the process ends, so a crash blocks nothing.
+
+- The window gets up to 10 seconds to answer. If it does not, because it hangs or cannot be reached (Windows before 10
+  version 1803, or a data folder whose path is too long for a socket file), the second start shows a message that the app is
+  already open, and ends with exit code 1. It never opens a second window.
+- A start that meets a window that is just closing waits for its end and opens a new one.
+- Only where files cannot be locked at all, such as on some network drives, the app starts without this protection.
+- Products with different ids run side by side. To open the app twice while developing, give the second one an id of its
+  own: `./gradlew :desktopApp:run -Papp.id=com.example.second`.
+- Windows may bring the window up without giving it the keyboard.
+
+`SingleWindowTest` starts real processes; the window itself has no automatic test.
+
 Escape goes back from a sub page, like its back button (`EscapeKeyTest`, which needs a display).
 
 ## Links

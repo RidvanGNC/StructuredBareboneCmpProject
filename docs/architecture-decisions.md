@@ -131,7 +131,10 @@ next to the module that uses it).
 Only values that do not change with the language (keys, ids, header names, timeouts) are `const val`.
 
 - The language choice (`AppLanguage`: system default, English, Turkish) is stored in the device
-  preferences. Until the user picks one, `defaultLanguage` (or `APP_DEFAULT_LANGUAGE`) decides; empty follows the device. Changing it sets the process locale and rebuilds the root composition (`key(language)`), so
+  preferences. Until the user picks one, `defaultLanguage` (or `APP_DEFAULT_LANGUAGE`) decides; empty follows the device.
+  On Android the app also follows a new device language, and the language chosen for it in the system settings (Android 13
+  and later), without a new start; on desktop a new system language takes effect with the next start.
+  Changing the choice sets the process locale and rebuilds the root composition (`key(language)`), so
   nothing keeps text in the previous language and the app does not restart. State never holds formatted
   text: errors are `AppError` data, other messages a code with arguments (`CodedText`), and the UI maps both to
   resources (`ui/README.md`, "Texts by code").

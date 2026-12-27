@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.collectLatest
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
+import org.structured_barebone.cmp_project.applyAppLocale
 import org.structured_barebone.cmp_project.openLink
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AppInfo
@@ -18,14 +19,24 @@ import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Toolkit
+import java.awt.Window as AwtWindow
 import javax.swing.SwingUtilities
+import kotlin.system.exitProcess
 
 /** @param args the link that Windows started the app with, if any. */
 fun main(args: Array<String>) {
     val app = AppProperties.load()
     val link = args.firstOrNull().takeIf { app.linkScheme != null }
     val handover = LinkHandover(app.identity.dataDirectory)
-    if (link != null && handover.passOn(link)) return
+    when (SingleWindow(app.identity.dataDirectory, handover).start(link)) {
+        Start.OPEN_WINDOW -> Unit
+        Start.HANDED_OVER -> return
+        Start.NO_ANSWER -> {
+            applyAppLocale(app.defaultLanguage)
+            showAlreadyOpen(app.name)
+            exitProcess(1)
+        }
+    }
     AppInfo.version = app.version
     startApp(config = app.config()) {
         modules(module { single { app.identity } })
@@ -33,11 +44,13 @@ fun main(args: Array<String>) {
     link?.let(::openLink)
     val windowMemory = WindowMemory(KoinPlatform.getKoin().get())
     val icon = loadWindowIcon()
+    var closing = false
 
     application {
         val state = remember { windowMemory.openingState(usableScreens(), app.windowSize, app.windowMinSize) }
         Window(
             onCloseRequest = {
+                closing = true
                 windowMemory.save(state)
                 exitApplication()
             },
@@ -46,13 +59,16 @@ fun main(args: Array<String>) {
             icon = icon,
         ) {
             LaunchedEffect(Unit) { limitContentSize(app.windowMinSize) }
-            if (app.linkScheme != null) LaunchedEffect(Unit) {
+            LaunchedEffect(Unit) {
                 handover.listen { later ->
-                    SwingUtilities.invokeLater {
-                        openLink(later)
+                    SwingUtilities.invokeAndWait {
+                        if (closing) return@invokeAndWait
+                        later?.let(::openLink)
                         state.isMinimized = false
-                        window.toFront()
+                        window.bringToFront()
                     }
+                    // A start that meets a closing window opens a new one.
+                    !closing
                 }
             }
             LaunchedEffect(state) {
@@ -65,6 +81,13 @@ fun main(args: Array<String>) {
             App()
         }
     }
+}
+
+/** Windows refuses `toFront` to a program in the background, but a window that is always on top for a moment does come up. */
+private fun AwtWindow.bringToFront() {
+    isAlwaysOnTop = true
+    toFront()
+    isAlwaysOnTop = false
 }
 
 /** AWT counts the window frame as part of the minimum size; the layout needs [size] inside the frame. */

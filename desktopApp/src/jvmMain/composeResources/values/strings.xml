@@ -1,0 +1,3 @@
+<resources>
+    <string name="already_open_message">%1$s is already open, but its window could not be brought to the front.\nSwitch to it in the taskbar. If it does not respond, end it and start the app again.</string>
+</resources>

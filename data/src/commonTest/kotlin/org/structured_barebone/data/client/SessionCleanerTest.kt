@@ -1,15 +1,21 @@
 package org.structured_barebone.data.client
 
+import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 // advanceTimeBy and testScheduler are still marked experimental in kotlinx-coroutines-test.
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -84,6 +90,28 @@ class SessionCleanerTest {
 
         assertFalse(tokens.isLoggedIn)
         assertNull(tokens.refreshToken())
+    }
+
+    @Test
+    fun an_app_closed_while_the_steps_run_starts_signed_out() = runTest {
+        val settings = MapSettings()
+        val keys = InMemorySecureKeyStore()
+        val tokens = TokenStorage(settings, keys)
+        tokens.save("access", "refresh")
+
+        val signOut = launch { SessionCleaner(tokens, listOf(SignOutStep { awaitCancellation() })).signOut() }
+        runCurrent()
+
+        // The session goes on in this process, because the steps need it; also when the server renews it meanwhile.
+        assertEquals("refresh", tokens.refreshToken())
+        assertTrue(tokens.renew(SessionTokens(1, "access-2", "refresh-2")))
+        assertEquals("refresh-2", tokens.refreshToken())
+
+        val restarted = TokenStorage(settings, keys)
+        assertFalse(restarted.isLoggedIn, "the user is signed in again after a restart")
+        assertNull(restarted.tokens())
+        assertEquals(2, restarted.nextSessionId, "the number of the ended session is never used again")
+        signOut.cancelAndJoin()
     }
 
     @Test
