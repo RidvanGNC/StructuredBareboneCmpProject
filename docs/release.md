@@ -18,12 +18,16 @@ It can run the workflow directly (tag or manual run) or call it from its own wor
 ```yaml
 jobs:
   release:
+    permissions:
+      contents: write
     uses: ./.github/workflows/release.yml
     with:
       version: "1.4.0"
       brand_file: branding/product.properties
     secrets: inherit
 ```
+
+The call needs `contents: write`: the workflow creates the draft release, and a called workflow never gets more rights than its caller.
 
 | Trigger | Version name |
 | --- | --- |
