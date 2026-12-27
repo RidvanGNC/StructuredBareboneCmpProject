@@ -1,0 +1,3 @@
+<resources>
+    <string name="already_open_message">%1$s zaten açık, ancak penceresi öne getirilemedi.\nGörev çubuğundan o pencereye geçin. Yanıt vermiyorsa uygulamayı sonlandırıp yeniden başlatın.</string>
+</resources>

@@ -105,7 +105,8 @@ never an exception, and the user simply signs in again.
 
 On desktop the folder and the preferences node are named after the application id (`DesktopIdentity`,
 `DesktopStorage`), so two products on one computer never share a session; `desktopApp/README.md` describes who takes
-over data from before this rule. Android and iOS separate apps themselves.
+over data from before this rule. Android and iOS separate apps themselves. A store belongs to one process at a time, which
+the desktop app ensures ("open only once" in `desktopApp/README.md`).
 
 ## Session life cycle
 
@@ -167,9 +168,9 @@ They run in ascending `order` (default 0; steps with the same number in no parti
 `RevokeSessionStep` last; each is time-limited, so an offline device is never stuck. Then the tokens are cleared,
 always, and `onSessionEnded` follows. The sign-out counts from its first moment: an app that is closed while the steps
 run starts signed out (`TokenProvider.beginSignOut`). The server may then not have been told, and `onSessionEnded` is
-not repeated, so a feature names what it keeps on the device after the session number, which is never used again. A
-session that expires or is rejected skips the steps. Koin replaces a
-definition of the same type, so register every step under its own name:
+not repeated, so a feature names what it keeps on the device after the session number, which is never used again.
+A session that expires or is rejected skips the steps. Koin replaces a definition of the same type, so register every
+step under its own name:
 
 ```kotlin
 factory<SignOutStep>(named("push-token")) { UnregisterPushStep(get()) }

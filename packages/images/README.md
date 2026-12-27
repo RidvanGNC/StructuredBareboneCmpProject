@@ -92,8 +92,8 @@ Signed addresses are never written to the device, and the log masks every query 
 
 - At most 100 MB on the device and 15 % of the memory the app may use, never more than 128 MB. The oldest images go first.
 - Folder: the cache directory of the app on Android and iOS; on desktop `%LOCALAPPDATA%\<application id>\images`,
-  `~/Library/Caches/<application id>/images` or `~/.cache/<application id>/images`, so two products never share it. A
-  second window of the same desktop app keeps its images in memory only.
+  `~/Library/Caches/<application id>/images` or `~/.cache/<application id>/images`, so two products never share it.
+  The desktop app is open only once; in a host without that rule a second process keeps its images in memory only.
 - Everything is deleted when the session ends. Names in the cache also contain the session number, so the next user
   does not get an image of the previous one even when the app was killed before it could delete them.
 

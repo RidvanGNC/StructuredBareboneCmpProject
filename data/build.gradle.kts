@@ -49,6 +49,8 @@ kotlin {
             kotlin.srcDir("src/engineTest/kotlin")
             // The reader of the contract files; packages with a contract of their own use it too.
             kotlin.srcDir("src/contractTest/kotlin")
+            // Preferences that live only in the test; :desktopApp uses them too.
+            kotlin.srcDir("src/preferencesTest/kotlin")
         }
         named("androidHostTest") { kotlin.srcDir("src/engineTest/kotlin") }
     }

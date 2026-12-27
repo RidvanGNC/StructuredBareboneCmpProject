@@ -15,6 +15,9 @@ import org.structured_barebone.data.domain.SecureKeyStore
  * Persists the session tokens. The tokens live in the [SecureKeyStore]; `Settings` only holds the
  * non-secret "a session exists" flag and the session number, so [sessionId] is correct before the first token read.
  *
+ * The tokens are read once and then kept in memory, so only one process at a time may use a store. Android and iOS see to
+ * that themselves, the desktop app with a lock (`SingleWindow` in `:desktopApp`).
+ *
  * When the flag says "signed in" but the secure store cannot return the tokens (for example a device backup
  * restored on another device), the session is treated as ended and the user signs in again.
  */
