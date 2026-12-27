@@ -421,6 +421,8 @@ class TenantAppTest {
         waitForText("Lamp of Globex")
         switch(from = "Globex", to = "Acme")
         waitForText("Lamp of Acme")
+        // The page asks for more after its text; a late request would be refused in place of the one below.
+        waitUntil(timeoutMillis = 10_000) { backend.requests("/catalog/more").any { it.tenant == ACME } }
 
         // The server would go on with Globex now, but the user did not ask for that.
         backend.memberships["ada"] = listOf(GLOBEX, INITECH)
