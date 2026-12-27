@@ -154,7 +154,8 @@ In `installedFeatures`, not in `BaseFeature.kt`:
 A sub page passes `onBack` to `ScreenHeader`, which shows a labelled back button. The system gesture on Android and
 the **Escape** key on desktop do the same; on the first page they do nothing in the app. The page before keeps its
 scroll position and its view models, also when the window is resized or the phone is turned meanwhile. Every menu
-entry keeps the pages opened from it; a click on the selected entry returns to its first page. A click that comes from
+entry keeps the pages opened from it, also below a page of another entry, for example of a link; a click on the
+selected entry returns to its first page. A click that comes from
 a page that was already left does nothing.
 
 Page transitions are those of the platform (a fade on Android, a slide on iOS, none on desktop) and stand still when

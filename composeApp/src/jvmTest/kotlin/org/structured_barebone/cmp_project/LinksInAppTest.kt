@@ -260,6 +260,30 @@ class LinksInAppTest {
         waitForText("All letters")
     }
 
+    /** Every menu entry keeps the pages opened from it, also below a page of another entry. */
+    @Test
+    fun the_menu_returns_from_a_linked_page_to_the_input_below_it() = runDesktopComposeUiTest(width = 420, height = 800) {
+        start(local)
+        show()
+        open("https://app.test/letters/1")
+        press("no draft")
+
+        for (detour in listOf(false, true)) {
+            open("https://app.test/account")
+            waitForText("Appearance")
+            if (detour) {
+                press("Home")
+                waitForHome()
+            }
+            press("Refresh")
+            waitForText("Letter number 1")
+            onNodeWithText("a draft").assertExists()
+        }
+
+        press("Refresh")
+        waitForText("All letters")
+    }
+
     @Test
     fun a_link_that_the_app_does_not_open_says_so_and_changes_nothing() = runDesktopComposeUiTest(width = 420, height = 800) {
         val log = mutableListOf<String>()

@@ -480,4 +480,22 @@ class FeaturePagesTest {
             waitForText("Appearance")
             menuEntry("Profile").assertIsSelected()
         }
+
+    /** A page without a menu entry of its own can be named too. */
+    @Test
+    fun the_navigator_can_go_to_a_sub_page_like_to_a_menu_entry() = runDesktopComposeUiTest(width = 420, height = 800) {
+        val shortcut = SlotContent(AppSlot.PROFILE) { navigator ->
+            SectionCard { ListRow("Note 5 at once", onClick = { navigator.openTopLevel(NotePage(5)) }) }
+        }
+        start(AppFeatures(baseFeature, listOf(notes.copy(slots = listOf(shortcut)))))
+        show()
+        waitForText("All notes")
+        menuEntry("Profile").performClick()
+        waitForText("Appearance")
+
+        onNodeWithText("Note 5 at once").performScrollTo().performClick()
+
+        waitForText("Text of note 5")
+        menuEntry("Refresh").assertIsSelected()
+    }
 }
