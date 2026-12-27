@@ -17,19 +17,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.PlatformInsets
 import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.platform.PlatformWindowInsetsProviderNode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.AppTheme
@@ -41,6 +47,7 @@ import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.LocalHeaderActions
 import org.structured_barebone.ui.ScreenBody
 import org.structured_barebone.ui.ScreenHeader
+import org.structured_barebone.ui.TypeToConfirmDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -182,6 +189,31 @@ class ScreenLayoutTest {
             width = it
             onNodeWithText("typed").assertIsDisplayed()
         }
+    }
+
+    /** A phone held sideways with the largest font. */
+    @Test
+    fun the_field_of_a_dialog_can_be_reached_when_the_dialog_does_not_fit() = runDesktopComposeUiTest(width = 640, height = 360) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
+                AppTheme {
+                    TypeToConfirmDialog(
+                        title = "Delete the project?",
+                        message = "All of its records are deleted for everybody. This cannot be undone.",
+                        phrase = "project",
+                        fieldLabel = "Name of the project",
+                        confirmLabel = "Delete",
+                        onConfirm = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        onNodeWithText("Delete").assertIsNotEnabled()
+
+        onNode(hasSetTextAction()).performScrollTo().performTextInput("project")
+
+        onNodeWithText("Delete").assertIsEnabled()
     }
 
     private companion object {

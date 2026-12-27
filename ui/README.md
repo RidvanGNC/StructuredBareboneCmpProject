@@ -2,8 +2,8 @@
 
 Reusable Compose components that use the `theme` tokens and contain no business logic.
 
-- Grouped lists: `SectionHeader`, `SectionCard`, `ListRow`, `ChoiceRow` (one option of a single choice),
-  `RowDivider`, `IconTile`, `AvatarCircle`.
+- Grouped lists: `SectionHeader`, `SectionCard`, `ListRow` (a title of up to two lines unless `titleMaxLines` allows more),
+  `ChoiceRow` (one option of a single choice), `RowDivider`, `IconTile`, `AvatarCircle`.
 - Screen parts: `ScreenHeader` (with a labelled back button when `onBack` is given, and the `LocalHeaderActions` of the app), `ScreenBody` (centered,
   width limited), `LoadingIndicator`, `StateMessage`.
 - Wide windows: `ListDetailLayout` shows a list and its detail side by side, or one at a time when narrow.
@@ -25,7 +25,7 @@ Reusable Compose components that use the `theme` tokens and contain no business 
   `org.structured_barebone.ui.resources.Res.drawable.ic_*`. Add icons here, not in a screen module.
 - Input: `AppTextField`, `PasswordTextField`, `NumberTextField`, `MultilineTextField`, `ChoiceField` (menu),
   `CheckboxField`, all with an error line; `Form`, `FormErrorLine` and `SubmitButton` around them (see "Forms"). Dialogs:
-  `ConfirmDialog`, `TypeToConfirmDialog`.
+  `ConfirmDialog`, `TypeToConfirmDialog`; their content scrolls when it does not fit.
 - `hasPermissions("notes.note.delete")` shows or enables a part of a screen for users who hold the permission and follows
   its changes. It reads `UserPermissions` from Koin, the only component here that needs more than its parameters.
 - Messages: `MessageBanner` renders an `AppMessage` (info, success, warning, error) with its localized text.

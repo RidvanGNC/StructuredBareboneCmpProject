@@ -60,12 +60,17 @@ fun RowDivider(modifier: Modifier = Modifier) {
     )
 }
 
-/** A settings-style row: optional leading and trailing content, a title and an optional subtitle. */
+/**
+ * A settings-style row: optional leading and trailing content, a title and an optional subtitle.
+ *
+ * @param titleMaxLines a longer title ends in an ellipsis; raise it where the end of the title must be readable.
+ */
 @Composable
 fun ListRow(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    titleMaxLines: Int = 2,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -82,7 +87,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 Text(
                     subtitle,

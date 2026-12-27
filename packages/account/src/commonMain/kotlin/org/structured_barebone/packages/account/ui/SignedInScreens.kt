@@ -154,6 +154,8 @@ internal fun SessionsScreen(onBack: () -> Unit) {
 @Composable
 private fun SessionRow(session: AccountSession, onEnd: () -> Unit) = ListRow(
     title = stringResource(Res.string.account_session_active, relativeTime(session.lastActiveAt)),
+    // The time tells the sessions apart, so a large font must not cut it off.
+    titleMaxLines = Int.MAX_VALUE,
     subtitle = stringResource(Res.string.account_session_expires, rememberValueFormatter().date(session.expiresAt)),
     trailing = {
         if (session.current) {

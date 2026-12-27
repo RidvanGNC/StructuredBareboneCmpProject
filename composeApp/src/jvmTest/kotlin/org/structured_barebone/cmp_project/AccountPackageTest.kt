@@ -1,8 +1,14 @@
 package org.structured_barebone.cmp_project
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -21,11 +27,16 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.russhwolf.settings.MapSettings
@@ -73,6 +84,7 @@ class AccountPackageTest {
     private val server = FakeIdentityServer()
     private val secureStore = InMemorySecureKeyStore()
     private var cleanUps = 0
+    private var fontScale by mutableFloatStateOf(1f)
 
     /** Another feature that keeps something for the user on the device. */
     private val notes = AppFeature(FeatureModule("notes", "1.0.0", onSessionEnded = { cleanUps++ }))
@@ -110,7 +122,7 @@ class AccountPackageTest {
         setContent {
             phone.Content {
                 besideTheApp()
-                App()
+                CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) { App() }
             }
         }
     }
@@ -487,6 +499,49 @@ class AccountPackageTest {
         assertEquals(1, server.sessions.size)
         assertTrue(tokens() != null)
     }
+
+    /** The time tells the sessions apart. */
+    @Test
+    fun the_last_activity_of_a_session_is_complete_with_the_largest_font() = runDesktopComposeUiTest(width = 360, height = 640) {
+        openSessionsWithLargestFont()
+        listOf(AppLanguage.TURKISH to "Son etkinlik:", AppLanguage.ENGLISH to "Last active:").forEach { (language, title) ->
+            select(language)
+            waitForText(title)
+            val row = onNodeWithText(title, substring = true, useUnmergedTree = true).performScrollTo()
+            shot("account-sessions-large-font-${language.tag}")
+            val layout = mutableListOf<TextLayoutResult>()
+            row.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layout)
+            assertFalse(layout.single().multiParagraph.didExceedMaxLines, "The time is cut off in $language")
+        }
+    }
+
+    /** The end of the warning says that this device may be signed out. */
+    @Test
+    fun the_warning_before_a_session_ends_can_be_read_with_the_largest_font() = runDesktopComposeUiTest(width = 360, height = 640) {
+        openSessionsWithLargestFont()
+        listOf(AppLanguage.TURKISH to "Sonlandır", AppLanguage.ENGLISH to "End").forEach { (language, end) ->
+            select(language)
+            press(end)
+            shot("account-session-end-large-font-${language.tag}")
+            val message = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyAncestor(isDialog()))
+            message.performTouchInput { swipeUp() }
+            shot("account-session-end-large-font-${language.tag}-scrolled")
+            val position = message.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+            assertEquals(position.maxValue(), position.value(), "The message does not scroll to its end in $language")
+            press(if (language == AppLanguage.TURKISH) "Vazgeç" else "Cancel")
+        }
+    }
+
+    private fun DesktopComposeUiTest.openSessionsWithLargestFont() {
+        open()
+        signIn()
+        openFromProfile("Active sessions")
+        waitForText("Last active:")
+        runOnIdle { fontScale = 2f }
+    }
+
+    private fun DesktopComposeUiTest.select(language: AppLanguage) =
+        runOnIdle { KoinPlatform.getKoin().get<LanguageRepository>().select(language) }
 
     @Test
     fun the_session_of_this_device_is_marked_once_the_server_names_it() = runDesktopComposeUiTest(width = 420, height = 800) {
