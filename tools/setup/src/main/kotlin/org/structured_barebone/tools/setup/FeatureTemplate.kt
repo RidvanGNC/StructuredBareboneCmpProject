@@ -229,6 +229,8 @@ class FeatureTemplate(private val name: String, basePackage: String) {
             if (!Regex("""[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*""").matches(name) || name.length > 40) {
                 throw SetupError("'$name' is not a module name: small letters, digits and single '-' between words, 40 characters at most")
             }
+            // `baseFeature` is the shell's own; InstalledFeatures.kt would mean the new module by it without a word.
+            if (name == "base") throw SetupError("'base' cannot be the name of a module: the app has a baseFeature of its own")
             if (name in UNUSABLE || name in Regions.RESERVED) throw SetupError("'$name' cannot be the name of a module")
         }
 

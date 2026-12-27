@@ -92,7 +92,7 @@ scripts/setup.sh feature new field-notes
 ```
 
 Creates `packages/field-notes` with a page and its menu entry, a view model, texts in English and Turkish, a Koin module and tests, and
-installs it. It passes the rule tests as it is. Pages, permissions and guests: `navigation/README.md`.
+installs it. It passes the rule tests as it is. `base` cannot be its name, because the app has a `baseFeature` of its own. Pages, permissions and guests: `navigation/README.md`.
 
 ## Tests
 

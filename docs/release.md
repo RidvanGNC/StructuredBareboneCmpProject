@@ -18,12 +18,16 @@ It can run the workflow directly (tag or manual run) or call it from its own wor
 ```yaml
 jobs:
   release:
+    permissions:
+      contents: write
     uses: ./.github/workflows/release.yml
     with:
       version: "1.4.0"
       brand_file: branding/product.properties
     secrets: inherit
 ```
+
+The call needs `contents: write`: the workflow creates the draft release, and a called workflow never gets more rights than its caller.
 
 | Trigger | Version name |
 | --- | --- |
@@ -73,7 +77,7 @@ Set these in the product repository (never in the template, never in files):
 | `APP_UPDATE_URL` | variable | https page the "update required" screen opens, the same for every file of the run; empty leaves the button out, another scheme fails the build |
 | `APP_ACCOUNT_MODE` | variable | `none`, `optional` or `required`; empty means required with a backend |
 | `APP_OFFLINE_NOTICE` | variable | `true` shows a line while the server cannot be reached; empty means `false` |
-| `APP_LINK_HOST`, `APP_LINK_SCHEME`, `APP_LINK_PATHS` | variable | Links that open the app, see "Links" in `navigation/README.md`; empty means none |
+| `APP_LINK_HOST`, `APP_LINK_SCHEME`, `APP_LINK_PATHS` | variable | Links that open the app, see "Links" in `navigation/README.md`; empty means `linkHost`, `linkScheme` and `linkPaths` in `gradle.properties`, and without a host or scheme the app takes no links |
 | `APP_DEFAULT_LANGUAGE` | variable | language until the user picks one; empty means the value in `gradle.properties`, or the device |
 | `IOS_CI` | variable | `false` switches the macOS job of `ci.yml` off |
 

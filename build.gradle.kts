@@ -33,7 +33,7 @@ extra["offlineNotice"] = providers.environmentVariable("APP_OFFLINE_NOTICE").fil
 fun linkSetting(name: String, environmentVariable: String, form: String): String {
     @Suppress("UNCHECKED_CAST")
     val value = (extra["brandValues"] as Map<String, String>)[name]
-        ?: providers.environmentVariable(environmentVariable).orElse(providers.gradleProperty(name)).getOrElse("")
+        ?: providers.environmentVariable(environmentVariable).filter { it.isNotEmpty() }.orElse(providers.gradleProperty(name)).getOrElse("")
     require(value.isEmpty() || Regex(form).matches(value)) { "$name does not have the form $form: '$value'" }
     return value
 }

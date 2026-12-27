@@ -57,7 +57,7 @@ env:
   APP_ACCOUNT_MODE: ${{ vars.APP_ACCOUNT_MODE }}
   # true or false; empty means false.
   APP_OFFLINE_NOTICE: ${{ vars.APP_OFFLINE_NOTICE }}
-  # Links that open the app; empty means none. See "Links" in navigation/README.md.
+  # Links that open the app; empty means the value in gradle.properties. See "Links" in navigation/README.md.
   APP_LINK_HOST: ${{ vars.APP_LINK_HOST }}
   APP_LINK_SCHEME: ${{ vars.APP_LINK_SCHEME }}
   APP_LINK_PATHS: ${{ vars.APP_LINK_PATHS }}
@@ -154,6 +154,8 @@ jobs:
         env:
           APP_VERSION_NAME: ${{ needs.version.outputs.name }}
           BRAND_FILE: ${{ inputs.brand_file }}
+          # Git Bash turns a value that starts with '/' into a Windows path when it starts Java.
+          MSYS2_ENV_CONV_EXCL: APP_LINK_PATHS
         run: ./gradlew :desktopApp:packageReleaseMsi ${BRAND_FILE:+-PbrandFile="$BRAND_FILE"}
 
       - name: Collect files

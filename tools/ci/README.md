@@ -107,7 +107,8 @@ In `UpdatePolicy.kt`, covered by tests.
 
 Modules that share a catalog version move only to a version all of them have. What a release was built with comes from its
 published POM file: Gradle takes the higher version, so without this rule one update could bring another one along, for
-example Coil a new Compose version. A security fix does not wait for that. Vulnerabilities in transitive build tooling are
+example Coil a new Compose version. Any `org.jetbrains.kotlin` artifact in that file, usually `kotlin-stdlib`, counts as the catalog
+entry `kotlin`; a library whose POM names none, such as `kotlinx-serialization-json`, is not held back. A security fix does not wait for that. Vulnerabilities in transitive build tooling are
 listed in the report but do not make a run red; those in shipped dependencies do when nothing can be sent. Not covered: `compileSdk`/`minSdk`/`targetSdk`, the Java
 version in the workflows, and the runner image in `runner/Dockerfile`.
 

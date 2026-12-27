@@ -27,6 +27,8 @@ dependencies {
 tasks.test {
     inputs.files(
         rootProject.file(".github/workflows/ci.yml"),
+        rootProject.file(".github/workflows/release.yml"),
+        rootProject.file("build.gradle.kts"),
         rootProject.file("settings.gradle.kts"),
         rootProject.subprojects.map { it.file("build.gradle.kts") },
     ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("repositoryBuildFiles")
