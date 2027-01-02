@@ -1,53 +1,129 @@
-# Structured Barebone CMP Project
+<p align="center">
+  <img src="../../docs/images/logo.svg" alt="CMP 标志" width="336">
+</p>
 
-该模板是一个基于 Kotlin Multiplatform 与 Compose 的应用，提供 Android、iOS 与 desktop 入口。
+<h1 align="center">Structured Barebone CMP</h1>
 
-**Web：** 本仓库不包含 Web 客户端。请从独立的 React 基础项目 `BaseReactFrontendProject` 开始；
-两者只共享 API 契约，不共享 UI 或 data 层代码。
+<p align="center">使用 Kotlin Multiplatform 与 Compose 开发 Android、iOS 和 Windows 应用的起点。</p>
 
-> **iOS 仅由 CI 测试。** `.github/workflows/ci.yml` 中的 `ios` 任务会在 Mac 上构建应用，并在模拟器上运行共享测试。
-> 尚未有人在模拟器或设备上手动打开并使用过该应用；发布前请先这样做。
-> 如需关闭该任务（macOS 分钟数费用更高），请将仓库变量 `IOS_CI` 设为 `false`。
+<p align="center"><a href="#快速安装">快速安装</a> · <a href="#运行">运行</a> · <a href="#已经具备的内容">已经具备的内容</a> · <a href="#开发">开发</a> · <a href="#文档">文档</a></p>
 
-## 平台
+<p align="center"><a href="../../README.md">English</a> · <a href="tr.md">Türkçe</a> · <a href="ru.md">Русский</a> · <b>中文</b></p>
 
-| 平台 | 安装包 | 登录令牌的存储位置 |
-| --- | --- | --- |
-| Android | APK 与 AAB | 加密文件，密钥位于 Android Keystore |
-| Windows 桌面 | MSI（唯一的桌面安装包） | 由 Windows 加密的文件（DPAPI） |
-| macOS 与 Linux 桌面 | 无；仅通过 Gradle 运行，用于开发，未经测试 | 仅所有者可读的**未加密**文件 |
-| iOS | 发布流程中没有；应用尚未手动试用 | Keychain |
+一套代码支持三个平台，登录、导航、主题、语言和测试均已就绪。可以保持精简，也可以用模块加入账户、图片或多组织支持。
 
-面向 macOS 或 Linux 用户的产品需要先提供自己的安装包和加密的令牌存储，参见
-[data 指南](../../data/README.md)和[桌面指南](../../desktopApp/README.md)。
+本仓库没有 Web 客户端。独立的 React 基础项目（`BaseReactFrontendProject`）与本模板共享 API 契约，而不共享代码。
 
-## 新建产品
+## 快速安装
+
+需要 [git](https://git-scm.com/downloads) 和 [JDK 17 或更高版本](https://adoptium.net/)；构建应用还需要
+[Android SDK](https://developer.android.com/studio)。
 
 ```bash
-scripts\setup.cmd new          # Windows：逐项提问，写入新文件夹
-scripts/setup.sh new           # Linux、macOS
+git clone https://github.com/RidvanGNC/StructuredBareboneCmpProject.git
+cd StructuredBareboneCmpProject
+```
+
+然后打开菜单。首次启动需要一两分钟。
+
+<table align="center">
+  <tr><th align="left">系统</th><th align="left">如何打开菜单</th></tr>
+  <tr><td>Windows</td><td>双击 <code>scripts\setup.cmd</code>，或在终端中运行： <code>.\scripts\setup.cmd</code></td></tr>
+  <tr><td>macOS, Linux</td><td><code>scripts/setup.sh</code></td></tr>
+</table>
+
+<kbd>↑</kbd> <kbd>↓</kbd> 选择，<kbd>Space</kbd> 勾选，<kbd>Enter</kbd> 继续，<kbd>Esc</kbd> 返回。不确定时按 <kbd>Enter</kbd> 即可：推荐的答案已经选好。菜单为英文。
+
+<p align="center">
+  <img src="../../docs/images/setup-menu.png" alt="终端中的安装菜单：已回答的问题和可选模块的选择" width="720">
+</p>
+
+菜单会把您的应用写入新文件夹，并带有自己的名称、标识和 git 仓库。当前文件夹不会有任何改变，新文件夹中也不会留下模板的名称。
+
+<details>
+<summary>不使用菜单：一条命令</summary>
+
+```bash
 scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
 ```
 
-需要 git 和 JDK 17+。同一工具还可安装、移除和新建模块，参见[指南](../../tools/setup/README.md)。
+`--yes` 不提任何问题；未写的选项使用默认值。在 Windows 上请写 `scripts\setup.cmd`。
 
-## 快速开始
+| 选项 | 含义 |
+| --- | --- |
+| `--platforms android,desktop,ios` | 包含哪些应用；默认全部 |
+| `--backend https://api.example.com` | 后端地址；默认无 |
+| `--accounts auto\|none\|optional\|required` | 登录；默认有后端时必须登录，无后端时关闭 |
+| `--language system\|en\|tr` | 首选语言；默认使用设备语言 |
+| `--packages account,images,tenant` | 可选模块；默认不选 |
+| `--no-sample`, `--no-maintenance`, `--no-git` | 不包含示例页面、每周更新或 git 仓库 |
+| `--dry-run` | 只显示将要做什么，不写入任何内容 |
+| `--plain` | 不使用菜单，逐行提问（也适合屏幕阅读器） |
+
+全部选项：[安装工具](../../tools/setup/README.md)。
+
+</details>
+
+## 运行
+
+这些命令在本文件夹和您创建的应用中都可以使用。在 PowerShell 中请用 `.\gradlew` 代替 `./gradlew`。
 
 ```bash
-gradlew.bat :androidApp:assembleDebug
-gradlew.bat :desktopApp:run
+./gradlew :desktopApp:run              # 桌面窗口
+./gradlew :androidApp:installDebug     # Android 设备或模拟器
+./gradlew generateIosConfig            # iOS，需要 Mac；然后打开 iosApp/iosApp.xcodeproj
 ```
 
-请使用 JDK 17+。
+没有后端地址时，应用显示示例数据。此时它不会让真实用户登录，也不会授予任何权限。
 
-Operations Workspace 演示仅使用本地 fixture 数据。所有示例都在一个模块中：
-[`packages/sample`](../../packages/sample/README.md)，其中说明了如何移除；没有它，应用和测试仍可正常运行。基础项目是 single-tenant；如需
-multi-tenant，显式接入 `:packages:tenant`。请先阅读 [tenant 架构](../tenant-architecture.md)
-和 [API 契约](../../contracts/README.md)。演示界面可在英语和土耳其语之间切换，所选语言保存在设备上
-（见架构决策中的本地化部分）。
-
-| 决策 | 默认 | 更改前请阅读 |
+| Platform | 安装包 | 状态 |
 | --- | --- | --- |
-| 注册、密码和会话 | 可选包 `:packages:account`，默认未安装 | [account 包指南](../../packages/account/README.md) |
-| 用设备密钥代替账户登录 | 可选包 `:packages:device`，默认未安装；不能与 account 包同时使用 | [device 包指南](../../packages/device/README.md) |
-| 服务器图片 | 可选包 `:packages:images`，默认未安装 | [images 包](../../packages/images/README.md) |
+| Android | APK、AAB | 已构建并测试 |
+| Windows | MSI | 已构建并测试；安装包本身尚未试装 |
+| iOS | 暂无 | 由 CI 构建并在模拟器中测试；**尚未有人手动使用过** |
+| macOS、Linux | 无 | 仅用于开发；登录令牌在其上**未加密**存储 |
+
+## 已经具备的内容
+
+- **应用外壳。** 适配手机和宽窗口的导航、浅色与深色主题、英语和土耳其语文本。
+- **登录。** 邮箱和密码、自动续期的会话，以及由 Android、Windows 或 iOS 加密的令牌。
+- **后端。** 按 OpenAPI 契约编写的客户端，支持重试、清晰的错误和过期版本检查。
+- **由测试保证的规则。** 遗漏的注册、写死的颜色和文本由测试发现，而不是靠代码评审。
+- **发布。** 工作流以草稿形式生成已签名的 Android 文件和 Windows 安装包。
+- **更新。** 工具每周准备一个经过测试的提交，包含新的库版本。它不会自行推送。
+
+可选模块，只有选择后才会进入应用：
+
+| 模块 | 增加的内容 |
+| --- | --- |
+| [`account`](../../packages/account/README.md) | 注册、重置和修改密码、会话、删除账户 |
+| [`device`](../../packages/device/README.md) | 使用已配对设备的密钥登录；替代 `account` |
+| [`images`](../../packages/images/README.md) | 来自服务器的图片，带缓存 |
+| [`tenant`](../../packages/tenant/README.md) | 多个组织，各自拥有自己的功能 |
+| [`sample`](../../packages/sample/README.md) | 示例页面；唯一默认安装的模块 |
+
+## 开发
+
+```bash
+./gradlew jvmTest test                                    # 测试
+./gradlew -q :tools:ci:run --args="local"                 # 在本机用 Docker 运行 CI 的 Linux 任务
+```
+
+提交之前，请运行 [ci.yml](../../.github/workflows/ci.yml) 中的任务。新建带文本和测试的页面：
+`scripts/setup.sh feature new <名称>`。
+
+## 文档
+
+| 主题 | 文档 |
+| --- | --- |
+| 决策及其理由 | [docs/architecture-decisions.md](../../docs/architecture-decisions.md) |
+| 页面、菜单、权限、链接 | [navigation/README.md](../../navigation/README.md) |
+| 后端客户端、会话、安全存储 | [data/README.md](../../data/README.md) |
+| 颜色、尺寸、自有品牌 | [theme/README.md](../../theme/README.md) |
+| 多组织 | [docs/tenant-architecture.md](../../docs/tenant-architecture.md) |
+| API 契约 | [contracts/README.md](../../contracts/README.md) |
+| 发布文件与签名 | [docs/release.md](../../docs/release.md) |
+| 版本号 | [VERSIONING.md](../../VERSIONING.md) |
+| 安装工具与模块 | [tools/setup/README.md](../../tools/setup/README.md) |
+| 本地 CI 与每周更新 | [tools/ci/README.md](../../tools/ci/README.md) |
+| AI 贡献者规则 | [AGENTS.md](../../AGENTS.md) |

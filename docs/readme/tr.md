@@ -1,72 +1,132 @@
-# Structured Barebone CMP Project
+<p align="center">
+  <img src="../../docs/images/logo.svg" alt="CMP logosu" width="336">
+</p>
 
-Bu şablon; Android, iOS ve masaüstü giriş noktaları olan tek bir Kotlin Multiplatform ve Compose
-uygulamasıdır.
+<h1 align="center">Structured Barebone CMP</h1>
 
-**Web:** Bu depoda web istemcisi yoktur. Ayrı React base deposundan (`BaseReactFrontendProject`)
-başlayın; bu şablonla UI, navigasyon, DI veya data kodunu değil, yalnızca backend sözleşmelerini paylaşır.
+<p align="center">Kotlin Multiplatform ve Compose ile Android, iOS ve Windows uygulamaları için başlangıç noktası.</p>
 
-> **iOS'u yalnızca CI deniyor.** `.github/workflows/ci.yml` içindeki `ios` işi uygulamayı bir Mac üzerinde derler ve ortak
-> testleri simülatörde çalıştırır. Uygulamayı simülatörde ya da cihazda açıp kullanan henüz olmadı; sürüm çıkarmadan
-> önce bunu yapın. İşi kapatmak için (macOS dakikaları daha pahalıdır) depo değişkeni `IOS_CI` değerini `false` yapın.
+<p align="center"><a href="#kolay-kurulum">Kolay kurulum</a> · <a href="#çalıştırma">Çalıştırma</a> · <a href="#neler-hazır-geliyor">Neler hazır geliyor</a> · <a href="#geliştirme">Geliştirme</a> · <a href="#belgeler">Belgeler</a></p>
 
-## Platformlar
+<p align="center"><a href="../../README.md">English</a> · <b>Türkçe</b> · <a href="ru.md">Русский</a> · <a href="zh.md">中文</a></p>
 
-| Platform | Paket | Oturum token'ları nerede durur |
-| --- | --- | --- |
-| Android | APK ve AAB | Şifreli dosya, anahtarı Android Keystore'da |
-| Windows masaüstü | MSI (tek masaüstü paketi) | Windows'un şifrelediği dosya (DPAPI) |
-| macOS ve Linux masaüstü | Yok; geliştirme için Gradle ile, denenmedi | Yalnız sahibinin okuyabildiği **şifresiz** dosya |
-| iOS | Yayın iş akışında yok; uygulama elle denenmedi | Keychain |
+Üç platform için tek kod; giriş, gezinme, temalar, diller ve testler hazır gelir. Küçük tutabilir ya da hesap işlemleri, resimler ve
+birden çok kurum desteğini modül olarak ekleyebilirsiniz.
 
-macOS ya da Linux kullanıcılarına çıkacak bir ürün önce kendi kurulum paketini ve şifreli token saklamasını
-eklemelidir; [data rehberi](../../data/README.md) ve [masaüstü rehberi](../../desktopApp/README.md).
+Burada web istemcisi yoktur. Ayrı React tabanı (`BaseReactFrontendProject`) bu şablonla kodu değil, API sözleşmesini paylaşır.
 
-## Yeni ürün
+## Kolay kurulum
+
+[git](https://git-scm.com/downloads) ve [JDK 17 ya da yenisi](https://adoptium.net/) gerekir; uygulamayı derlemek için ayrıca
+[Android SDK](https://developer.android.com/studio).
 
 ```bash
-scripts\setup.cmd new          # Windows: soruları sorar, yeni bir klasöre yazar
-scripts/setup.sh new           # Linux, macOS
+git clone https://github.com/RidvanGNC/StructuredBareboneCmpProject.git
+cd StructuredBareboneCmpProject
+```
+
+Sonra menüyü açın. İlk açılış bir iki dakika sürer.
+
+<table align="center">
+  <tr><th align="left">Sistem</th><th align="left">Menü nasıl açılır</th></tr>
+  <tr><td>Windows</td><td><code>scripts\setup.cmd</code> dosyasına çift tıklayın ya da terminalde: <code>.\scripts\setup.cmd</code></td></tr>
+  <tr><td>macOS, Linux</td><td><code>scripts/setup.sh</code></td></tr>
+</table>
+
+<kbd>↑</kbd> <kbd>↓</kbd> ile seçilir, <kbd>Space</kbd> işaretler, <kbd>Enter</kbd> ilerletir, <kbd>Esc</kbd> geri döner. Emin değilseniz <kbd>Enter</kbd>'a basın: önerilen
+yanıt zaten seçilidir. Menü İngilizcedir.
+
+<p align="center">
+  <img src="../../docs/images/setup-menu.png" alt="Terminaldeki kurulum menüsü: yanıtlanan sorular ve isteğe bağlı modüllerin seçimi" width="720">
+</p>
+
+Menü, uygulamanızı kendi adı, kimliği ve git deposuyla yeni bir klasöre yazar. Bu klasörde hiçbir şey değişmez; yeni klasörde de
+şablonun adı kalmaz.
+
+<details>
+<summary>Menüsüz kurulum: tek komut</summary>
+
+```bash
 scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
 ```
 
-git ve JDK 17+ gerekir. Aynı araç modül kurar, kaldırır ve yeni modül oluşturur; [rehberi](../../tools/setup/README.md).
+`--yes` hiçbir şey sormaz; yazmadığınız seçenek varsayılan değerini alır. Windows'ta `scripts\setup.cmd` yazın.
 
-## Hızlı başlangıç
+| Seçenek | Anlamı |
+| --- | --- |
+| `--platforms android,desktop,ios` | hangi uygulamalar; varsayılan hepsi |
+| `--backend https://api.example.com` | backend adresi; varsayılan yok |
+| `--accounts auto\|none\|optional\|required` | giriş; varsayılan olarak backend varsa zorunlu, yoksa kapalı |
+| `--language system\|en\|tr` | ilk dil; varsayılan cihazın dili |
+| `--packages account,images,tenant` | isteğe bağlı modüller; varsayılan hiçbiri |
+| `--no-sample`, `--no-maintenance`, `--no-git` | örnek sayfaları, haftalık güncellemeyi ya da git deposunu dışarıda bırakır |
+| `--dry-run` | ne olacağını gösterir, hiçbir şey yazmaz |
+| `--plain` | menü yerine satır satır sorar (ekran okuyucu için de uygundur) |
+
+Bütün seçenekler: [kurulum aracı](../../tools/setup/README.md).
+
+</details>
+
+## Çalıştırma
+
+Komutlar hem bu klasörde hem oluşturduğunuz uygulamada çalışır. PowerShell'de `./gradlew` yerine `.\gradlew` yazın.
 
 ```bash
-# Android
-gradlew.bat :androidApp:assembleDebug
-
-# Desktop / Windows
-gradlew.bat :desktopApp:run
+./gradlew :desktopApp:run              # masaüstü penceresi
+./gradlew :androidApp:installDebug     # Android cihazı ya da emülatörü
+./gradlew generateIosConfig            # iOS, Mac üzerinde; sonra iosApp/iosApp.xcodeproj açılır
 ```
 
-Gradle için JDK 17+ gerekir.
+Backend adresi verilmezse uygulama örnek veri gösterir. Bu hâliyle gerçek bir kullanıcıya giriş yaptırmaz ve yetki vermez.
 
-## Demo
-
-Uygulama; paketler, çalışma alanı metrikleri ve aktivite içeren bir **Operations Workspace**
-fixture’ı gösterir. Bu içerik canlı tenant entegrasyonu değildir. Bütün örnekler tek modüldedir:
-[`packages/sample`](../../packages/sample/README.md). Nasıl çıkarılacağı o rehberdedir;
-uygulama ve testler onsuz da çalışır. Backend bağlanmadan önce aşağıdaki
-karar rehberleri okunmalıdır. Demo ekranlarında İngilizce ve Türkçe arasında geçiş yapılabilir;
-seçim cihazda saklanır (mimari kararlardaki yerelleştirme bölümüne bakın).
-
-## Kritik kararlar
-
-| Karar | Varsayılan | Değiştirmeden önce |
+| Platform | Paket | Durum |
 | --- | --- | --- |
-| Tenant modu | Single-tenant temel; multi-tenant opt-in | [tenant mimarisi](../tenant-architecture.md) |
-| Web istemcisi | Ayrı React base (`BaseReactFrontendProject`) | [contracts rehberi](../../contracts/README.md) |
-| Özellik dağıtımı | Sunucu entitlement’ının açtığı, yerelde derlenmiş paketler | [tenant paket rehberi](../../packages/tenant/README.md) |
-| Kayıt, parola ve oturumlar | İsteğe bağlı paket, kurulu değil | [account paket rehberi](../../packages/account/README.md) |
-| Hesap yerine cihaz anahtarıyla giriş | İsteğe bağlı paket, kurulu değil; account paketiyle birlikte kullanılmaz | [device paket rehberi](../../packages/device/README.md) |
-| Uygulamayı açan bağlantılar | Derlemede host ya da şema verilene kadar kapalı | [gezinme rehberi](../../navigation/README.md) |
-| Sunucudan resim | İsteğe bağlı `:packages:images`, kurulu gelmez | [resim paketi](../../packages/images/README.md) |
-| Ortak sınır | Ortak istemci kodu değil, OpenAPI sözleşmesi | [contracts rehberi](../../contracts/README.md) |
+| Android | APK, AAB | derlendi ve test edildi |
+| Windows | MSI | derlendi ve test edildi; kurulum paketinin kendisi henüz denenmedi |
+| iOS | henüz yok | CI derliyor ve simülatörde test ediyor; **henüz kimse elle kullanmadı** |
+| macOS, Linux | yok | yalnız geliştirme için; oturum token'ları orada **şifresiz** saklanır |
 
-## Sürümleme ve doğrulama
+## Neler hazır geliyor
 
-[VERSIONING.md](../../VERSIONING.md) dosyasına bakın. Commit öncesinde `.github/workflows/ci.yml` içindeki
-görevleri çalıştırın.
+- **Uygulama iskeleti.** Telefona ve geniş pencereye uyan gezinme, açık ve koyu tema, İngilizce ve Türkçe metinler.
+- **Giriş.** E-posta ve parola, yenilenen oturum, Android, Windows ya da iOS'un şifrelediği token'lar.
+- **Backend.** OpenAPI sözleşmesine göre yazılmış istemci; yeniden deneme, anlaşılır hatalar ve eski sürüm denetimi.
+- **Test edilen kurallar.** Unutulan kayıtları, elle yazılmış renkleri ve metinleri inceleme değil test yakalar.
+- **Sürüm çıkarma.** Bir iş akışı imzalı Android dosyalarını ve Windows kurulum paketini taslak olarak üretir.
+- **Güncelleme.** Bir araç haftada bir, yeni kütüphane sürümleriyle test edilmiş tek bir commit hazırlar. Kendisi push etmez.
+
+İsteğe bağlı modüller, yalnız seçerseniz uygulamaya girer:
+
+| Modül | Ne ekler |
+| --- | --- |
+| [`account`](../../packages/account/README.md) | kayıt, parola sıfırlama ve değiştirme, oturumlar, hesap silme |
+| [`device`](../../packages/device/README.md) | eşlenen cihazın anahtarıyla giriş; `account` yerine geçer |
+| [`images`](../../packages/images/README.md) | sunucudan resimler, önbellekle |
+| [`tenant`](../../packages/tenant/README.md) | birden çok kurum, her birinin kendi özellikleri |
+| [`sample`](../../packages/sample/README.md) | örnek sayfalar; baştan kurulu gelen tek modül |
+
+## Geliştirme
+
+```bash
+./gradlew jvmTest test                                    # testler
+./gradlew -q :tools:ci:run --args="local"                 # CI'ın Linux işleri bu bilgisayarda, Docker ile
+```
+
+Commit'ten önce [ci.yml](../../.github/workflows/ci.yml) içindeki görevleri çalıştırın. Metinleri ve testleriyle yeni bir sayfa:
+`scripts/setup.sh feature new <ad>`.
+
+## Belgeler
+
+| Konu | Belge |
+| --- | --- |
+| Kararlar ve gerekçeleri | [docs/architecture-decisions.md](../../docs/architecture-decisions.md) |
+| Sayfalar, menü, yetkiler, bağlantılar | [navigation/README.md](../../navigation/README.md) |
+| Backend istemcisi, oturumlar, güvenli saklama | [data/README.md](../../data/README.md) |
+| Renkler, ölçüler, kendi markanız | [theme/README.md](../../theme/README.md) |
+| Birden çok kurum | [docs/tenant-architecture.md](../../docs/tenant-architecture.md) |
+| API sözleşmeleri | [contracts/README.md](../../contracts/README.md) |
+| Sürüm dosyaları ve imzalama | [docs/release.md](../../docs/release.md) |
+| Sürüm numaraları | [VERSIONING.md](../../VERSIONING.md) |
+| Kurulum aracı ve modüller | [tools/setup/README.md](../../tools/setup/README.md) |
+| Yerel CI ve haftalık güncelleme | [tools/ci/README.md](../../tools/ci/README.md) |
+| Yapay zekâ için kurallar | [AGENTS.md](../../AGENTS.md) |

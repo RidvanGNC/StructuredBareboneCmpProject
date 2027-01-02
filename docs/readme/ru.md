@@ -1,55 +1,132 @@
-# Structured Barebone CMP Project
+<p align="center">
+  <img src="../../docs/images/logo.svg" alt="Логотип CMP" width="336">
+</p>
 
-Шаблон — это одно приложение на Kotlin Multiplatform и Compose с точками входа для Android, iOS и
-desktop.
+<h1 align="center">Structured Barebone CMP</h1>
 
-**Web:** в этом репозитории нет веб-клиента. Начните с отдельной базы React
-(`BaseReactFrontendProject`): общим является только API-контракт, а не UI или data-слой.
+<p align="center">Отправная точка для приложений под Android, iOS и Windows на Kotlin Multiplatform и Compose.</p>
 
-> **iOS проверяется только в CI.** Задание `ios` в `.github/workflows/ci.yml` собирает приложение на Mac и запускает общие
-> тесты в симуляторе. Вручную приложение ещё никто не открывал ни в симуляторе, ни на устройстве: сделайте это перед
-> релизом. Чтобы отключить задание (минуты macOS дороже), задайте переменную репозитория `IOS_CI` со значением `false`.
+<p align="center"><a href="#быстрая-установка">Быстрая установка</a> · <a href="#запуск">Запуск</a> · <a href="#что-уже-готово">Что уже готово</a> · <a href="#разработка">Разработка</a> · <a href="#документы">Документы</a></p>
 
-## Платформы
+<p align="center"><a href="../../README.md">English</a> · <a href="tr.md">Türkçe</a> · <b>Русский</b> · <a href="zh.md">中文</a></p>
 
-| Платформа | Пакет | Где хранятся токены входа |
-| --- | --- | --- |
-| Android | APK и AAB | Зашифрованный файл, ключ в Android Keystore |
-| Windows desktop | MSI (единственный пакет для desktop) | Файл, зашифрованный Windows (DPAPI) |
-| macOS и Linux desktop | Нет; запуск через Gradle для разработки, не проверялся | **Незашифрованный** файл, доступный только владельцу |
-| iOS | Нет в процессе релиза; вручную не проверялось | Keychain |
+Один код для трёх платформ: вход, навигация, темы, языки и тесты уже готовы. Оставьте проект небольшим или добавьте модулями
+учётные записи, изображения и работу с несколькими организациями.
 
-Продукту для пользователей macOS или Linux сначала нужны свой установщик и шифрованное хранилище токенов: см.
-[руководство data](../../data/README.md) и [руководство desktop](../../desktopApp/README.md).
+Веб-клиента здесь нет. Отдельная база React (`BaseReactFrontendProject`) использует тот же API-контракт, но не общий код.
 
-## Новый продукт
+## Быстрая установка
+
+Нужны [git](https://git-scm.com/downloads) и [JDK 17 или новее](https://adoptium.net/), а для сборки приложения ещё и
+[Android SDK](https://developer.android.com/studio).
 
 ```bash
-scripts\setup.cmd new          # Windows: задаёт вопросы и пишет в новую папку
-scripts/setup.sh new           # Linux, macOS
+git clone https://github.com/RidvanGNC/StructuredBareboneCmpProject.git
+cd StructuredBareboneCmpProject
+```
+
+Затем откройте меню. Первый запуск занимает одну-две минуты.
+
+<table align="center">
+  <tr><th align="left">Система</th><th align="left">Как открыть меню</th></tr>
+  <tr><td>Windows</td><td>Дважды щёлкните <code>scripts\setup.cmd</code> или в терминале: <code>.\scripts\setup.cmd</code></td></tr>
+  <tr><td>macOS, Linux</td><td><code>scripts/setup.sh</code></td></tr>
+</table>
+
+<kbd>↑</kbd> <kbd>↓</kbd> выбирают, <kbd>Space</kbd> отмечает, <kbd>Enter</kbd> ведёт дальше, <kbd>Esc</kbd> возвращает назад. Не уверены? Нажмите <kbd>Enter</kbd>:
+рекомендуемый ответ уже выбран. Меню на английском языке.
+
+<p align="center">
+  <img src="../../docs/images/setup-menu.png" alt="Меню установки в терминале: отвеченные вопросы и выбор необязательных модулей" width="720">
+</p>
+
+Меню записывает ваше приложение в новую папку с собственным именем, идентификатором и репозиторием git. В этой папке ничего не
+меняется, а в новой не остаётся имени шаблона.
+
+<details>
+<summary>Без меню: одна команда</summary>
+
+```bash
 scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
 ```
 
-Нужны git и JDK 17+. Тот же инструмент устанавливает, убирает и создаёт модули: [руководство](../../tools/setup/README.md).
+`--yes` ничего не спрашивает; пропущенный параметр получает значение по умолчанию. В Windows пишите `scripts\setup.cmd`.
 
-## Быстрый старт
+| Параметр | Значение |
+| --- | --- |
+| `--platforms android,desktop,ios` | какие приложения; по умолчанию все |
+| `--backend https://api.example.com` | адрес бэкенда; по умолчанию нет |
+| `--accounts auto\|none\|optional\|required` | вход; по умолчанию обязателен с бэкендом и выключен без него |
+| `--language system\|en\|tr` | первый язык; по умолчанию язык устройства |
+| `--packages account,images,tenant` | необязательные модули; по умолчанию ни одного |
+| `--no-sample`, `--no-maintenance`, `--no-git` | без примеров страниц, еженедельных обновлений или репозитория git |
+| `--dry-run` | показать, что произойдёт, и ничего не записывать |
+| `--plain` | вопросы построчно, без меню (удобно и для программы чтения с экрана) |
+
+Все параметры: [инструмент установки](../../tools/setup/README.md).
+
+</details>
+
+## Запуск
+
+Команды работают и в этой папке, и в созданном приложении. В PowerShell пишите `.\gradlew` вместо `./gradlew`.
 
 ```bash
-gradlew.bat :androidApp:assembleDebug
-gradlew.bat :desktopApp:run
+./gradlew :desktopApp:run              # окно на компьютере
+./gradlew :androidApp:installDebug     # устройство или эмулятор Android
+./gradlew generateIosConfig            # iOS, на Mac; затем откройте iosApp/iosApp.xcodeproj
 ```
 
-Используйте JDK 17+.
+Без адреса бэкенда приложение показывает демонстрационные данные. Реальных пользователей оно не впускает и прав не выдаёт.
 
-Demo Operations Workspace использует только локальные fixture-данные. Все примеры находятся в одном модуле,
-[`packages/sample`](../../packages/sample/README.md); там же описано, как его удалить;
-приложение и тесты работают и без него. Базовый проект
-single-tenant; multi-tenant подключается явно через `:packages:tenant`. Начните с
-[документации tenant](../tenant-architecture.md) и [API-контракта](../../contracts/README.md). Демо-экраны переключаются между английским и
-турецким; выбор сохраняется на устройстве (см. раздел о локализации в архитектурных решениях).
-
-| Решение | По умолчанию | Прочитать перед изменением |
+| Platform | Пакет | Состояние |
 | --- | --- | --- |
-| Регистрация, пароль и сессии | Необязательный пакет `:packages:account`, не установлен | [руководство пакета account](../../packages/account/README.md) |
-| Вход по ключу устройства вместо учётной записи | Необязательный пакет `:packages:device`, не установлен; несовместим с пакетом account | [руководство пакета device](../../packages/device/README.md) |
-| Изображения с сервера | Необязательный пакет `:packages:images`, не установлен | [пакет images](../../packages/images/README.md) |
+| Android | APK, AAB | собрано и проверено тестами |
+| Windows | MSI | собрано и проверено тестами; сам установщик ещё не запускали |
+| iOS | пока нет | CI собирает и тестирует в симуляторе; **вручную приложением ещё никто не пользовался** |
+| macOS, Linux | нет | только для разработки; токены входа хранятся там **без шифрования** |
+
+## Что уже готово
+
+- **Каркас приложения.** Навигация для телефонов и широких окон, светлая и тёмная темы, английские и турецкие тексты.
+- **Вход.** Почта и пароль, обновляемые сессии, токены, зашифрованные средствами Android, Windows или iOS.
+- **Бэкенд.** Клиент для контракта OpenAPI: повторы, понятные ошибки и проверка устаревших версий.
+- **Правила под тестами.** Забытую регистрацию, цвета и тексты прямо в коде находит тест, а не ревью.
+- **Релизы.** Рабочий процесс собирает подписанные файлы Android и установщик Windows как черновик.
+- **Обновления.** Раз в неделю инструмент готовит один проверенный коммит с новыми версиями библиотек. Сам он ничего не отправляет.
+
+Необязательные модули попадают в приложение, только если их выбрать:
+
+| Модуль | Что добавляет |
+| --- | --- |
+| [`account`](../../packages/account/README.md) | регистрация, сброс и смена пароля, сессии, удаление учётной записи |
+| [`device`](../../packages/device/README.md) | вход по ключу сопряжённого устройства; заменяет `account` |
+| [`images`](../../packages/images/README.md) | изображения с сервера, с кэшем |
+| [`tenant`](../../packages/tenant/README.md) | несколько организаций, у каждой свои функции |
+| [`sample`](../../packages/sample/README.md) | примеры страниц; единственный модуль, установленный сразу |
+
+## Разработка
+
+```bash
+./gradlew jvmTest test                                    # тесты
+./gradlew -q :tools:ci:run --args="local"                 # задания CI для Linux на этом компьютере, в Docker
+```
+
+Перед коммитом выполните задачи из [ci.yml](../../.github/workflows/ci.yml). Новая страница с текстами и тестами:
+`scripts/setup.sh feature new <имя>`.
+
+## Документы
+
+| Тема | Документ |
+| --- | --- |
+| Решения и их причины | [docs/architecture-decisions.md](../../docs/architecture-decisions.md) |
+| Страницы, меню, права, ссылки | [navigation/README.md](../../navigation/README.md) |
+| Клиент бэкенда, сессии, защищённое хранилище | [data/README.md](../../data/README.md) |
+| Цвета, размеры, собственный бренд | [theme/README.md](../../theme/README.md) |
+| Несколько организаций | [docs/tenant-architecture.md](../../docs/tenant-architecture.md) |
+| API-контракты | [contracts/README.md](../../contracts/README.md) |
+| Файлы релиза и подпись | [docs/release.md](../../docs/release.md) |
+| Номера версий | [VERSIONING.md](../../VERSIONING.md) |
+| Инструмент установки и модули | [tools/setup/README.md](../../tools/setup/README.md) |
+| Локальный CI и еженедельные обновления | [tools/ci/README.md](../../tools/ci/README.md) |
+| Правила для ИИ | [AGENTS.md](../../AGENTS.md) |
