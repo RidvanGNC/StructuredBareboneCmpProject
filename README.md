@@ -136,3 +136,8 @@ Before a commit, run the tasks in [ci.yml](.github/workflows/ci.yml). A new page
 | Setup tool and modules | [tools/setup/README.md](tools/setup/README.md) |
 | Local CI and weekly updates | [tools/ci/README.md](tools/ci/README.md) |
 | Rules for AI contributors | [AGENTS.md](AGENTS.md) |
+
+## License
+
+[MIT](LICENSE): free for personal and commercial use; you may change and sell what you make. A copy of this repository keeps the
+copyright line. A product made with the setup tool does not have to carry it, and you choose its license.

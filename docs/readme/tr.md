@@ -136,3 +136,7 @@ Commit'ten önce [ci.yml](../../.github/workflows/ci.yml) içindeki görevleri �
 | Kurulum aracı ve modüller | [tools/setup/README.md](../../tools/setup/README.md) |
 | Yerel CI ve haftalık güncelleme | [tools/ci/README.md](../../tools/ci/README.md) |
 | Yapay zekâ için kurallar | [AGENTS.md](../../AGENTS.md) |
+
+## Lisans
+
+[MIT](../../LICENSE): kişisel ve ticari kullanım ücretsizdir; değiştirebilir ve yaptığınızı satabilirsiniz. Bu deponun kopyasında telif satırı kalır. Kurulum aracıyla yaptığınız ürüne eklemeniz gerekmez; onun lisansını siz seçersiniz.

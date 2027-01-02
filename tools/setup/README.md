@@ -52,7 +52,7 @@ build of a product without Android therefore still needs the Android SDK.
 - The name of this template, in any spelling, in file contents, paths, Gradle, Xcode, resources and tools. `TemplateNames.kt` has the
   spellings; when one is left, the tool stops and names the place.
 - The code that takes over data of old desktop installations. A product has none, and must not touch what another app left.
-- `docs/readme`, `docs/images`, `README.md` (it gets one of its own) and the `new` command with its menu and its library.
+- `LICENSE` (a product chooses its own), `docs/readme`, `docs/images`, `README.md` (it gets one of its own) and the `new` command with its menu and its library.
 
 Lines that only some products get stand between two comment lines of their own, in Kotlin, YAML, TOML, properties and Markdown:
 

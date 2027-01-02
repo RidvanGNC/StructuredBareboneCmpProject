@@ -131,3 +131,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 | 安装工具与模块 | [tools/setup/README.md](../../tools/setup/README.md) |
 | 本地 CI 与每周更新 | [tools/ci/README.md](../../tools/ci/README.md) |
 | AI 贡献者规则 | [AGENTS.md](../../AGENTS.md) |
+
+## 许可证
+
+[MIT](../../LICENSE)：个人和商业用途均免费；您可以修改代码，也可以出售您的成果。本仓库的副本须保留版权声明。使用安装工具创建的产品无需附带该声明，其许可证由您自行选择。
