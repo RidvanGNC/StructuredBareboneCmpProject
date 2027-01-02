@@ -3,7 +3,15 @@ rem Creates products and adds or removes modules (tools/setup/README.md): script
 rem The tool is a small Gradle build of its own, so it starts without the Android SDK and works from any folder.
 setlocal
 for %%I in ("%~dp0..") do set "SETUP_ROOT=%%~fI"
+if not exist "%SETUP_ROOT%\tools\setup\build\install" echo The first start builds the tool and takes a minute or two... 1>&2
 call "%SETUP_ROOT%\gradlew.bat" -q --console=plain -p "%SETUP_ROOT%\tools\setup" installDist
-if errorlevel 1 exit /b 2
+if errorlevel 1 (
+  set SETUP_RESULT=2
+  goto end
+)
 call "%SETUP_ROOT%\tools\setup\build\install\setup\bin\setup.bat" %*
-exit /b %ERRORLEVEL%
+set SETUP_RESULT=%ERRORLEVEL%
+:end
+rem A window opened with a double click would close before anyone can read it.
+echo %CMDCMDLINE%| findstr /c:"\" \"" >nul && pause
+exit /b %SETUP_RESULT%

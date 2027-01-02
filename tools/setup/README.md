@@ -11,9 +11,15 @@ Every command checks everything first and writes afterwards. `--dry-run` prints 
 ## A new product
 
 ```bash
-scripts/setup.sh new                       # asks; Enter takes the value in brackets
+scripts/setup.sh                           # the menu; `new` is the same
 scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.field_notes --packages account
 ```
+
+In a terminal a menu asks what the options do not say: ↑ ↓ choose, Space selects one of several, Enter goes on, Esc goes back and
+Ctrl+C leaves without writing. The suggestions follow the answers before them, and the last page shows everything before it is written.
+Where there is no terminal (a script, the CI), or with `--plain` or `TERM=dumb`, the same questions come line by line and Enter takes
+the value in brackets. `NO_COLOR` switches colors and the logo off. The questions are in `ProductQuestions.kt`, the menu in `Menu.kt` and the
+terminal in `Screen.kt`; it reads single keys with [JLine](https://github.com/jline/jline3), the only library of the tool.
 
 | Option | Default | |
 | --- | --- | --- |
@@ -28,6 +34,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 | `--sample`, `--no-sample` | with it, when there is a `packages/sample` | the sample pages |
 | `--maintenance`, `--no-maintenance` | with it | the weekly maintenance of `tools/ci` |
 | `--no-git` | | no git repository in the new folder |
+| `--plain` | | line by line instead of the menu |
 | `--yes` | | asks nothing |
 
 The product is made from the files git tracks here, as they are in your folder now: no build output, no local files, no history.
@@ -45,7 +52,7 @@ build of a product without Android therefore still needs the Android SDK.
 - The name of this template, in any spelling, in file contents, paths, Gradle, Xcode, resources and tools. `TemplateNames.kt` has the
   spellings; when one is left, the tool stops and names the place.
 - The code that takes over data of old desktop installations. A product has none, and must not touch what another app left.
-- `docs/readme`, `README.md` (it gets one of its own) and the `new` command.
+- `docs/readme`, `docs/images`, `README.md` (it gets one of its own) and the `new` command with its menu and its library.
 
 Lines that only some products get stand between two comment lines of their own, in Kotlin, YAML, TOML, properties and Markdown:
 

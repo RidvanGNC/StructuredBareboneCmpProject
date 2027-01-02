@@ -56,17 +56,11 @@ class QuestionsTest {
     fun aWrongAnswerIsAskedAgainAndAnEmptyOneIsTheDefault() {
         val output = mutableListOf<String>()
         val lines = ArrayDeque(listOf("maybe", ""))
-        val questions = Questions(emptyMap(), lines::removeFirstOrNull, output::add)
+        val questions = Questions(lines::removeFirstOrNull, output::add)
         val question = Question("sample", "Keep it?", "yes", Questions::readYesNo)
 
         assertEquals("yes", questions.answer(question))
         assertEquals(listOf("Keep it? [yes]: ", "  yes or no", "Keep it? [yes]: "), output)
         assertContains(assertFailsWith<SetupError> { questions.answer(question) }.message!!, "--yes")
-    }
-
-    @Test
-    fun anOptionIsNotAskedAndNamedWhenItIsWrong() {
-        val questions = Questions(mapOf("id" to "notes"), { error("nothing to ask") }) {}
-        assertContains(assertFailsWith<SetupError> { questions.answer(Question("id", "", "", Questions::readId)) }.message!!, "--id: ")
     }
 }

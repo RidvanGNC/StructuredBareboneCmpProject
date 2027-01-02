@@ -32,7 +32,7 @@ data class Product(
     val codeName: String = codeName(name).ifEmpty { codeName(id.substringAfterLast('.').replace('_', ' ')) }
 
     /** `field-notes`, for files and records. */
-    val slug: String = slug(name).ifEmpty { id.substringAfterLast('.').replace('_', '-') }
+    val slug: String = slug(name, id)
 
     companion object {
         private fun words(text: String): List<String> {
@@ -46,5 +46,8 @@ data class Product(
         private fun codeName(text: String) = words(text).joinToString("") { word -> word.replaceFirstChar { it.uppercaseChar() } }
 
         fun slug(text: String) = words(text).joinToString("-") { it.lowercase() }
+
+        /** The id decides for a name without Latin letters. */
+        fun slug(name: String, id: String) = slug(name).ifEmpty { id.substringAfterLast('.').replace('_', '-') }
     }
 }

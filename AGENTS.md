@@ -75,7 +75,7 @@ target. iOS sources can be type-checked without a Mac:
 
 <!-- setup:if template -->
 - `new` makes a product in a new folder. Never rename this repository in place, and ask the user the questions of the tool
-  instead of choosing the name, id or modules yourself.
+  instead of choosing the name, id or modules yourself. Then pass the answers as options with `--yes`; the menu is for people.
 - Whatever a product may not have is marked with `setup:if <condition>` … `setup:end` or listed in `ProductFiles.kt`. A change that
   adds a platform host, a test about one, or a link to an optional module needs such a mark; `NewProductTest` shows where.
 <!-- setup:end -->

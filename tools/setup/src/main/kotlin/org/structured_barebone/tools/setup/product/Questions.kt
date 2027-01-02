@@ -6,24 +6,25 @@ import org.structured_barebone.tools.setup.SetupError
 /**
  * One thing a product needs to know. The answer comes from the option [key], from the user, or is the [default].
  *
- * @property read turns text into the value to keep, or throws a [SetupError] that says what is wrong with it.
+ * @property read turns text into the value to keep, or throws a [SetupError] that says what is wrong with it. It takes its own
+ * result as well.
+ * @property page how the [Menu] shows it.
  */
-class Question(val key: String, val text: String, val default: String, val read: (String) -> String)
+class Question(
+    val key: String,
+    val text: String,
+    val default: String,
+    val read: (String) -> String,
+    val page: MenuPage = MenuPage(text, key, ""),
+)
 
 /**
- * Asks for whatever [options] do not say.
+ * Asks line by line.
  *
- * @param readLine the next line the user types, null at the end of the input; pass null to ask nothing.
+ * @param readLine the next line the user types, null at the end of the input; pass null to ask nothing and take the defaults.
  */
-class Questions(private val options: Map<String, String>, private val readLine: (() -> String?)?, private val out: (String) -> Unit) {
+class Questions(private val readLine: (() -> String?)?, private val out: (String) -> Unit) {
     fun answer(question: Question): String {
-        options[question.key]?.let { value ->
-            return try {
-                question.read(value.trim())
-            } catch (e: SetupError) {
-                throw SetupError("--${question.key}: ${e.message}")
-            }
-        }
         if (readLine == null) return question.read(question.default)
         while (true) {
             out("${question.text}${question.default.ifEmpty { null }?.let { " [$it]" }.orEmpty()}: ")

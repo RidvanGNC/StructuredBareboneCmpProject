@@ -4,5 +4,6 @@
 set -e
 SETUP_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 export SETUP_ROOT
+[ -d "$SETUP_ROOT/tools/setup/build/install" ] || echo "The first start builds the tool and takes a minute or two..." >&2
 "$SETUP_ROOT/gradlew" -q --console=plain -p "$SETUP_ROOT/tools/setup" installDist
 exec "$SETUP_ROOT/tools/setup/build/install/setup/bin/setup" "$@"

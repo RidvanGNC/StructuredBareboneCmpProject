@@ -99,6 +99,7 @@ class ProductFiles(private val product: Product) {
         /** What a condition of [Regions] stands for besides the marked lines. */
         private val PATHS = mapOf(
             "template" to listOf(
+                "docs/images",
                 "docs/readme",
                 "tools/setup/src/main/kotlin/$CODE/tools/setup/product",
                 "tools/setup/src/test/kotlin/$CODE/tools/setup/product",

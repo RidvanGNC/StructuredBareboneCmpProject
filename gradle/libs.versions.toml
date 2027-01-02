@@ -20,6 +20,9 @@ ktor = "3.6.3" #Ktor
 coil = "3.6.3" #Images (packages/images). Brings its own Compose version: 3.6 is built with 1.12, 3.7 with 1.13
 # setup:end
 jna = "5.19.1" #Windows DPAPI access for the desktop secure store
+# setup:if template
+jline = "4.7.1" #Arrow keys in the menu of tools/setup; never in the app
+# setup:end
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -75,6 +78,11 @@ coil-network-core = { module = "io.coil-kt.coil3:coil-network-core", version.ref
 #Desktop secure store
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 
+# setup:if template
+#Menu of the setup tool
+jline-terminalJni = { module = "org.jline:jline-terminal-jni", version.ref = "jline" }
+
+# setup:end
 #Serialization
 kotlinx-serialization-json ={ module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 

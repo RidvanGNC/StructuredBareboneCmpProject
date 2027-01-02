@@ -7,11 +7,16 @@ import org.structured_barebone.tools.setup.git
 import java.io.File
 import java.nio.file.Files
 
-/** `new`: asks what a product needs and writes it into a new folder. This repository is only read. */
+/**
+ * `new`: asks what a product needs and writes it into a new folder. This repository is only read.
+ *
+ * @param openScreen the terminal for the [Menu], or null where there is none; the questions then come line by line.
+ */
 class NewCommand(
     private val root: File,
     private val readLine: () -> String? = System.console()?.let { console -> { console.readLine() } } ?: ::readlnOrNull,
     private val out: (String) -> Unit = ::println,
+    private val openScreen: () -> Screen? = TerminalScreen::open,
 ) {
     fun run(arguments: List<String>) {
         val (words, options) = parse(arguments)
@@ -20,15 +25,23 @@ class NewCommand(
         val dryRun = "dry-run" in options
 
         val template = templateFiles(root)
-        val questions = Questions(options, readLine.takeUnless { yes }, out)
-        val product = ask(questions, template, words.firstOrNull())
-        val folder = File(words.firstOrNull() ?: File(root.parentFile, product.slug).path).absoluteFile.normalize()
-        refuseFolder(folder)
+        val questions = ProductQuestions(root, template, words.firstOrNull())
+        val given = questions.given(options + words.take(1).associateBy { ProductQuestions.FOLDER })
+        val screen = if (yes || "plain" in options) null else openScreen()
+        val answers = when (screen) {
+            null -> askLineByLine(questions, given, readLine.takeUnless { yes })
+            else -> screen.use { Menu(it, logo(), dryRun).ask(given, questions::list) } ?: return out("Nothing was written.")
+        }
+        val product = questions.product(answers)
+        val folder = File(answers.getValue(ProductQuestions.FOLDER))
 
         val files = ProductFiles(product).from(template)
         out(plan(product, folder, files))
         if (dryRun) return out("Nothing was written (--dry-run).")
-        if (!yes && Question("", "Create it? yes or no", "yes", Questions::readYesNo).let(questions::answer) == "no") return out("Nothing was written.")
+        if (!yes && screen == null) {
+            val create = Questions(readLine, out).answer(Question("", "Create it? yes or no", "yes", Questions::readYesNo))
+            if (create == "no") return out("Nothing was written.")
+        }
 
         files.writeNew(folder)
         if ("no-git" !in options) startRepository(folder)
@@ -47,7 +60,7 @@ class NewCommand(
                 !argument.startsWith("-") -> words += argument
                 key in VALUES && argument.startsWith("--") -> options[key] = rest.removeFirstOrNull()?.takeUnless { it.startsWith("--") }
                     ?: throw SetupError("$argument needs a value")
-                key in setOf("yes", "dry-run", "no-git") -> options[key] = ""
+                key in setOf("yes", "dry-run", "no-git", "plain") -> options[key] = ""
                 key in setOf("sample", "maintenance") -> options[key] = "yes"
                 key in setOf("no-sample", "no-maintenance") -> options[key.removePrefix("no-")] = "no"
                 else -> throw SetupError("Unknown option: $argument. See: scripts/setup.sh help")
@@ -56,63 +69,16 @@ class NewCommand(
         return words to options
     }
 
-    private fun ask(questions: Questions, template: ProjectFiles, folder: String?): Product {
-        fun ask(key: String, text: String, default: String, read: (String) -> String) = questions.answer(Question(key, text, default, read))
-
-        val known = Modules(template)
-        val available = known.names()
-        val hasSample = SAMPLE in available
-        val languages = listOf("system", "en") + template.paths
-            .mapNotNull { Regex("""^composeApp/src/commonMain/composeResources/values-([^/]+)/strings\.xml$""").find(it)?.groupValues?.get(1) }
-
-        val name = ask("name", "Name people see", defaultName(folder), Questions::readName)
-        val id = ask("id", "Application id and base package", defaultId(name), Questions::readId)
-        val platforms = ask("platforms", "Platforms, separated by commas: android, desktop, ios", "all") { text ->
-            Questions.readSome(Platform.entries.map { it.key })(text).ifEmpty { throw SetupError("at least one platform") }
+    private fun askLineByLine(questions: ProductQuestions, given: Map<String, String>, readLine: (() -> String?)?): Map<String, String> {
+        val asker = Questions(readLine, out)
+        val answers = given.toMutableMap()
+        while (true) {
+            val question = questions.list(answers).firstOrNull { it.key !in answers } ?: return answers
+            answers[question.key] = asker.answer(question)
         }
-        val backend = ask("backend", "Backend address, or none", "none", Questions::readBackend)
-        val accounts = ask(
-            "accounts", "Accounts: auto (required with a backend, none without), none, optional, required", "auto",
-            Questions.readOne(listOf("auto", "none", "optional", "required")),
-        )
-        val language = ask("language", "First language: ${languages.joinToString()} (system follows the device)", "system", Questions.readOne(languages))
-        val modules = (available - SAMPLE).let { optional ->
-            val all = known.combinable() - SAMPLE
-            val alternatives = (optional - all.toSet()).ifEmpty { null }?.let { " (without ${it.joinToString()})" }.orEmpty()
-            ask("packages", "Optional modules, separated by commas: ${optional.joinToString()}, or all$alternatives, none", "none") { text ->
-                Questions.readSome(optional, all)(text).also { answer -> known.checkCombination(answer.split(',').filter { it.isNotEmpty() }) }
-            }
-        }
-        val sample = ask("sample", "Keep the sample pages? yes or no", if (hasSample) "yes" else "no") { text ->
-            Questions.readYesNo(text).also { if (it == "yes" && !hasSample) throw SetupError("there is no packages/$SAMPLE here") }
-        }
-        val maintenance = ask("maintenance", "Keep the weekly maintenance of dependencies (Windows)? yes or no", "yes", Questions::readYesNo)
-        return Product(
-            name = name,
-            id = id,
-            platforms = platforms.split(',').map { key -> Platform.entries.first { it.key == key } }.toSet(),
-            backend = backend,
-            language = language.takeUnless { it == "system" }.orEmpty(),
-            accounts = accounts.takeUnless { it == "auto" }.orEmpty(),
-            modules = modules.split(',').filter { it.isNotEmpty() }.toSet() + if (sample == "yes") setOf(SAMPLE) else emptySet(),
-            maintenance = maintenance == "yes",
-        )
     }
 
-    /** `field-notes` as a folder suggests the name `Field Notes`. */
-    private fun defaultName(folder: String?): String = folder?.let { File(it).absoluteFile.normalize().name }.orEmpty()
-        .split('-', '_', ' ').filter { it.isNotEmpty() }.joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
-        .let { words -> words.takeIf { runCatching { Questions.readName(it) }.isSuccess } ?: "My App" }
-
-    private fun defaultId(name: String): String = "com.example.${Product.slug(name).replace('-', '_')}"
-        .takeIf { runCatching { Questions.readId(it) }.isSuccess } ?: "com.example.app"
-
-    private fun refuseFolder(folder: File) {
-        // The rule tests read every source below this folder, and its git would see a repository inside.
-        if (folder.startsWith(root)) throw SetupError("$folder is inside this repository. A product needs a folder outside, for example ${File(root.parentFile, folder.name)}")
-        if (folder.exists() && !folder.isDirectory) throw SetupError("$folder is a file")
-        if (folder.list().orEmpty().isNotEmpty()) throw SetupError("$folder is not empty. A product needs a new folder.")
-    }
+    private fun logo(): Logo? = File(root, "docs/images/logo.svg").takeIf { it.isFile }?.let { Logo(it.readText()) }
 
     private fun plan(product: Product, folder: File, files: ProjectFiles) = """
         |
@@ -142,8 +108,6 @@ class NewCommand(
     }
 
     companion object {
-        /** The module with the sample pages; it has a question of its own. */
-        const val SAMPLE = "sample"
         private val VALUES = setOf("name", "id", "platforms", "backend", "accounts", "language", "packages")
 
         val OPTIONS = arrayOf(
@@ -157,6 +121,7 @@ class NewCommand(
             "    --sample | --no-sample                  sample pages, default yes",
             "    --maintenance | --no-maintenance        weekly dependency maintenance, default yes",
             "    --no-git                                do not start a git repository",
+            "    --plain                                 ask line by line instead of showing the menu",
             "    --yes                                   ask nothing",
         )
 

@@ -16,6 +16,9 @@ kotlin {
 }
 
 dependencies {
+    // setup:if template
+    implementation(libs.jline.terminalJni)
+    // setup:end
     testImplementation(libs.kotlin.testJunit)
 }
 
@@ -31,4 +34,8 @@ tasks.test {
 
 application {
     mainClass.set("org.structured_barebone.tools.setup.MainKt")
+    // setup:if template
+    // The menu reads single keys with a native library, which Java 24 and newer warn about otherwise.
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+    // setup:end
 }

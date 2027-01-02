@@ -36,7 +36,7 @@ class NewProductTest {
 
     private fun create(vararg arguments: String, answers: List<String> = emptyList()) {
         val lines = ArrayDeque(answers)
-        NewCommand(root, lines::removeFirstOrNull, output::add).run(arguments.toList())
+        NewCommand(root, lines::removeFirstOrNull, output::add, openScreen = { null }).run(arguments.toList())
     }
 
     private fun createIn(name: String, vararg options: String): ProjectFiles {
@@ -215,6 +215,7 @@ class NewProductTest {
             listOf("--id", "notes"), listOf("--platforms", "web"), listOf("--packages", "shop"), listOf("--unknown"), listOf("--name"),
             listOf("--backend", "http://example.com"), listOf("--language", "xx"), listOf("--accounts", "some"), listOf("second"),
         )
+        assertContains(assertFailsWith<SetupError> { create(target.path, "--id", "notes") }.message!!, "--id: ")
         wrong.forEach { options -> assertFailsWith<SetupError>(options.joinToString(" ")) { create(target.path, "--yes", *options.toTypedArray()) } }
         create(target.path, "--yes", "--dry-run")
         assertFalse(target.exists())
