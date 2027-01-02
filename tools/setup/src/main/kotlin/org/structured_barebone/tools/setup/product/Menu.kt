@@ -26,6 +26,9 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
     /** The user is done with the menu and wants nothing. */
     private class Cancelled : Exception()
 
+    /** What a page holds when the user leaves it: with Enter it [isGiven], with Esc it is only where they stopped. */
+    private class Answer(val value: String, val isGiven: Boolean)
+
     /**
      * @param given answers the user has already put on the command line; they are not asked.
      * @param questions all questions, with the defaults that fit the answers so far.
@@ -47,16 +50,16 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
             val open = questions(known).filter { it.key !in given }
             val question = open.getOrNull(answers.size)
             val summary = open.take(answers.size).zip(answers) { asked, (_, value) -> asked.page.label to asked.page.describe(value) }
-            val answer = when {
-                question != null -> page(question, "Question ${answers.size + 1}/${open.size}", summary, changed[question.key] ?: question.default)
-                confirm(summary) -> return known
-                else -> null
+            if (question == null) {
+                if (confirm(summary)) return known
+                if (answers.isEmpty()) welcome() else answers.removeLast()
+                continue
             }
+            val answer = page(question, "Question ${answers.size + 1}/${open.size}", summary, changed[question.key] ?: question.default)
+            val isDefault = answer.value in setOf(question.default, read(question, question.default).getOrNull())
+            if (isDefault || answer.value.isBlank() && !answer.isGiven) changed -= question.key else changed[question.key] = answer.value
             when {
-                answer != null && question != null -> {
-                    if (answer == read(question, question.default).getOrNull()) changed -= question.key else changed[question.key] = answer
-                    answers.addLast(question.key to answer)
-                }
+                answer.isGiven -> answers.addLast(question.key to answer.value)
                 answers.isEmpty() -> welcome()
                 else -> answers.removeLast()
             }
@@ -84,24 +87,22 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
             if (dryRun) "Ready. Show what would be written?" else "Ready. Create the app?", "", "Nothing has been written so far.",
             listOf(if (dryRun) Choice("create", "Show", "Writes nothing (--dry-run)") else Choice("create", "Create", "Writes the new folder"), Choice("back", "Back", "Change an answer"), Choice("quit", "Quit", "Writes nothing")),
         )
-        return when (page(Question("", "", "create", { it }, page), "Summary", summary, "create")) {
-            "create" -> true
-            "quit" -> throw Cancelled()
-            else -> false
-        }
+        val answer = page(Question("", "", "create", { it }, page), "Summary", summary, "create")
+        if (answer.isGiven && answer.value == "quit") throw Cancelled()
+        return answer.isGiven && answer.value == "create"
     }
 
-    /** The value of the answer, or null for the page before. */
-    private fun page(question: Question, step: String, summary: List<Pair<String, String>>, start: String): String? {
+    private fun page(question: Question, step: String, summary: List<Pair<String, String>>, start: String): Answer {
         val choices = question.page.choices ?: return typed(question, step, summary, start)
         return picked(question, choices, step, summary, start)
     }
 
-    private fun picked(question: Question, choices: List<Choice>, step: String, summary: List<Pair<String, String>>, start: String): String? {
+    private fun picked(question: Question, choices: List<Choice>, step: String, summary: List<Pair<String, String>>, start: String): Answer {
         val many = question.page.many
-        val checked = (if (many) question.read(start) else start).split(',').toMutableSet()
+        val checked = (if (many) read(question, start).getOrDefault(start) else start).split(',').toMutableSet()
         var selected = if (many) 0 else choices.indexOfFirst { it.value == start }.coerceAtLeast(0)
         var error: String? = null
+        fun value() = if (many) choices.map { it.value }.filter { it in checked }.joinToString(",") else choices[selected].value
         while (true) {
             val body = choiceLines(choices, selected, checked.takeIf { many }) + listOfNotNull(error).flatMap { listOf("") + wrap(it).map(::bad) }
             val help = if (many) keys("↑ ↓" to "move", "Space" to "select", "Enter" to "next", "Esc" to "back") else keys("↑ ↓" to "choose", "Enter" to "next", "Esc" to "back", "Ctrl+C" to "quit")
@@ -109,11 +110,8 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
             when (val key = next()) {
                 Key.Special.UP -> selected = (selected + choices.size - 1) % choices.size
                 Key.Special.DOWN -> selected = (selected + 1) % choices.size
-                Key.Special.ESCAPE -> return null
-                Key.Special.ENTER -> {
-                    val value = if (many) choices.map { it.value }.filter { it in checked }.joinToString(",") else choices[selected].value
-                    read(question, value).onSuccess { return it }.onFailure { error = it.message }
-                }
+                Key.Special.ESCAPE -> return Answer(value(), isGiven = false)
+                Key.Special.ENTER -> read(question, value()).onSuccess { return Answer(it, isGiven = true) }.onFailure { error = it.message }
                 is Key.Typed -> when {
                     key.char == ' ' && many -> choices[selected].value.let { if (!checked.remove(it)) checked += it }.also { error = null }
                     key.char - '1' in choices.indices -> selected = key.char - '1'
@@ -138,7 +136,7 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
         }
     }
 
-    private fun typed(question: Question, step: String, summary: List<Pair<String, String>>, start: String): String? {
+    private fun typed(question: Question, step: String, summary: List<Pair<String, String>>, start: String): Answer {
         var text = read(question, start).getOrDefault(start)
         var error: String? = null
         while (true) {
@@ -149,8 +147,8 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
             screen.draw(frame(question.page, step, summary, listOf(line, "") + note, keys("Enter" to "next", "Delete" to "clear", "Esc" to "back", "Ctrl+C" to "quit")))
             val key = next()
             when (key) {
-                Key.Special.ENTER -> read(question, text).onSuccess { return it }.onFailure { error = it.message }
-                Key.Special.ESCAPE -> return null
+                Key.Special.ENTER -> read(question, text).onSuccess { return Answer(it, isGiven = true) }.onFailure { error = it.message }
+                Key.Special.ESCAPE -> return Answer(text, isGiven = false)
                 Key.Special.DELETE -> text = ""
                 Key.Special.BACKSPACE -> text = text.dropLast(1)
                 is Key.Typed -> text += key.char

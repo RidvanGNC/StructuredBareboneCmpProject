@@ -92,8 +92,10 @@ Backend adresi verilmezse uygulama örnek veri gösterir. Bu hâliyle gerçek bi
 - **Giriş.** E-posta ve parola, yenilenen oturum, Android, Windows ya da iOS'un şifrelediği token'lar.
 - **Backend.** OpenAPI sözleşmesine göre yazılmış istemci; yeniden deneme, anlaşılır hatalar ve eski sürüm denetimi.
 - **Test edilen kurallar.** Unutulan kayıtları, elle yazılmış renkleri ve metinleri inceleme değil test yakalar.
-- **Sürüm çıkarma.** Bir iş akışı imzalı Android dosyalarını ve Windows kurulum paketini taslak olarak üretir.
-- **Güncelleme.** Bir araç haftada bir, yeni kütüphane sürümleriyle test edilmiş tek bir commit hazırlar. Kendisi push etmez.
+- **Sürüm çıkarma.** Bir iş akışı Android dosyalarını (anahtarınızı ekleyince imzalı) ve imzasız Windows kurulum paketini taslak sürüm olarak
+  üretir. GitHub'da henüz çalıştırılmadı.
+- **Güncelleme.** Windows'ta `scripts\maintenance.cmd run`, yeni kütüphane sürümleriyle test edilmiş tek bir commit hazırlar ve push etmez.
+  Onu siz başlatırsınız, örneğin haftada bir; Docker, act ve Claude Code gerekir.
 
 İsteğe bağlı modüller, yalnız seçerseniz uygulamaya girer:
 
@@ -109,7 +111,7 @@ Backend adresi verilmezse uygulama örnek veri gösterir. Bu hâliyle gerçek bi
 
 ```bash
 ./gradlew jvmTest test                                    # testler
-./gradlew -q :tools:ci:run --args="local"                 # CI'ın Linux işleri bu bilgisayarda, Docker ile
+./gradlew -q :tools:ci:run --args="local"                 # CI'ın ana işi bu bilgisayarda; Docker ve act gerekir
 ```
 
 Commit'ten önce [ci.yml](../../.github/workflows/ci.yml) içindeki görevleri çalıştırın. Metinleri ve testleriyle yeni bir sayfa:

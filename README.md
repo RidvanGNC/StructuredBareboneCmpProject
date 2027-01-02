@@ -92,8 +92,10 @@ Without a backend address the app shows sample data. Nothing in it signs in a re
 - **Sign-in.** Email and password, renewed sessions, and tokens encrypted by Android, Windows or iOS.
 - **Backend.** A client made for an OpenAPI contract, with retries, clear errors and a check for outdated versions.
 - **Rules that are tested.** Forgotten registrations, raw colors and hard-coded texts fail a test, not a review.
-- **Releases.** A workflow builds signed Android files and the Windows installer as a draft.
-- **Updates.** Once a week a tool prepares one tested commit with new library versions. It never pushes.
+- **Releases.** A workflow builds the Android files, signed once you add your key, and the unsigned Windows installer as a draft release.
+  It has not run on GitHub yet.
+- **Updates.** On Windows `scripts\maintenance.cmd run` prepares one tested commit with new library versions and never pushes. You start it,
+  for example once a week; it needs Docker, act and Claude Code.
 
 Optional modules, in the app only when you choose them:
 
@@ -109,7 +111,7 @@ Optional modules, in the app only when you choose them:
 
 ```bash
 ./gradlew jvmTest test                                    # tests
-./gradlew -q :tools:ci:run --args="local"                 # the Linux jobs of the CI on this computer, in Docker
+./gradlew -q :tools:ci:run --args="local"                 # the main CI job on this computer; needs Docker and act
 ```
 
 Before a commit, run the tasks in [ci.yml](.github/workflows/ci.yml). A new page with its texts and tests:

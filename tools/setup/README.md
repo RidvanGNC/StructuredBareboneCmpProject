@@ -17,8 +17,8 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 
 In a terminal a menu asks what the options do not say: ↑ ↓ choose, Space selects one of several, Enter goes on, Esc goes back and
 Ctrl+C leaves without writing. The suggestions follow the answers before them, and the last page shows everything before it is written.
-Where there is no terminal (a script, the CI), or with `--plain` or `TERM=dumb`, the same questions come line by line and Enter takes
-the value in brackets. `NO_COLOR` switches colors and the logo off. The questions are in `ProductQuestions.kt`, the menu in `Menu.kt` and the
+Where there is no terminal (a script, the CI), or with `TERM=dumb`, `new` asks the same questions line by line and Enter takes the
+value in brackets; without the word `new` the script then only prints its help. `new --plain` asks line by line everywhere. `NO_COLOR` switches colors and the logo off. The questions are in `ProductQuestions.kt`, the menu in `Menu.kt` and the
 terminal in `Screen.kt`; it reads single keys with [JLine](https://github.com/jline/jline3), the only library of the tool.
 
 | Option | Default | |

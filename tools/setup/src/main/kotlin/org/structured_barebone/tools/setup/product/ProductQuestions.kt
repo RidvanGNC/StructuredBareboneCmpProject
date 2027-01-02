@@ -129,7 +129,9 @@ class ProductQuestions(private val root: File, template: ProjectFiles, private v
 
     private fun readFolder(text: String): String {
         if (text.isEmpty()) throw SetupError("a folder is needed")
-        val folder = runCatching { File(text).toPath().toAbsolutePath().normalize().toFile() }.getOrElse { throw SetupError("$text is not the path of a folder") }
+        // In the menu no shell has replaced the ~.
+        val path = Regex("""^~(?=$|[/\\])""").replace(text) { System.getProperty("user.home") }
+        val folder = runCatching { File(path).toPath().toAbsolutePath().normalize().toFile() }.getOrElse { throw SetupError("$text is not the path of a folder") }
         // The rule tests read every source below this folder, and its git would see a repository inside.
         if (folder.startsWith(root)) throw SetupError("$folder is inside this repository. A product needs a folder outside, for example ${File(root.parentFile, folder.name)}")
         if (folder.exists() && !folder.isDirectory) throw SetupError("$folder is a file")

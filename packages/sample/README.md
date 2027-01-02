@@ -36,5 +36,4 @@ A product can name its own start page while the samples are still there; then th
 
 The app then opens on the home page of the base, which shows what the installed features put there, or a short note while
 there is nothing. All tests pass without the samples; `ModuleRulesTest` fails when any other module or test refers to them. What
-remains are mentions in the documentation: the "Demo" section of `docs/readme/` and what
-`git grep packages/sample -- "*.md"` finds.
+remains are mentions in the documentation: `git grep packages/sample -- "*.md"` finds them.

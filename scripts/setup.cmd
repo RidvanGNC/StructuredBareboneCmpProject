@@ -13,5 +13,8 @@ call "%SETUP_ROOT%\tools\setup\build\install\setup\bin\setup.bat" %*
 set SETUP_RESULT=%ERRORLEVEL%
 :end
 rem A window opened with a double click would close before anyone can read it.
-echo %CMDCMDLINE%| findstr /c:"\" \"" >nul && pause
+rem The command line is never expanded with percent signs: an ampersand in it would run again.
+setlocal EnableDelayedExpansion
+set "SETUP_LINE=!CMDCMDLINE:"=#!"
+if not "!SETUP_LINE:# #=!"=="!SETUP_LINE!" pause
 exit /b %SETUP_RESULT%

@@ -127,6 +127,25 @@ class MenuTest {
         assertNotNull(ask(ENTER, ESCAPE, *enter(10), DOWN, ENTER, ENTER, ENTER).first)
     }
 
+    /** Esc on an unfinished page is for looking at an earlier answer, not for losing this one. */
+    @Test
+    fun goingBackKeepsAnUnfinishedPage() {
+        val (typed, _) = ask(ENTER, ENTER, DELETE, *typed("com.acme.half"), ESCAPE, *enter(10))
+        assertEquals("com.acme.half", typed?.get("id"))
+
+        // Two modules that exclude each other are no answer, but still what the user has ticked.
+        val (picked, screen) = ask(*enter(7), Key.Typed(' '), DOWN, Key.Typed(' '), ESCAPE, ENTER, ENTER, Key.Typed(' '), *enter(4))
+        assertEquals("device", picked?.get("packages"))
+        assertEquals(3, screen.pages.count { page -> page.count { "[x]" in it } == 2 && page.any { "Device" in it } }, "ticked, back again, refused")
+    }
+
+    @Test
+    fun aFolderBelowTheHomeFolderCanBeTypedWithATilde() {
+        fun read(text: String) = questions.list(emptyMap()).first { it.key == ProductQuestions.FOLDER }.read(text)
+        assertEquals(File(System.getProperty("user.home"), "no-such-folder/notes").path, read("~/no-such-folder/notes"))
+        assertEquals("~notes", File(read(File(folder, "~notes").path)).name)
+    }
+
     @Test
     fun leavingGivesNoAnswers() {
         assertNull(ask(ESCAPE).first)

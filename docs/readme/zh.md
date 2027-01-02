@@ -76,7 +76,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 
 没有后端地址时，应用显示示例数据。此时它不会让真实用户登录，也不会授予任何权限。
 
-| Platform | 安装包 | 状态 |
+| 平台 | 安装包 | 状态 |
 | --- | --- | --- |
 | Android | APK、AAB | 已构建并测试 |
 | Windows | MSI | 已构建并测试；安装包本身尚未试装 |
@@ -89,8 +89,8 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 - **登录。** 邮箱和密码、自动续期的会话，以及由 Android、Windows 或 iOS 加密的令牌。
 - **后端。** 按 OpenAPI 契约编写的客户端，支持重试、清晰的错误和过期版本检查。
 - **由测试保证的规则。** 遗漏的注册、写死的颜色和文本由测试发现，而不是靠代码评审。
-- **发布。** 工作流以草稿形式生成已签名的 Android 文件和 Windows 安装包。
-- **更新。** 工具每周准备一个经过测试的提交，包含新的库版本。它不会自行推送。
+- **发布。** 工作流以草稿形式生成 Android 文件（添加您的密钥后即会签名）和未签名的 Windows 安装包。该工作流尚未在 GitHub 上运行过。
+- **更新。** 在 Windows 上，`scripts\maintenance.cmd run` 会准备一个经过测试的提交，包含新的库版本，并且不会推送。它由您启动，例如每周一次；需要 Docker、act 和 Claude Code。
 
 可选模块，只有选择后才会进入应用：
 
@@ -106,7 +106,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 
 ```bash
 ./gradlew jvmTest test                                    # 测试
-./gradlew -q :tools:ci:run --args="local"                 # 在本机用 Docker 运行 CI 的 Linux 任务
+./gradlew -q :tools:ci:run --args="local"                 # 在本机运行 CI 的主要任务；需要 Docker 和 act
 ```
 
 提交之前，请运行 [ci.yml](../../.github/workflows/ci.yml) 中的任务。新建带文本和测试的页面：
