@@ -6,7 +6,6 @@ import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.StandardOpenOption
-import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -94,8 +93,6 @@ class Maintenance private constructor(private val options: Options) {
         }
 
         private fun usage(message: String): Maintenance? = null.also { System.err.println("maintenance: $message (see --help)") }
-
-        private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 
     fun execute(): Int {

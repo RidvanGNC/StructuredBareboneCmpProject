@@ -11,20 +11,8 @@ package; without it nothing of it is visible.
 
 ## Installing it
 
-1. `implementation(project(":packages:device"))` in the `commonMain` dependencies of `composeApp/build.gradle.kts`.
-2. One more entry in `installedFeatures` (`composeApp/.../InstalledFeatures.kt`):
-
-```kotlin
-val installedFeatures = AppFeatures(
-    base = baseFeature,
-    features = listOf(
-        // the features that are already there
-        deviceFeature(),
-    ),
-)
-```
-
-`scripts/setup.sh module add device` does both. `DeviceOptions` is the whole configuration. The server tells the app neither value, so
+`scripts/setup.* module add device` adds it to the build and to `composeApp/.../InstalledFeatures.kt`; by hand, see "Adding a feature" in
+`navigation/README.md`. `DeviceOptions`, the parameter of `deviceFeature(...)` in `InstalledFeatures.kt`, is the whole configuration. The server tells the app neither value, so
 they have to agree with its settings:
 
 | Option | Default | Setting of the backend |

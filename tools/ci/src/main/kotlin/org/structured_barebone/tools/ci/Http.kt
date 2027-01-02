@@ -55,9 +55,9 @@ object Http {
 }
 
 /** Maps in parallel, keeps the order and rethrows the first failure. */
-fun <T, R> List<T>.parallelMap(threads: Int = 8, transform: (T) -> R): List<R> {
+fun <T, R> List<T>.parallelMap(transform: (T) -> R): List<R> {
     if (isEmpty()) return emptyList()
-    val pool = Executors.newFixedThreadPool(threads.coerceAtMost(size))
+    val pool = Executors.newFixedThreadPool(size.coerceAtMost(8))
     try {
         return map { pool.submit(Callable { transform(it) }) }.map { it.get() }
     } catch (e: ExecutionException) {

@@ -73,7 +73,7 @@ class Menu(private val screen: Screen, private val logo: Logo?, private val dryR
                 wrap("Not sure? Press Enter: the recommended answer is already selected.").map { "  $it" } +
                 listOf("", "  ${keys("Enter" to "start", "Esc" to "quit")}")
             val fits = logo != null && screen.colors && !IS_APPLE_TERMINAL && screen.width >= logo.width + 4 && screen.height > logo.height + text.size + 1
-            screen.draw((if (fits) listOf("") + logo!!.lines().map { "  $it" } else emptyList()) + text)
+            screen.draw((if (fits) listOf("") + logo.lines().map { "  $it" } else emptyList()) + text)
             when (next()) {
                 Key.Special.ENTER -> return
                 Key.Special.ESCAPE -> throw Cancelled()

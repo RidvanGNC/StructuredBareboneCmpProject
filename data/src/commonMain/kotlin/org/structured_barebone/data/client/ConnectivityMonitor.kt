@@ -50,14 +50,11 @@ class ConnectivityMonitor(
         return reachable
     }
 
-    /** Probes until cancelled: every [baseIntervalMillis] while online, doubling up to [maxIntervalMillis] while offline. */
-    suspend fun run(
-        baseIntervalMillis: Long = HttpDefaults.PROBE_INTERVAL_MS,
-        maxIntervalMillis: Long = HttpDefaults.PROBE_MAX_INTERVAL_MS,
-    ) {
-        var wait = baseIntervalMillis
+    /** Probes until cancelled: every 30 seconds while online, less and less often while offline. */
+    suspend fun run() {
+        var wait = HttpDefaults.PROBE_INTERVAL_MS
         while (currentCoroutineContext().isActive) {
-            wait = if (check()) baseIntervalMillis else (wait * 2).coerceAtMost(maxIntervalMillis)
+            wait = if (check()) HttpDefaults.PROBE_INTERVAL_MS else (wait * 2).coerceAtMost(HttpDefaults.PROBE_MAX_INTERVAL_MS)
             delay(wait)
         }
     }

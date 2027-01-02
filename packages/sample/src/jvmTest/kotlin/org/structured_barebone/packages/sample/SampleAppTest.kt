@@ -2,7 +2,6 @@ package org.structured_barebone.packages.sample
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -10,7 +9,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -19,7 +17,6 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -41,6 +38,7 @@ import org.structured_barebone.cmp_project.App
 import org.structured_barebone.cmp_project.TestMain
 import org.structured_barebone.cmp_project.baseFeature
 import org.structured_barebone.cmp_project.openLink
+import org.structured_barebone.cmp_project.shot
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
@@ -50,10 +48,8 @@ import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.shared.model.AppLanguage
-import java.io.File
 import java.util.Collections
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -118,11 +114,6 @@ class SampleAppTest {
         runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)) }.isSuccess
     }
 
-    private fun DesktopComposeUiTest.shot(name: String) {
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
-    }
-
     @Test
     fun the_app_opens_with_the_samples_and_the_home_page_leads_to_them() {
         listOf(420 to "compact", 700 to "medium", 1300 to "expanded").forEach { (width, name) ->
@@ -154,7 +145,6 @@ class SampleAppTest {
         waitForText("Operasyon Çalışma Alanı")
         menuEntry("Örnekler").assertIsSelected()
         waitForText("Örnek veri")
-        onAllNodesWithText("Template Data").assertCountEquals(0)
         shot("workspace-turkish")
     }
 

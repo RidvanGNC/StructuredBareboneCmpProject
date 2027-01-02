@@ -32,7 +32,7 @@ import javax.imageio.ImageIO
  *
  * @param identity answers everything about accounts when it is given. Without it every password is right.
  */
-class FakeTenantBackend(identity: FakeIdentityServer? = null, port: Int = 0) : AutoCloseable {
+class FakeTenantBackend(identity: FakeIdentityServer? = null) : AutoCloseable {
     data class Request(val method: String, val path: String, val user: String?, val tenant: String?)
 
     val requests = CopyOnWriteArrayList<Request>()
@@ -58,7 +58,7 @@ class FakeTenantBackend(identity: FakeIdentityServer? = null, port: Int = 0) : A
 
     private val accounts = identity?.let { HttpClient(it.engine) }
     private val threads = Executors.newCachedThreadPool()
-    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0).apply {
+    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
         executor = threads
         createContext("/") { exchange -> exchange.use { answer(it) } }
         start()

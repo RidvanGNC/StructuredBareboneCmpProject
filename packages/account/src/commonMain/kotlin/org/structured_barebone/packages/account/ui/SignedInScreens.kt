@@ -26,6 +26,7 @@ import org.structured_barebone.packages.account.viewmodel.ChangePasswordViewMode
 import org.structured_barebone.packages.account.viewmodel.DeleteAccountViewModel
 import org.structured_barebone.packages.account.viewmodel.Fields
 import org.structured_barebone.packages.account.viewmodel.SessionsViewModel
+import org.structured_barebone.ui.BodyText
 import org.structured_barebone.ui.ConfirmDialog
 import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.LoadingIndicator

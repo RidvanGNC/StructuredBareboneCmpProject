@@ -2,7 +2,6 @@ package org.structured_barebone.cmp_project
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
@@ -15,15 +14,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -63,11 +59,9 @@ import org.structured_barebone.packages.device.deviceFeature
 import org.structured_barebone.shared.model.AppLanguage
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
-import java.io.File
 import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -136,13 +130,6 @@ class DeviceSignInTest {
         waitUntil("'$label' can be pressed", timeoutMillis = 5_000) { onAllNodes(hasText(label) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasText(label) and hasClickAction()).performClick()
         waitForIdle()
-    }
-
-    /** The window as the user sees it; a dialog is a root of its own on top. */
-    private fun DesktopComposeUiTest.shot(name: String) {
-        waitForIdle()
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", file)
     }
 
     private fun DesktopComposeUiTest.pair(code: String = server.newCode()) {

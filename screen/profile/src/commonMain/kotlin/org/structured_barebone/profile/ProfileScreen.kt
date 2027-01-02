@@ -25,6 +25,7 @@ import org.structured_barebone.shared.model.ThemeMode
 import org.structured_barebone.shared.model.languageChangeNeedsRestart
 import org.structured_barebone.theme.Spacing
 import org.structured_barebone.ui.AvatarCircle
+import org.structured_barebone.ui.BodyText
 import org.structured_barebone.ui.ChoiceRow
 import org.structured_barebone.ui.ConfirmDialog
 import org.structured_barebone.ui.ListRow
@@ -41,6 +42,7 @@ import org.structured_barebone.ui.resources.action_refresh
 import org.structured_barebone.ui.resources.action_sign_in
 import org.structured_barebone.ui.resources.ic_refresh
 import org.structured_barebone.ui.resources.Res as UiRes
+import org.structured_barebone.ui.resources.language_title
 import org.structured_barebone.viewmodel.AppearanceViewModel
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.viewmodel.ProfileViewModel
@@ -70,9 +72,9 @@ fun ProfileScreen(onSignOut: () -> Unit, onSignIn: () -> Unit, sections: @Compos
         ScreenBody {
             when (val current = profileState) {
                 ProfileViewModel.UiState.Loading -> LoadingIndicator()
-                ProfileViewModel.UiState.NoAccount -> Note(stringResource(Res.string.profile_no_account))
+                ProfileViewModel.UiState.NoAccount -> BodyText(stringResource(Res.string.profile_no_account))
                 ProfileViewModel.UiState.Guest -> {
-                    Note(stringResource(Res.string.profile_guest))
+                    BodyText(stringResource(Res.string.profile_guest))
                     Button(onClick = onSignIn) { Text(stringResource(UiRes.string.action_sign_in)) }
                 }
                 is ProfileViewModel.UiState.Success -> AccountSection(current.profile)
@@ -93,7 +95,7 @@ fun ProfileScreen(onSignOut: () -> Unit, onSignIn: () -> Unit, sections: @Compos
             }
 
             Column {
-                SectionHeader(stringResource(Res.string.profile_section_language))
+                SectionHeader(stringResource(UiRes.string.language_title))
                 SectionCard(Modifier.selectableGroup()) {
                     AppLanguage.entries.forEachIndexed { index, option ->
                         if (index > 0) RowDivider()
@@ -134,10 +136,6 @@ fun ProfileScreen(onSignOut: () -> Unit, onSignIn: () -> Unit, sections: @Compos
         )
     }
 }
-
-@Composable
-private fun Note(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** Loads the account again, for example after an administrator changed the permissions. */
 @Composable

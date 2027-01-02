@@ -96,7 +96,3 @@ server answers or a redirect points to.
 `me` is requested once per session and doubles as the start-up session check; its roles and permissions shape the
 interface only. `logout` revokes the refresh token on sign-out. The backend answers an unknown address with 401 when
 nobody is signed in, so only the code `auth.invalid_credentials` means a wrong password.
-
-Before changing a contract, decide the API versioning, authentication mechanism, pagination and
-backwards-compatibility policy. Keep external `$ref` resources reviewed and trusted. Generate Kotlin
-and TypeScript models independently, each in its own repository, when a real backend is available.

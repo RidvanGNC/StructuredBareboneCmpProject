@@ -21,13 +21,11 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.koin.compose)
             implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
             implementation(libs.multiplatform.settings)
             // tenantFeature is an AppFeature.
             api(project(":navigation"))
             implementation(project(":data"))
-            implementation(project(":feature"))
             implementation(project(":shared"))
             implementation(project(":theme"))
             implementation(project(":ui"))

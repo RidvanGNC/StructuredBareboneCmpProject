@@ -24,15 +24,6 @@ class EntitlementVisibilityPolicyTest {
     )
 
     @Test
-    fun only_features_granted_by_the_server_are_visible() {
-        val entitlements = listOf(PackageEntitlement("reports", "1.0.0", listOf("read", "unknown")))
-
-        assertTrue(isEntitled(entitlements, "reports", "read"))
-        assertFalse(isEntitled(entitlements, "reports", "export"))
-        assertFalse(isEntitled(entitlements, "other", "read"))
-    }
-
-    @Test
     fun nothing_is_visible_until_the_tenant_context_is_loaded() {
         val state = MutableStateFlow<TenantSessionState>(TenantSessionState.Idle)
         val policy = EntitlementVisibilityPolicy(state)
@@ -43,6 +34,7 @@ class EntitlementVisibilityPolicyTest {
 
         assertTrue(policy.isVisible("reports", "read"))
         assertFalse(policy.isVisible("reports", "export"))
+        assertFalse(policy.isVisible("other", "read"))
     }
 
     @Test

@@ -24,6 +24,7 @@ import org.structured_barebone.shared.model.TextCodes
 import org.structured_barebone.shared.model.toFormErrors
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.ui.AppTextField
+import org.structured_barebone.ui.BodyText
 import org.structured_barebone.ui.Form
 import org.structured_barebone.ui.FormErrorLine
 import org.structured_barebone.ui.PasswordTextField
@@ -62,11 +63,7 @@ fun LoginScreen(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            stringResource(Res.string.login_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        BodyText(stringResource(Res.string.login_subtitle))
         // The fields stay enabled while the request runs: a disabled field loses the focus, and with it the keyboard.
         Form(onSubmit = viewModel::submit) {
             AppTextField(

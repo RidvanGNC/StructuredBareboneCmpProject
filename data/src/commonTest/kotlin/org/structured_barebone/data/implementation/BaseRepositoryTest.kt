@@ -38,12 +38,11 @@ class BaseRepositoryTest {
     }
 
     @Test
-    fun unreachable_server_is_marked_offline() = runTest {
+    fun unreachable_server_is_a_network_failure() = runTest {
         val connect = assertIs<Result.Error>(call<String> { throw ConnectTimeoutException("host") }).error
         val io = assertIs<Result.Error>(call<String> { throw IOException("down") }).error
 
         assertEquals(ErrorKind.NETWORK_UNREACHABLE, connect.kind)
-        assertEquals(true, connect.isOffline)
         assertEquals(ErrorKind.NETWORK_UNREACHABLE, io.kind)
     }
 
@@ -64,7 +63,6 @@ class BaseRepositoryTest {
         val error = assertIs<Result.Error>(call<String> { throw HttpRequestTimeoutException("url", 1) }).error
 
         assertEquals(ErrorKind.TIMEOUT, error.kind)
-        assertEquals(false, error.isOffline)
     }
 
     @Test

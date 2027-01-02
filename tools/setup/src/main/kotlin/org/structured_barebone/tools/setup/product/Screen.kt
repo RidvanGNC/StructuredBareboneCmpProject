@@ -34,8 +34,8 @@ class TerminalScreen private constructor(private val terminal: Terminal) : Scree
     private var drawn = 0 to 0
 
     override val colors = System.getenv("NO_COLOR").isNullOrEmpty()
-    override val width get() = terminal.width.takeIf { it > 0 } ?: 80
-    override val height get() = terminal.height.takeIf { it > 0 } ?: 24
+    override val width get() = terminal.size.columns.takeIf { it > 0 } ?: 80
+    override val height get() = terminal.size.rows.takeIf { it > 0 } ?: 24
 
     init {
         // Ctrl+C arrives as a key, so the terminal is never left half drawn.

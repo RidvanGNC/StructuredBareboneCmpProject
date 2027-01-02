@@ -3,7 +3,6 @@
     <string name="profile_no_account">Bu uygulama hesapsız çalıştığı için gösterilecek hesap yok.</string>
     <string name="profile_guest">Giriş yapmadınız.</string>
     <string name="profile_section_appearance">Görünüm</string>
-    <string name="profile_section_language">Dil</string>
     <string name="profile_language_restart">Yeni dil, uygulamayı kapatıp yeniden açtığınızda kullanılır.</string>
     <string name="profile_section_account">Hesap</string>
     <string name="profile_sign_out">Çıkış yap</string>

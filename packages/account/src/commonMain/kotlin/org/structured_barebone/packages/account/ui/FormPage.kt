@@ -2,8 +2,6 @@ package org.structured_barebone.packages.account.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +18,7 @@ import org.structured_barebone.packages.account.viewmodel.Fields
 import org.structured_barebone.packages.account.viewmodel.FormState
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.ui.AppTextField
+import org.structured_barebone.ui.BodyText
 import org.structured_barebone.ui.Form
 import org.structured_barebone.ui.FormErrorLine
 import org.structured_barebone.ui.MultilineTextField
@@ -58,10 +57,6 @@ internal fun FormPage(
         }
     }
 }
-
-@Composable
-internal fun BodyText(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 internal fun EmailField(form: FormState, onEdit: (String, String) -> Unit, imeAction: ImeAction = ImeAction.Next) = AppTextField(

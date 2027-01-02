@@ -61,10 +61,8 @@ class LocalCi private constructor(
 
     /** Local image tag derived from the Dockerfile content, so a changed definition builds a new image. */
     private val runnerImage: String by lazy {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-            // A CRLF checkout must not build the same image again.
-            .digest(File(root, RUNNER_DOCKERFILE).readText().replace("\r\n", "\n").toByteArray())
-        "cmp-ci-runner:" + digest.joinToString("") { "%02x".format(it) }.take(12)
+        // A CRLF checkout must not build the same image again.
+        "cmp-ci-runner:" + sha256(File(root, RUNNER_DOCKERFILE).readText().replace("\r\n", "\n").toByteArray()).take(12)
     }
 
     companion object {

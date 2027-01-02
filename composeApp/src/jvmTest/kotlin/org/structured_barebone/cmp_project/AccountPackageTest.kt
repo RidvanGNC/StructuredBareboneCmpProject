@@ -6,7 +6,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,16 +15,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -61,9 +57,7 @@ import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.packages.account.AccountOptions
 import org.structured_barebone.packages.account.accountFeature
 import org.structured_barebone.shared.model.AppLanguage
-import java.io.File
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -144,13 +138,6 @@ class AccountPackageTest {
     private fun DesktopComposeUiTest.back() {
         onNodeWithContentDescription("Back").performClick()
         waitForIdle()
-    }
-
-    /** The window as the user sees it; a dialog is a root of its own on top. */
-    private fun DesktopComposeUiTest.shot(name: String) {
-        waitForIdle()
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", file)
     }
 
     private fun DesktopComposeUiTest.signIn(email: String = OLD_USER, password: String = OLD_PASSWORD) {

@@ -3,9 +3,6 @@
 `desktopApp` owns only the JVM window and native distribution packaging. Shared CMP UI and logic are
 reused through `:composeApp`; desktop-specific behavior belongs in JVM source sets.
 
-Before enabling an optional feature package, confirm that it supports JVM and that its backend/auth
-integration works on desktop.
-
 ## Configuration
 
 The build writes what the app has to know into `desktop/app.properties` inside the jar (`AppProperties`):

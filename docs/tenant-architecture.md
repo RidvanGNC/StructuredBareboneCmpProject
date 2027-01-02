@@ -36,20 +36,10 @@ A part of a feature is shown when the tenant is entitled to it **and** the user 
 
 ## Integration
 
-### KMP
+### Installing it
 
-Add `implementation(project(":packages:tenant"))` to `composeApp/build.gradle.kts` only in a tenant-aware app, then add
-the value to `installedFeatures` (`composeApp/.../InstalledFeatures.kt`), so that all three apps get it:
-
-```kotlin
-val installedFeatures = AppFeatures(
-    base = baseFeature,
-    features = listOf(
-        // the features that are already there
-        tenantFeature,
-    ),
-)
-```
+`scripts/setup.* module add tenant` adds the package to the build and `tenantFeature` to `installedFeatures`
+(`composeApp/.../InstalledFeatures.kt`), which serves Android, desktop and iOS. Do it only in a tenant-aware app.
 
 There is nothing to configure: the package uses the address, the client and the session of the app. Without a backend
 or without accounts it changes nothing, and every compiled feature is visible. Guests have no tenant: they see only what
@@ -82,10 +72,6 @@ is not controlled by entitlements, and their requests carry no header.
 - After a 403 to a request with the header the package asks for the memberships once. If the tenant is still there, a
   permission was missing and nothing changes. If it is gone, the user reads that and chooses again; only when a single
   membership is left does the app go on with that one.
-
-### Web
-
-The web client is the separate React base; it implements the same contract in its own repository.
 
 ## Keeping the contract current
 

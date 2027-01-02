@@ -32,7 +32,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TenantBootstrap'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: 'common.openapi.yaml#/components/responses/Unauthorized'
         '426':
           $ref: 'common.openapi.yaml#/components/responses/UpgradeRequired'
   /api/v1/client/tenant-context:
@@ -61,7 +61,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TenantBootstrap'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: 'common.openapi.yaml#/components/responses/Unauthorized'
         '403':
           $ref: 'common.openapi.yaml#/components/responses/Forbidden'
         '426':
@@ -72,9 +72,6 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-  responses:
-    Unauthorized:
-      $ref: 'common.openapi.yaml#/components/responses/Unauthorized'
   schemas:
     TenantBootstrap:
       type: object

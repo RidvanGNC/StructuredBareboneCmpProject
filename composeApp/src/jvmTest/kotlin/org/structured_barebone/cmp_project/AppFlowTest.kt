@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalPlatformWindowInsets
 import androidx.compose.ui.platform.PlatformInsets
 import androidx.compose.ui.platform.PlatformWindowInsets
@@ -27,13 +26,11 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
@@ -77,9 +74,7 @@ import org.structured_barebone.shared.model.Result
 import org.structured_barebone.ui.MessageTexts
 import org.structured_barebone.viewmodel.LanguageViewModel
 import org.structured_barebone.shared.model.ThemeMode
-import java.io.File
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -151,11 +146,6 @@ class AppFlowTest {
 
     /** A screen reader speaks the node when it appears or changes, without the user moving to it. */
     private val isAnnounced = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
-
-    private fun DesktopComposeUiTest.shot(name: String) {
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
-    }
 
     private fun DesktopComposeUiTest.signIn(password: String = "secret", email: String = "user@example.test") {
         onNodeWithText("Email").performTextInput(email)

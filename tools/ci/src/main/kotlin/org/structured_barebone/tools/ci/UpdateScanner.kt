@@ -1,7 +1,6 @@
 package org.structured_barebone.tools.ci
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import java.io.File
@@ -29,7 +28,9 @@ data class Candidate(
 data class ScanResult(val candidates: List<Candidate>, val skipped: List<String>)
 
 /** Compares the version catalog, the Gradle wrapper and the pinned actions with their registries. */
-class UpdateScanner(private val root: File, private val now: Instant = Instant.now()) {
+class UpdateScanner(private val root: File) {
+    private val now = Instant.now()
+
     private val skipped = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     fun scan(): ScanResult {
@@ -123,8 +124,7 @@ class UpdateScanner(private val root: File, private val now: Instant = Instant.n
     }
 
     private fun actions(): List<Candidate> {
-        val references = File(root, WORKFLOWS).listFiles { file -> file.extension in setOf("yml", "yaml") }.orEmpty()
-            .flatMap { DependencyFiles.readActions(it.readText()) }.distinct()
+        val references = workflows(root).flatMap { DependencyFiles.readActions(it.readText()) }.distinct()
         return references.parallelMap { action ->
             val tags = tags(action.repository)
             val current = tags.filterValues { it == action.sha }.keys.maxOrNull()

@@ -10,20 +10,8 @@ it nothing of it is visible.
 
 ## Installing it
 
-1. `implementation(project(":packages:account"))` in the `commonMain` dependencies of `composeApp/build.gradle.kts`.
-2. One more entry in `installedFeatures` (`composeApp/.../InstalledFeatures.kt`):
-
-```kotlin
-val installedFeatures = AppFeatures(
-    base = baseFeature,
-    features = listOf(
-        // the features that are already there
-        accountFeature(),
-    ),
-)
-```
-
-`AccountOptions` is the whole configuration:
+`scripts/setup.* module add account` adds it to the build and to `composeApp/.../InstalledFeatures.kt`; by hand, see "Adding a feature" in
+`navigation/README.md`. `AccountOptions`, the parameter of `accountFeature(...)` in `InstalledFeatures.kt`, is the whole configuration:
 
 | Option | Default | Meaning |
 | --- | --- | --- |

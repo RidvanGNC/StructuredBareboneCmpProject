@@ -111,6 +111,15 @@ fun ScreenBody(
     }
 }
 
+/** A line or paragraph that explains a page or a section. */
+@Composable
+fun BodyText(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier = modifier,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
 @Composable
 fun LoadingIndicator(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

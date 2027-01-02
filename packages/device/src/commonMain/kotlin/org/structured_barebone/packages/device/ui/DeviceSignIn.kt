@@ -22,6 +22,7 @@ import org.structured_barebone.packages.device.viewmodel.PairingFields
 import org.structured_barebone.packages.device.viewmodel.PairingViewModel
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.ui.AppTextField
+import org.structured_barebone.ui.BodyText
 import org.structured_barebone.ui.Form
 import org.structured_barebone.ui.FormErrorLine
 import org.structured_barebone.ui.ScreenBody
@@ -74,11 +75,3 @@ private fun PairingScreen(openRegistration: Boolean) {
         }
     }
 }
-
-@Composable
-internal fun BodyText(text: String, modifier: Modifier = Modifier) = Text(
-    text,
-    modifier = modifier,
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)

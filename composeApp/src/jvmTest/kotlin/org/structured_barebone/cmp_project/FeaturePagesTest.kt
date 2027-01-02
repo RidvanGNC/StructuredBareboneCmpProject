@@ -14,13 +14,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -29,7 +27,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -76,9 +73,7 @@ import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.action_refresh
 import org.structured_barebone.ui.resources.ic_refresh
 import org.structured_barebone.viewmodel.PagedList
-import java.io.File
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -203,11 +198,6 @@ class FeaturePagesTest {
 
     private fun DesktopComposeUiTest.menuLabels() = listOf("Home", "Refresh", "Profile")
         .filter { onAllNodes(isSelectable() and hasText(it)).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun DesktopComposeUiTest.shot(name: String) {
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
-    }
 
     /** An incomplete entry in `InstalledFeatures.kt` fails here, before an app is started with it. */
     @Test

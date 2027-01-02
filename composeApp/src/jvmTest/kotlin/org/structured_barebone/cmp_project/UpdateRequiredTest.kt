@@ -1,18 +1,15 @@
 package org.structured_barebone.cmp_project
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -30,9 +27,7 @@ import org.structured_barebone.data.client.InMemoryTokenProvider
 import org.structured_barebone.data.client.TokenProvider
 import org.structured_barebone.data.client.createHttpClient
 import org.structured_barebone.navigation.AppFeatures
-import java.io.File
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -90,11 +85,6 @@ class UpdateRequiredTest {
 
     private fun DesktopComposeUiTest.waitForText(text: String) =
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun DesktopComposeUiTest.shot(name: String) {
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
-    }
 
     @Test
     fun an_old_version_leads_to_the_download_page() = runDesktopComposeUiTest(width = 420, height = 800) {

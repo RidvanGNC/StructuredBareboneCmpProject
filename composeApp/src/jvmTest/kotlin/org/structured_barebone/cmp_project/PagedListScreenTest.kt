@@ -42,9 +42,7 @@ import org.structured_barebone.ui.PagedLazyGrid
 import org.structured_barebone.ui.PagedLazyList
 import org.structured_barebone.ui.SkeletonBlock
 import org.structured_barebone.viewmodel.PagedList
-import java.io.File
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -73,12 +71,6 @@ class PagedListScreenTest {
     private fun Row(number: Int) {
         composed += number
         ListRow("Row $number")
-    }
-
-    /** For review, next to the screenshots of `AppFlowTest`. */
-    private fun DesktopComposeUiTest.shot(name: String) {
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
     }
 
     private fun DesktopComposeUiTest.showList() = setContent {

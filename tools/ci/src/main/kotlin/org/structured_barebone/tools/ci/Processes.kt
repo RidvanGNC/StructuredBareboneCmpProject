@@ -1,6 +1,7 @@
 package org.structured_barebone.tools.ci
 
 import java.io.File
+import java.security.MessageDigest
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -57,3 +58,5 @@ fun stream(
         127
     }
 }
+
+fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

@@ -1,12 +1,11 @@
 package org.structured_barebone.tools.setup
 
 /** The files of a new feature module: one page with its view model, texts in English and Turkish, Koin module and tests. */
-class FeatureTemplate(private val name: String, basePackage: String) {
+class FeatureTemplate(private val name: String, private val base: String) {
     private val type = Modules.pascalCase(name)
     private val key = name.replace('-', '_')
     private val title = name.split('-').joinToString(" ").replaceFirstChar { it.uppercase() }
-    private val base = basePackage
-    private val pack = "$basePackage.packages.$key"
+    private val pack = "$base.packages.$key"
 
     fun write(files: ProjectFiles) {
         val folder = "packages/$name"

@@ -58,11 +58,7 @@ import org.structured_barebone.viewmodel.SessionViewModel
  * feature modules compiled into the app; their Koin modules are loaded too. Modules the host adds in
  * [appDeclaration] are loaded last, so they can replace definitions, for example the [FeatureVisibilityPolicy].
  */
-fun initKoin(
-    config: AppConfig = AppConfig(),
-    features: List<FeatureModule> = emptyList(),
-    appDeclaration: KoinAppDeclaration = {},
-) {
+fun initKoin(config: AppConfig, features: List<FeatureModule>, appDeclaration: KoinAppDeclaration) {
     startKoin {
         modules(commonModule(config, features))
         modules(features.flatMap { it.koinModules })
@@ -70,7 +66,7 @@ fun initKoin(
     }
 }
 
-fun commonModule(config: AppConfig = AppConfig(), features: List<FeatureModule> = emptyList()) = module {
+private fun commonModule(config: AppConfig, features: List<FeatureModule>) = module {
     val hasServerSessions = config.hasBackend && config.authEnabled
     includes(platformModule)
     single { config }

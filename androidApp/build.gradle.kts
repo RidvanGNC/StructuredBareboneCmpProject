@@ -12,11 +12,6 @@ val appVersionCode = providers.environmentVariable("APP_VERSION_CODE")
 @Suppress("UNCHECKED_CAST")
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
-// Backend root URL. Without it the app runs on fixture data.
-val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL").filter { it.isNotEmpty() }
-    .orElse(providers.gradleProperty("apiBaseUrl"))
-    .orElse("")
-
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
@@ -39,7 +34,7 @@ android {
         versionCode = appVersionCode.get()
         versionName = appVersionName.get()
         manifestPlaceholders["appLabel"] = brand["productName"] ?: providers.gradleProperty("app.name").get()
-        buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
+        buildConfigField("String", "API_BASE_URL", "\"${rootProject.extra["apiBaseUrl"]}\"")
         buildConfigField("String", "UPDATE_URL", "\"${rootProject.extra["updateUrl"]}\"")
         buildConfigField("String", "ACCOUNT_MODE", "\"${rootProject.extra["accountMode"]}\"")
         buildConfigField("boolean", "OFFLINE_NOTICE", rootProject.extra["offlineNotice"].toString())
@@ -169,6 +164,4 @@ dependencies {
     implementation(project(":data"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
-    implementation(libs.compose.uiToolingPreview)
-    debugImplementation(libs.compose.uiTooling)
 }

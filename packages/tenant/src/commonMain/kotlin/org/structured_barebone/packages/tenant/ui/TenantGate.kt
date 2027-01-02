@@ -24,6 +24,7 @@ import org.structured_barebone.packages.tenant.runtime.TenantSessionState
 import org.structured_barebone.packages.tenant.runtime.TenantSessionStore
 import org.structured_barebone.theme.AppLayout
 import org.structured_barebone.theme.Spacing
+import org.structured_barebone.ui.BodyText
 import org.structured_barebone.ui.ListRow
 import org.structured_barebone.ui.LoadingIndicator
 import org.structured_barebone.ui.RowDivider
@@ -73,11 +74,7 @@ private fun TenantChooser(store: TenantSessionStore, bootstrap: TenantBootstrap)
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            stringResource(Res.string.tenant_choose_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        BodyText(stringResource(Res.string.tenant_choose_message))
         SectionCard {
             bootstrap.memberships.forEachIndexed { index, (tenant) ->
                 if (index > 0) RowDivider()

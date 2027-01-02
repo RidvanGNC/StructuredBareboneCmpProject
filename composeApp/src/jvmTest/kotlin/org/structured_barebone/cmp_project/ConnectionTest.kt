@@ -1,15 +1,12 @@
 package org.structured_barebone.cmp_project
 
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.russhwolf.settings.MapSettings
@@ -36,10 +33,8 @@ import org.structured_barebone.data.domain.SecureKeyStore
 import org.structured_barebone.data.implementation.InMemorySecureKeyStore
 import org.structured_barebone.navigation.AppFeatures
 import org.structured_barebone.shared.model.AppLanguage
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -100,9 +95,6 @@ class ConnectionTest {
 
     private fun DesktopComposeUiTest.waitForText(text: String) =
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun DesktopComposeUiTest.shot(name: String) =
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() })
 
     @Test
     fun the_app_opens_without_the_server_and_a_late_refusal_signs_the_user_out() = runDesktopComposeUiTest(width = 420, height = 800) {

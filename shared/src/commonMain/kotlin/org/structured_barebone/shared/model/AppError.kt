@@ -41,7 +41,4 @@ data class AppError(
     val fieldErrors: Map<String, List<String>> = emptyMap(),
     val retryAfterSeconds: Long? = null,
     val fieldCodes: Map<String, CodedText> = emptyMap(),
-) : MessageContent {
-    /** True when the server could not be reached at all, so the action may be queued or retried later. */
-    val isOffline: Boolean get() = kind == ErrorKind.NETWORK_UNREACHABLE
-}
+) : MessageContent

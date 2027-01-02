@@ -9,11 +9,6 @@ val desktopVersionName = providers.environmentVariable("APP_VERSION_NAME")
 @Suppress("UNCHECKED_CAST")
 val brand = rootProject.extra["brandValues"] as Map<String, String>
 
-// Backend root URL. Without it the app runs on fixture data.
-val apiBaseUrl = providers.environmentVariable("APP_API_BASE_URL").filter { it.isNotEmpty() }
-    .orElse(providers.gradleProperty("apiBaseUrl"))
-    .orElse("")
-
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
@@ -46,7 +41,7 @@ val appProperties = tasks.register<WriteProperties>("writeAppProperties") {
     property("name", brand["productName"] ?: providers.gradleProperty("app.name").get())
     // The server reads the app version from the X-Client-Version header (see AppInfo).
     property("version", desktopVersionName)
-    property("apiBaseUrl", apiBaseUrl)
+    property("apiBaseUrl", rootProject.extra["apiBaseUrl"].toString())
     property("updateUrl", rootProject.extra["updateUrl"].toString())
     property("accountMode", rootProject.extra["accountMode"].toString())
     property("offlineNotice", rootProject.extra["offlineNotice"].toString())

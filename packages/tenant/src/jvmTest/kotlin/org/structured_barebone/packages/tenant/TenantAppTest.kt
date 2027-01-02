@@ -11,15 +11,12 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -53,6 +50,7 @@ import org.koin.mp.KoinPlatform
 import org.structured_barebone.cmp_project.App
 import org.structured_barebone.cmp_project.TestMain
 import org.structured_barebone.cmp_project.baseFeature
+import org.structured_barebone.cmp_project.shot
 import org.structured_barebone.cmp_project.startApp
 import org.structured_barebone.data.client.AccountMode
 import org.structured_barebone.data.client.AppConfig
@@ -76,11 +74,9 @@ import org.structured_barebone.ui.ScreenHeader
 import org.structured_barebone.ui.resources.Res as UiRes
 import org.structured_barebone.ui.resources.action_load_current
 import org.structured_barebone.ui.resources.ic_refresh
-import java.io.File
 import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
-import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -252,12 +248,6 @@ class TenantAppTest {
     }
 
     private fun DesktopComposeUiTest.assertGone(text: String) = onAllNodesWithText(text).assertCountEquals(0)
-
-    private fun DesktopComposeUiTest.shot(name: String) {
-        waitForIdle()
-        val file = File("build/ui-shots/$name.png").also { it.parentFile.mkdirs() }
-        ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", file)
-    }
 
     /** The page asks for more after its text; when a membership ends before that, the late request is refused in place of the next one. */
     private fun DesktopComposeUiTest.waitForTheLastRequest(tenant: String) =

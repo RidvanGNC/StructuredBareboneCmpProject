@@ -30,7 +30,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.navigation.compose)
-            //Project
             // Part of the signature of startApp, which the hosts call.
             api(project(path = ":navigation"))
             implementation(project(path = ":screen:profile"))
@@ -65,7 +64,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.ktor.client.mock)
                 implementation(libs.navigation.event.compose)
-                implementation(project(":viewmodel"))
                 // Optional: only the tests install them. A product adds them to commonMain, see their README.
                 implementation(project(":packages:account"))
                 implementation(project(":packages:device"))

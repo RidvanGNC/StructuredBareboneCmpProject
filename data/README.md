@@ -204,8 +204,3 @@ The presentation layer maps them to localized text. `AppError.detail` is technic
 
 `SampleAuthRepository` stands in for the account endpoints when the app has accounts but no backend. Register another
 `SampleAccounts` in Koin to try the roles and permissions of a feature.
-
-Before replacing fixture repositories, decide the OpenAPI version, authentication integration,
-and whether the data is tenant-scoped. A tenant ID supplied by a client is only a selector; the backend
-must verify membership and scope every protected query. Avoid logging credentials, response bodies
-containing sensitive data, or tenant-owned data.

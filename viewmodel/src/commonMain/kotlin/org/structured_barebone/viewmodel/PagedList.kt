@@ -28,7 +28,6 @@ class PagedList<Q, T>(
     initialQuery: Q,
     private val scope: CoroutineScope,
     private val key: (T) -> Any,
-    private val typingDelayMillis: Long = DEFAULT_TYPING_DELAY_MILLIS,
     private val load: suspend (query: Q, cursor: String?) -> Result<Page<T>>,
 ) {
     private val mutableState = MutableStateFlow(PagedListState<Q, T>(initialQuery))
@@ -50,7 +49,7 @@ class PagedList<Q, T>(
         if (query == mutableState.value.query) return
         nextCursor = null
         mutableState.value = PagedListState(query, phase = PagedPhase.FirstLoad)
-        loadFirstPage(if (typing) typingDelayMillis else 0)
+        loadFirstPage(if (typing) TYPING_DELAY_MILLIS else 0)
     }
 
     /** Loads the first page again for the current query. */
@@ -132,7 +131,7 @@ class PagedList<Q, T>(
         else -> PagedPhase.End
     }
 
-    companion object {
-        const val DEFAULT_TYPING_DELAY_MILLIS = 300L
+    private companion object {
+        const val TYPING_DELAY_MILLIS = 300L
     }
 }
