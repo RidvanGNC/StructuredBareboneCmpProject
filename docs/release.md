@@ -10,6 +10,8 @@ upload belong to the product repository.
 ## How a product uses it
 
 <!-- setup:if template -->
+This repository only offers the workflow: GitHub Actions is switched off here, so nothing is built or released from it.
+
 A product repository is created with `scripts/setup.* new`.
 <!-- setup:end -->
 The product repository keeps its own secrets. A brand file is needed only when one repository builds several products.

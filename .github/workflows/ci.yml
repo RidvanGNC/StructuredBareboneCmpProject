@@ -1,5 +1,8 @@
 name: CI
 
+# setup:if template
+# GitHub Actions is switched off in this repository: the local CI (tools/ci) runs this file with act, and a product gets it.
+# setup:end
 # Verification gate: runs on every branch push and pull request, and can be reused by other workflows.
 on:
   push:

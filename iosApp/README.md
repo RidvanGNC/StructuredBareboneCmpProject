@@ -1,8 +1,9 @@
 # iOS entry point
 
-`iosApp` is the Xcode project around the shared `ComposeApp` framework. The template is developed on Windows,
-so only the `ios` CI job builds it, without signing and for the simulator. **Nobody has opened the app yet:** try it on a
-simulator and a signed build on a device before a release.
+`iosApp` is the Xcode project around the shared `ComposeApp` framework. The template is developed on Windows
+and does not test iOS. Build the app and run its tests on your own Mac, or let the `ios` job of `ci.yml` do it in your GitHub
+repository, without signing and for the simulator. **Nobody has opened the app yet:** try it on a simulator and a signed build
+on a device before a release.
 
 ## Name, id, version and backend address
 

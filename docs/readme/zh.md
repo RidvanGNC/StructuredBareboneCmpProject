@@ -80,8 +80,12 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 | --- | --- | --- |
 | Android | APK、AAB | 已构建并测试 |
 | Windows | MSI | 已构建并测试；安装包本身尚未试装 |
-| iOS | 暂无 | 由 CI 构建并在模拟器中测试；**尚未有人手动使用过** |
+| iOS | 暂无 | 共享代码可以编译；**应用本身未在此测试**，见下文 |
 | macOS、Linux | 无 | 仅用于开发；登录令牌在其上**未加密**存储 |
+
+> [!IMPORTANT]
+> **本仓库不测试 iOS。** 在依赖 iOS 版本之前，请在您自己的环境中构建应用并运行测试：使用装有 Xcode 的 Mac，或在您自己的 GitHub 仓库中进行，
+> 那里 [ci.yml](../../.github/workflows/ci.yml) 的 `ios` 任务会完成这两项工作。
 
 ## 已经具备的内容
 
@@ -89,7 +93,7 @@ scripts/setup.sh new ../field-notes --yes --name "Field Notes" --id com.example.
 - **登录。** 邮箱和密码、自动续期的会话，以及由 Android、Windows 或 iOS 加密的令牌。
 - **后端。** 按 OpenAPI 契约编写的客户端，支持重试、清晰的错误和过期版本检查。
 - **由测试保证的规则。** 遗漏的注册、写死的颜色和文本由测试发现，而不是靠代码评审。
-- **发布。** 工作流以草稿形式生成 Android 文件（添加您的密钥后即会签名）和未签名的 Windows 安装包。该工作流尚未在 GitHub 上运行过。
+- **发布。** 工作流以草稿形式生成 Android 文件（添加您的密钥后即会签名）和未签名的 Windows 安装包。它是供您自己的仓库使用的模板，未在此运行过。
 - **更新。** 在 Windows 上，`scripts\maintenance.cmd run` 会准备一个经过测试的提交，包含新的库版本，并且不会推送。它由您启动，例如每周一次；需要 Docker、act 和 Claude Code。
 
 可选模块，只有选择后才会进入应用：

@@ -83,8 +83,12 @@ Backend adresi verilmezse uygulama örnek veri gösterir. Bu hâliyle gerçek bi
 | --- | --- | --- |
 | Android | APK, AAB | derlendi ve test edildi |
 | Windows | MSI | derlendi ve test edildi; kurulum paketinin kendisi henüz denenmedi |
-| iOS | henüz yok | CI derliyor ve simülatörde test ediyor; **henüz kimse elle kullanmadı** |
+| iOS | henüz yok | ortak kod derleniyor; **uygulama burada test edilmiyor**, aşağıya bakın |
 | macOS, Linux | yok | yalnız geliştirme için; oturum token'ları orada **şifresiz** saklanır |
+
+> [!IMPORTANT]
+> **Bu repoda iOS testleri yapılmıyor.** iOS sürümüne güvenmeden önce uygulamayı kendi ortamınızda derleyip testlerini çalıştırın: Xcode
+> kurulu bir Mac'te ya da kendi GitHub reponuzda. Orada [ci.yml](../../.github/workflows/ci.yml) içindeki `ios` işi ikisini de yapar.
 
 ## Neler hazır geliyor
 
@@ -93,7 +97,7 @@ Backend adresi verilmezse uygulama örnek veri gösterir. Bu hâliyle gerçek bi
 - **Backend.** OpenAPI sözleşmesine göre yazılmış istemci; yeniden deneme, anlaşılır hatalar ve eski sürüm denetimi.
 - **Test edilen kurallar.** Unutulan kayıtları, elle yazılmış renkleri ve metinleri inceleme değil test yakalar.
 - **Sürüm çıkarma.** Bir iş akışı Android dosyalarını (anahtarınızı ekleyince imzalı) ve imzasız Windows kurulum paketini taslak sürüm olarak
-  üretir. GitHub'da henüz çalıştırılmadı.
+  üretir. Kendi reponuz için bir şablondur, burada çalıştırılmadı.
 - **Güncelleme.** Windows'ta `scripts\maintenance.cmd run`, yeni kütüphane sürümleriyle test edilmiş tek bir commit hazırlar ve push etmez.
   Onu siz başlatırsınız, örneğin haftada bir; Docker, act ve Claude Code gerekir.
 

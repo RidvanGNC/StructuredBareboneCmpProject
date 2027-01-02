@@ -59,6 +59,9 @@ target. iOS sources can be type-checked without a Mac:
 <!-- setup:end -->
 - Kotlin Multiplatform modules apply `id("kmp-library")` (`build-logic`), which holds the targets, the Java and Android SDK levels and the Android host tests for all of them. A module build file adds only its namespace and dependencies.
 - Tests of a new module run in CI without a change to `ci.yml`: test tasks are named there without a module (`BuildRulesTest`).
+<!-- setup:if template -->
+- GitHub Actions is switched off in this repository; its workflows are a template for products. Every job but `ios` runs locally (`tools/ci/README.md`), and the readmes say that iOS is not tested.
+<!-- setup:end -->
 - Run the tasks listed in `.github/workflows/ci.yml` before committing; the rule tests in `composeApp` check route, ViewModel and repository registration.
 - A feature is installed in one place, `installedFeatures` in `composeApp` (plus its Gradle dependency; `scripts/setup.* module add` writes both); hosts call `startApp`, never `initKoin` (`ModuleRulesTest`). See `navigation/README.md`.
 - Never hard-code user-visible text: use Compose Resources; see the localization section of `docs/architecture-decisions.md` to add a language.

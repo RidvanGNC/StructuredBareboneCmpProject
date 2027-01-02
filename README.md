@@ -83,8 +83,12 @@ Without a backend address the app shows sample data. Nothing in it signs in a re
 | --- | --- | --- |
 | Android | APK, AAB | built and tested |
 | Windows | MSI | built and tested; nobody has run the installer itself yet |
-| iOS | none yet | built and tested in a simulator by CI; **nobody has used it by hand yet** |
+| iOS | none yet | the shared code compiles; **the app is not tested here**, see below |
 | macOS, Linux | none | for development only; sign-in tokens are stored there **without encryption** |
+
+> [!IMPORTANT]
+> **iOS is not tested in this repository.** Before you rely on it, build the app and run its tests in your own environment: on a Mac with
+> Xcode, or in your own GitHub repository, where the `ios` job of [ci.yml](.github/workflows/ci.yml) does both.
 
 ## What is ready
 
@@ -93,7 +97,7 @@ Without a backend address the app shows sample data. Nothing in it signs in a re
 - **Backend.** A client made for an OpenAPI contract, with retries, clear errors and a check for outdated versions.
 - **Rules that are tested.** Forgotten registrations, raw colors and hard-coded texts fail a test, not a review.
 - **Releases.** A workflow builds the Android files, signed once you add your key, and the unsigned Windows installer as a draft release.
-  It has not run on GitHub yet.
+  It is a template for your own repository and has not run here.
 - **Updates.** On Windows `scripts\maintenance.cmd run` prepares one tested commit with new library versions and never pushes. You start it,
   for example once a week; it needs Docker, act and Claude Code.
 
